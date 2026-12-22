@@ -38,7 +38,7 @@ function actors(g){
 }
 function kill(g,p){
   if(!p||!p.alive)return;
-  p.alive=false;log(g,`💀 ${p.name} ถูกกำจัด`);
+  p.alive=false;log(g,`${p.name} ถูกกำจัด`);
   if(p.role==='tanner')g.tanner=p.name;
   if(p.role==='hunter')g.hunters.push(p.id);
 }
@@ -91,7 +91,7 @@ function resolve(g){
     }
     const top=Object.keys(count).find(id=>count[id]>total/2), t=byId(g,top);
     if(!t)log(g,'เสียงไม่เกินครึ่ง ไม่มีใครถูกเผา');
-    else if(t.role==='prince'&&!t.revealed){t.revealed=true;log(g,`👑 ${t.name} คือเจ้าชาย จึงรอดจากการเผา`);}
+    else if(t.role==='prince'&&!t.revealed){t.revealed=true;log(g,`${t.name} คือเจ้าชาย จึงรอดจากการเผา`);}
     else kill(g,t);
     after(g,'night');
   }else if(g.phase==='hunter'){
@@ -103,24 +103,33 @@ function resolve(g){
 function view(g,me){
   const wolf=me.role==='wolf', end=g.phase==='end', playing=g.phase!=='lobby';
   const canAct=actors(g).includes(me)&&!g.acts[me.id];
-  return {t:'state',phase:g.phase,round:g.round,host:g.host===me.id,left:g.until?g.until-Date.now():null,winner:g.winner,roles:R,
+  return {t:'state',phase:g.phase,round:g.round,host:g.host===me.id,voice:listeners(g,me),left:g.until?g.until-Date.now():null,winner:g.winner,roles:R,
     me:{id:me.id,alive:me.alive,role:me.role,notes:me.notes,canAct,lastGuard:g.lastGuard,
       heal:g.heal,poison:g.poison,victim:canAct&&g.phase==='witch'&&g.heal?byId(g,g.victim)?.name:null},
     players:g.players.map(p=>({id:p.id,name:p.name,look:p.look,alive:!playing||p.alive,online:!!p.ws,
       role:end||p.id===me.id||(p.revealed)||((wolf||me.role==='minion')&&p.role==='wolf')?p.role:null})),
     log:g.log,chat:g.chat.filter(c=>c.to==='all'||end||(c.to==='wolf'&&wolf)||(c.to==='dead'&&!me.alive)).slice(-60)};
 }
-// กลางวันจับเวลา: รอบแรก 20 วิ แล้วเข้าคืนถัดไป, รอบต่อไป 40 วิ แล้วเริ่มโหวต
+// ทุกช่วงมีเวลาจำกัด หมดเวลาแล้วไปต่อเอง
+const SEC={night:30,witch:20,vote:30,hunter:20};
+// ใครได้ยินเสียง/ข้อความของ me
+const channel=(g,me)=>g.phase==='lobby'||g.phase==='end'?'all':!me.alive?'dead':g.phase==='day'||g.phase==='vote'?'all':me.role==='wolf'&&g.phase==='night'?'wolf':null;
+const listeners=(g,me)=>{const c=channel(g,me);return !c?[]:g.players.filter(p=>p!==me&&p.ws&&(c==='all'||(c==='dead'&&!p.alive)||(c==='wolf'&&p.role==='wolf'))).map(p=>p.id);};
 function send(g){
-  if(g.phase!=='day'){clearTimeout(g.timer);g.until=null;}
-  else if(!g.until){
-    const ms=g.round===1?20000:40000;g.until=Date.now()+ms;
-    g.timer=setTimeout(()=>{g.until=null;if(g.round===1)night(g);else{g.phase='vote';g.acts={};}send(g);},ms);
+  const key=g.phase+g.round;
+  if(g.key!==key){
+    g.key=key;clearTimeout(g.timer);g.until=null;
+    let s=g.phase==='day'?(g.round===1?20:40):SEC[g.phase];
+    if(s){
+      if(g.phase!=='day'&&!actors(g).length)s=6; // ไม่มีใครต้องกด
+      g.until=Date.now()+s*1000;
+      g.timer=setTimeout(()=>{if(g.phase!=='day')resolve(g);else if(g.round===1)night(g);else{g.phase='vote';g.acts={};}send(g);},s*1000);
+    }
   }
   g.players.forEach(p=>p.ws?.send(JSON.stringify(view(g,p))));
 }
 
-new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
+new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',ws=>{
   let g,me;
   ws.on('message',raw=>{
     let m;try{m=JSON.parse(raw);}catch{return;}
@@ -137,6 +146,11 @@ new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
       }
       me.look=look(m.look);me.ws=ws;me.offAt=null;g.host??=me.id;
     }else if(!me)return;
+    else if(m.t==='rtc'){ // ส่งต่อสัญญาณไมค์
+      const p=byId(g,m.to);
+      if(p&&(!m.out||listeners(g,me).includes(p.id)))p.ws?.send(JSON.stringify({t:'rtc',from:me.id,out:!!m.out,sdp:m.sdp,ice:m.ice}));
+      return;
+    }
     else if(m.t==='look'&&g.phase==='lobby')me.look=look(m.look);
     else if(m.t==='start'&&g.host===me.id&&g.phase==='lobby')
       start(g,Array.isArray(m.roles)?m.roles:[],Math.max(1,Math.min(5,m.wolves|0)));
@@ -152,7 +166,7 @@ new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
       g.acts[me.id]={target:t?.id,heal:!!m.heal};
       if(actors(g).every(p=>g.acts[p.id]))resolve(g);
     }else if(m.t==='chat'&&m.text){
-      const to=g.phase==='lobby'||g.phase==='end'?'all':!me.alive?'dead':g.phase==='day'||g.phase==='vote'?'all':me.role==='wolf'&&g.phase==='night'?'wolf':null;
+      const to=channel(g,me);
       if(to)g.chat.push({to,from:me.id,name:me.name,text:String(m.text).slice(0,200)});
     }
     send(g);
@@ -166,9 +180,4 @@ new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
     setTimeout(()=>{if(!g.players.some(p=>p.ws))for(const [k,v] of rooms)if(v===g)rooms.delete(k);},600000);
   });
 });
-// กันเกมค้าง: ถ้าคนที่ยังไม่ตอบหลุดเกิน 60 วินาทีทุกคน ให้ไปต่อเอง
-setInterval(()=>{for(const g of rooms.values()){
-  const wait=actors(g).filter(p=>!g.acts[p.id]);
-  if(wait.length&&wait.every(p=>!p.ws&&Date.now()-p.offAt>60000)){resolve(g);send(g);}
-}},5000);
 server.listen(process.env.PORT||3000,()=>console.log('http://localhost:'+(process.env.PORT||3000)));

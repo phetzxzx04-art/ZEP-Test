@@ -38,6 +38,11 @@ h2{display:inline-block;padding:4px 24px;border-radius:99px;background:#0d0710bb
 #chat:empty::before{content:'ยังไม่มีข้อความ ทักเพื่อนได้เลย';margin:auto;opacity:.55}
 .msg{align-self:flex-start;max-width:80%;flex:none;background:#2b1c30;border-radius:4px 16px 16px 16px;padding:6px 12px;overflow-wrap:anywhere}
 .msg b{display:block;font-size:12px;color:#ffb347}.msg.mine{align-self:flex-end;background:#8c1117;border-radius:16px 4px 16px 16px}
+#mic.on{background:linear-gradient(#1f8a4c,#0d4a28);box-shadow:0 0 14px #35d07f}
+.info{display:flex;gap:12px;align-items:center;text-align:left;background:#140a16e6;border:1px solid #ffb34755;border-radius:14px;padding:12px;margin:8px 0}
+.info img{flex:none}.info small{color:#ffb347;margin-left:6px}
+dialog{width:min(94vw,520px);max-height:85vh;overflow:auto;background:#0d0710;color:inherit;border:1px solid #ffb34766;border-radius:18px;padding:12px}
+dialog::backdrop{background:#000b}#shut{position:sticky;top:0;float:right}#pages{clear:both}
 .send{display:flex;gap:6px;margin-top:8px}.send input{flex:1;min-width:0;margin:0;border-radius:99px}.send button{margin:0;border-radius:99px}
 </style>
 <div class="bg"><s></s><s></s><s></s><b></b><i></i></div>
@@ -45,8 +50,10 @@ h2{display:inline-block;padding:4px 24px;border-radius:99px;background:#0d0710bb
 <img class="logo" src="logo.png" alt="ZEP"><h1>WEREWOLF</h1>
 <div id="dress"><div id="preview"></div><div id="opts"></div></div>
 <div id="join"><input id="name" placeholder="ชื่อของคุณ" maxlength="20"><input id="room" placeholder="รหัสห้อง"><button id="go">เข้าเล่น</button></div>
+<button id="guide">ดูบทบาททั้งหมด</button>
+<dialog id="book"><button id="shut">ปิด</button><div id="pages"></div></dialog>
 <div id="game"></div>
-<div id="talk" hidden><div id="chat"></div><div class="send"><input id="msg" placeholder="พิมพ์ข้อความ" maxlength="200" autocomplete="off"><button id="say">ส่ง</button></div></div>
+<div id="talk" hidden><button id="mic"><img src="icons/mic.png" width="28" height="28" alt="" style="vertical-align:middle"> <span id="micText">เปิดไมค์</span></button><div id="chat"></div><div class="send"><input id="msg" placeholder="พิมพ์ข้อความ" maxlength="200" autocomplete="off"><button id="say">ส่ง</button></div></div>
 <script type="module">
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 let ws,S,sel=null,key='',picks=['seer','guard'],wolves=1,token=crypto.randomUUID();
@@ -95,8 +102,8 @@ $('#go').onclick=()=>{
   if(!discordRoom)location.hash=room;
   const connect=()=>{
     ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
-    ws.onopen=()=>tx({t:'join',room,name,token,look});
-    ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='error')return alert(m.text);
+    ws.onopen=()=>{for(const x of [outs,ins]){x.forEach(p=>p.close());x.clear();}tx({t:'join',room,name,token,look});};
+    ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='error')return alert(m.text);if(m.t==='rtc')return signal(m);
       deadline=Date.now()+(m.left||0);const k=m.phase+m.round;if(k!==key){sel=null;key=k;}S=m;render();};
     ws.onclose=()=>setTimeout(connect,2000);
   };
@@ -104,8 +111,65 @@ $('#go').onclick=()=>{
 };
 const say=()=>{const i=$('#msg'),text=i.value.trim();if(text&&ws?.readyState===1){tx({t:'chat',text});i.value='';}};
 $('#say').onclick=say;$('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say();};
-const ICON={seer:'🔮',guard:'🛡️',witch:'🧪',hunter:'🏹',prince:'👑',mayor:'🎩',lycan:'🐾',cursed:'🌘',minion:'🗝️',tanner:'🪢'};
-const TITLE={lobby:'รอผู้เล่น',night:'🌙 กลางคืน',witch:'🧪 แม่มดตัดสินใจ',day:'☀️ พูดคุยหาหมาป่า',vote:'🔥 โหวตเผา',hunter:'🏹 นายพรานเลือกยิง',end:'จบเกม'};
+// [ฝ่าย, ความสามารถ]
+const INFO={
+villager:['ชาวบ้าน','ไม่มีพลังพิเศษ ช่วยกันคุย จับพิรุธ แล้วโหวตเผาหมาป่า'],
+wolf:['หมาป่า','ตั้งแต่คืนที่ 2 เลือกเหยื่อได้คืนละ 1 คน รู้ว่าใครเป็นหมาป่าด้วยกัน และคุยกันตอนกลางคืนได้'],
+seer:['ชาวบ้าน','ทุกคืนเลือกตรวจ 1 คน ว่าเป็นหมาป่าหรือไม่'],
+guard:['ชาวบ้าน','ตั้งแต่คืนที่ 2 ปกป้องคนอื่นได้คืนละ 1 คน ปกป้องตัวเองไม่ได้ และห้ามเลือกคนเดิมสองคืนติด'],
+witch:['ชาวบ้าน','มียาชุบและยาพิษอย่างละ 1 ขวด ใช้ได้คืนละ 1 อย่าง ยาชุบช่วยคนที่ถูกหมาป่ากัด ยาพิษกำจัดใครก็ได้'],
+hunter:['ชาวบ้าน','เมื่อถูกกำจัด เลือกยิงให้ตายตามไปได้ 1 คน'],
+prince:['ชาวบ้าน','ถ้าถูกโหวตเผาครั้งแรก จะเปิดตัวและรอดชีวิต'],
+mayor:['ชาวบ้าน','คะแนนโหวตของคุณนับเป็น 2 เสียง'],
+lycan:['ชาวบ้าน','อยู่ฝ่ายชาวบ้าน แต่เทพพยากรณ์จะเห็นว่าเป็นหมาป่า'],
+cursed:['ชาวบ้าน (จนกว่าจะถูกกัด)','ถ้าหมาป่ากัด จะไม่ตาย แต่กลายเป็นหมาป่า'],
+minion:['หมาป่า','รู้ว่าใครเป็นหมาป่า ช่วยให้หมาป่าชนะ แต่เทพพยากรณ์เห็นว่าไม่ใช่หมาป่า'],
+tanner:['ตัวคนเดียว','ชนะคนเดียวถ้าตัวเองถูกกำจัด ไม่ว่าด้วยวิธีใด']};
+const NAME={villager:'ชาวบ้าน',wolf:'มนุษย์หมาป่า',seer:'เทพพยากรณ์',guard:'บอดี้การ์ด',witch:'แม่มด',hunter:'นายพราน',prince:'เจ้าชาย',mayor:'นายกเทศมนตรี',lycan:'ลูกครึ่งหมาป่า',cursed:'ผู้ต้องคำสาป',minion:'สมุนรับใช้',tanner:'ยาจก'};
+const roleRow=(r,title='')=>`<div class="info">${ic(r,48)}<div>${title}<b>${NAME[r]}</b> <small>ฝ่าย${INFO[r][0]}</small><br>${INFO[r][1]}</div></div>`;
+const ic=(n,s=44)=>`<img src="icons/${n}.png" width="${s}" height="${s}" alt="" style="vertical-align:middle">`;
+
+// ไมค์: ผู้พูดต่อสายทางเดียวไปหาคนที่มีสิทธิ์ได้ยิน
+let mic=null;const outs=new Map(),ins=new Map();
+const peer=(map,id,out)=>{
+  map.get(id)?.close();
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});map.set(id,pc);
+  pc.onicecandidate=e=>e.candidate&&tx({t:'rtc',to:id,out,ice:e.candidate});
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){pc.close();if(map.get(id)===pc)map.delete(id);}};
+  return pc;
+};
+function voice(){
+  const want=mic?S.voice:[];
+  for(const [id,pc] of outs)if(!want.includes(id)){pc.close();outs.delete(id);}
+  for(const id of want)if(!outs.has(id)){
+    const pc=peer(outs,id,true);mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+    pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>tx({t:'rtc',to:id,out:true,sdp:pc.localDescription}));
+  }
+  $('#mic').classList.toggle('on',!!mic);
+  $('#micText').textContent=!mic?'เปิดไมค์':S.voice.length?'ไมค์เปิดอยู่':'ช่วงนี้พูดไม่ได้';
+}
+let queue=Promise.resolve();
+const signal=m=>queue=queue.then(async()=>{
+  if(m.out){ // สายเข้า
+    let pc=ins.get(m.from);
+    if(m.sdp){
+      pc=peer(ins,m.from,false);
+      const au=new Audio();au.autoplay=true;pc.ontrack=e=>{au.srcObject=e.streams[0];au.play().catch(()=>{});};
+      await pc.setRemoteDescription(m.sdp);await pc.setLocalDescription(await pc.createAnswer());
+      tx({t:'rtc',to:m.from,sdp:pc.localDescription});
+    }else if(pc)await pc.addIceCandidate(m.ice);
+  }else{const pc=outs.get(m.from);if(!pc)return;if(m.sdp)await pc.setRemoteDescription(m.sdp);else await pc.addIceCandidate(m.ice);}
+}).catch(console.warn);
+$('#guide').onclick=()=>{$('#pages').innerHTML=Object.keys(INFO).map(r=>roleRow(r)).join('');$('#book').showModal();$('#book').scrollTop=0;};
+$('#shut').onclick=()=>$('#book').close();
+$('#book').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close();};
+$('#mic').onclick=async()=>{
+  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}
+  else try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}catch{return alert('เปิดไมค์ไม่ได้ กรุณาอนุญาตการใช้ไมโครโฟน');}
+  if(S)voice();
+};
+if(discordRoom)$('#mic').hidden=true; // ใน Discord ใช้ห้องเสียง
+const TITLE={lobby:'รอผู้เล่น',night:'กลางคืน',witch:'แม่มดตัดสินใจ',day:'พูดคุยหาหมาป่า',vote:'โหวตเผา',hunter:'นายพรานเลือกยิง',end:'จบเกม'};
 let deadline=0;
 const secs=()=>Math.max(0,Math.ceil((deadline-Date.now())/1000));
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=secs();},250);
@@ -113,8 +177,9 @@ function render(){
   const {me,phase,roles}=S;
   $('#dress').hidden=phase!=='lobby';$('.logo').hidden=phase!=='lobby';
   document.body.className=['day','end'].includes(phase)?'day':['vote','hunter'].includes(phase)?'vote':'';
-  let h=`<h2>${TITLE[phase]}${S.winner?': '+esc(S.winner):''}</h2>`;
-  if(me.role&&phase!=='lobby')h+=`<p>บทบาทของคุณ: <b>${roles[me.role][0]}</b>${me.alive?'':' (ตายแล้ว)'}<br>${me.notes.map(esc).join('<br>')}</p>`;
+  const top={night:'night',witch:'witch',day:'day',vote:'vote',hunter:'hunter'}[phase];
+  let h=`<h2>${top?ic(top,36)+' ':''}${TITLE[phase]}${S.winner?': '+esc(S.winner):''}</h2>`;
+  if(me.role&&phase!=='lobby')h+=roleRow(me.role,`บทบาทของคุณ${me.alive?'':' (ตายแล้ว)'}<br>`)+(me.notes.length?`<p>${me.notes.map(esc).join('<br>')}</p>`:'');
   if(me.victim)h+=`<p>คืนนี้ ${esc(me.victim)} ถูกหมาป่าเล่นงาน</p>`;
   h+='<div class="grid">'+S.players.map(p=>`<div class="card ${p.alive?'':'dead'} ${sel===p.id?'sel':''}" data-id="${p.id}">${avatar(p.look)}<br>${esc(p.name)}${p.online?'':' ⚠️'}<br><small>${p.role&&phase!=='lobby'?roles[p.role][0]:'&nbsp;'}</small></div>`).join('')+'</div>';
   if(me.canAct){
@@ -125,17 +190,18 @@ function render(){
   if(phase==='lobby'){
     const n=S.players.length, extra=Math.max(0,n-wolves-picks.length);
     const score=picks.reduce((s,r)=>s+roles[r][1],wolves*roles.wolf[1]+extra);
-    if(S.host)h+=`<div class="panel step">จำนวนหมาป่า 🐺<br><button data-a="less" aria-label="ลด">−</button><b>${wolves}</b><button data-a="more" aria-label="เพิ่ม">+</button></div><div class="roles">`+
-      Object.keys(roles).filter(r=>r!=='wolf'&&r!=='villager').map(r=>`<label class="role"><input type="checkbox" value="${r}" ${picks.includes(r)?'checked':''}><span>${ICON[r]}</span>${roles[r][0]}<small class="${roles[r][1]<0?'bad':''}">${roles[r][1]>0?'+':''}${roles[r][1]} แต้ม</small></label>`).join('')+
+    if(S.host)h+=`<div class="panel step">${ic('wolf',32)} จำนวนหมาป่า<br><button data-a="less" aria-label="ลด">−</button><b>${wolves}</b><button data-a="more" aria-label="เพิ่ม">+</button></div><div class="roles">`+
+      Object.keys(roles).filter(r=>r!=='wolf'&&r!=='villager').map(r=>`<label class="role"><input type="checkbox" value="${r}" ${picks.includes(r)?'checked':''}><span>${ic(r)}</span>${roles[r][0]}<small class="${roles[r][1]<0?'bad':''}">${roles[r][1]>0?'+':''}${roles[r][1]} แต้ม</small></label>`).join('')+
       `</div><p>แต้มสมดุล: <b>${score}</b> (ยิ่งใกล้ 0 ยิ่งดี)</p><button data-a="start">เริ่มเกม (${n}/5 คนขึ้นไป)</button>`;
     else h+='<p>รอเจ้าของห้องเริ่มเกม</p>';
   }else if(S.host&&phase==='end')h+=`<p><button data-a="next">เล่นอีกรอบ</button></p>`;
   else if(phase==='day')h+=`<p>${S.round===1?'เข้าสู่คืนที่ 2':'เริ่มโหวต'}ใน <b id="clock">${secs()}</b> วินาที</p>`;
-  else if(phase!=='day'&&phase!=='end'&&!me.canAct)h+='<p>รอผู้เล่นตัดสินใจ…</p>';
+  if(phase!=='lobby'&&phase!=='day'&&phase!=='end')h+=`<p>${me.canAct?'เลือกภายใน':'รอผู้เล่นตัดสินใจ'} <b id="clock">${secs()}</b> วินาที</p>`;
   h+=`<div id="log">${S.log.map(l=>`<div>${esc(l)}</div>`).reverse().join('')}</div>`;
   $('#game').innerHTML=h;
-  $('#chat').innerHTML=S.chat.map(c=>`<div class="msg ${c.from===me.id?'mine':''}"><b>${c.to==='wolf'?'🐺 ':c.to==='dead'?'👻 ':''}${esc(c.name)}</b>${esc(c.text)}</div>`).join('');
+  $('#chat').innerHTML=S.chat.map(c=>`<div class="msg ${c.from===me.id?'mine':''}"><b>${c.to==='wolf'?ic('wolf',16)+' ':c.to==='dead'?ic('dead',16)+' ':''}${esc(c.name)}</b>${esc(c.text)}</div>`).join('');
   $('#chat').scrollTop=1e6;
+  voice();
 }
 $('#game').onclick=e=>{
   const card=e.target.closest('.card'), a=e.target.dataset.a;
