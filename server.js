@@ -123,7 +123,7 @@ function send(g){
   const key=g.phase+g.round;
   if(g.key!==key){
     g.key=key;clearTimeout(g.timer);g.until=null;
-    let s=g.phase==='day'?(g.round===1?20:40):SEC[g.phase];
+    let s=g.phase==='day'?(g.round===1?20:100):SEC[g.phase];
     if(s){
       if(g.phase!=='day'&&!actors(g).length)s=6; // ไม่มีใครต้องกด
       g.until=Date.now()+s*1000;
