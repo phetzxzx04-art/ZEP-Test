@@ -103,14 +103,22 @@ function resolve(g){
 function view(g,me){
   const wolf=me.role==='wolf', end=g.phase==='end', playing=g.phase!=='lobby';
   const canAct=actors(g).includes(me)&&!g.acts[me.id];
-  return {t:'state',phase:g.phase,round:g.round,host:g.host===me.id,winner:g.winner,roles:R,
+  return {t:'state',phase:g.phase,round:g.round,host:g.host===me.id,left:g.until?g.until-Date.now():null,winner:g.winner,roles:R,
     me:{id:me.id,alive:me.alive,role:me.role,notes:me.notes,canAct,lastGuard:g.lastGuard,
       heal:g.heal,poison:g.poison,victim:canAct&&g.phase==='witch'&&g.heal?byId(g,g.victim)?.name:null},
     players:g.players.map(p=>({id:p.id,name:p.name,look:p.look,alive:!playing||p.alive,online:!!p.ws,
       role:end||p.id===me.id||(p.revealed)||((wolf||me.role==='minion')&&p.role==='wolf')?p.role:null})),
     log:g.log,chat:g.chat.filter(c=>c.to==='all'||end||(c.to==='wolf'&&wolf)||(c.to==='dead'&&!me.alive)).slice(-60)};
 }
-const send=g=>g.players.forEach(p=>p.ws?.send(JSON.stringify(view(g,p))));
+// กลางวันจับเวลา: รอบแรก 20 วิ แล้วเข้าคืนถัดไป, รอบต่อไป 40 วิ แล้วเริ่มโหวต
+function send(g){
+  if(g.phase!=='day'){clearTimeout(g.timer);g.until=null;}
+  else if(!g.until){
+    const ms=g.round===1?20000:40000;g.until=Date.now()+ms;
+    g.timer=setTimeout(()=>{g.until=null;if(g.round===1)night(g);else{g.phase='vote';g.acts={};}send(g);},ms);
+  }
+  g.players.forEach(p=>p.ws?.send(JSON.stringify(view(g,p))));
+}
 
 new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
   let g,me;
@@ -127,15 +135,14 @@ new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
         me={id:randomUUID(),token,name:String(m.name).slice(0,20)||'ผู้เล่น',alive:true,notes:[]};
         g.players.push(me);
       }
-      me.look=look(m.look);me.ws=ws;g.host??=me.id;
+      me.look=look(m.look);me.ws=ws;me.offAt=null;g.host??=me.id;
     }else if(!me)return;
     else if(m.t==='look'&&g.phase==='lobby')me.look=look(m.look);
     else if(m.t==='start'&&g.host===me.id&&g.phase==='lobby')
       start(g,Array.isArray(m.roles)?m.roles:[],Math.max(1,Math.min(5,m.wolves|0)));
     else if(m.t==='next'&&g.host===me.id){
-      if(g.phase==='day'){g.round===1?night(g):(g.phase='vote',g.acts={});}
-      else if(g.phase==='end'){g.phase='lobby';g.log=[];g.chat=[];g.winner=null;g.players=g.players.filter(p=>p.ws);g.players.forEach(p=>{p.role=null;p.notes=[];p.alive=true;});}
-      else if(g.phase!=='lobby')resolve(g); // ข้ามคนที่ไม่ตอบ
+      if(g.phase==='end'){g.phase='lobby';g.log=[];g.chat=[];g.winner=null;g.players=g.players.filter(p=>p.ws);g.players.forEach(p=>{p.role=null;p.notes=[];p.alive=true;});}
+      // เจ้าของห้องข้ามช่วงที่ผู้เล่นต้องตัดสินใจไม่ได้
     }else if(m.t==='act'&&actors(g).includes(me)&&!g.acts[me.id]){
       const t=byId(g,m.target);
       if(t&&!t.alive)return;
@@ -146,17 +153,22 @@ new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
       if(actors(g).every(p=>g.acts[p.id]))resolve(g);
     }else if(m.t==='chat'&&m.text){
       const to=g.phase==='lobby'||g.phase==='end'?'all':!me.alive?'dead':g.phase==='day'||g.phase==='vote'?'all':me.role==='wolf'&&g.phase==='night'?'wolf':null;
-      if(to)g.chat.push({to,name:me.name,text:String(m.text).slice(0,200)});
+      if(to)g.chat.push({to,from:me.id,name:me.name,text:String(m.text).slice(0,200)});
     }
     send(g);
   });
   ws.on('close',()=>{
     if(!me||me.ws!==ws)return;
-    me.ws=null;
+    me.ws=null;me.offAt=Date.now();
     if(g.phase==='lobby')g.players=g.players.filter(p=>p!==me);
     if(g.host===me.id)g.host=g.players.find(p=>p.ws)?.id;
     send(g);
     setTimeout(()=>{if(!g.players.some(p=>p.ws))for(const [k,v] of rooms)if(v===g)rooms.delete(k);},600000);
   });
 });
+// กันเกมค้าง: ถ้าคนที่ยังไม่ตอบหลุดเกิน 60 วินาทีทุกคน ให้ไปต่อเอง
+setInterval(()=>{for(const g of rooms.values()){
+  const wait=actors(g).filter(p=>!g.acts[p.id]);
+  if(wait.length&&wait.every(p=>!p.ws&&Date.now()-p.offAt>60000)){resolve(g);send(g);}
+}},5000);
 server.listen(process.env.PORT||3000,()=>console.log('http://localhost:'+(process.env.PORT||3000)));
