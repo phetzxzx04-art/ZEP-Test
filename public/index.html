@@ -1,17 +1,32 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Werewolf</title>
+<title>ZEP Werewolf</title>
 <style>
-body{margin:0 auto;max-width:640px;padding:16px;font-family:system-ui,sans-serif;background:#141a2e;color:#eee8d8}
-body.day{background:#f1e6c8;color:#2a2118}
-button,input{font:inherit;padding:9px 12px;margin:3px;border-radius:8px;border:1px solid #8886}
-button{background:#a8322d;color:#fff;cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.card{border:2px solid #8886;border-radius:10px;padding:10px;text-align:center}
-.sel{border-color:#e8a33d;background:#e8a33d33}.dead{opacity:.4}
-#chat,#log{max-height:160px;overflow:auto;border-top:1px solid #8886;margin-top:10px}
-label{display:inline-block;margin:4px 10px 4px 0}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:680px;min-height:100vh;padding:16px;font-family:system-ui,sans-serif;background:#000;color:#f0e4d6;text-align:center}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(#000,#360000,#000);background-size:100% 300%;animation:sky 14s ease-in-out infinite}
+.bg b{position:absolute;top:6%;right:8%;width:110px;height:110px;border-radius:50%;background:#8a0f0f;box-shadow:0 0 70px 25px #360000;animation:float 7s ease-in-out infinite}
+.bg i{position:absolute;bottom:-20%;left:-50%;width:200%;height:55%;background:radial-gradient(closest-side,#5a000066,transparent);animation:fog 18s linear infinite alternate}
+.bg em{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#f33;animation:ember 9s linear infinite}
+body.day .bg{filter:brightness(1.7)}
+@keyframes sky{50%{background-position:0 100%}}@keyframes float{50%{transform:translateY(20px)}}
+@keyframes fog{to{transform:translateX(30%)}}@keyframes ember{to{transform:translate(40px,-105vh);opacity:0}}
+#load{position:fixed;inset:0;z-index:9;background:radial-gradient(#360000,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .6s}
+#load img{width:min(70vw,340px);animation:float 3s ease-in-out infinite}
+#bar{width:240px;height:10px;border:1px solid #a00}#bar div{height:100%;width:0;background:#c10f0f;transition:width 2.8s}
+h1{margin:4px;letter-spacing:4px;text-shadow:0 0 14px #c00}.logo{width:190px}
+button,input{font:inherit;padding:10px 16px;margin:4px;border-radius:4px;border:1px solid #7a1010;background:#000c;color:inherit}
+button{background:linear-gradient(#7a0a0a,#360000);cursor:pointer;font-weight:700;transition:.15s}
+button:hover{box-shadow:0 0 14px #d11}button:active{transform:scale(.94)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.card{background:linear-gradient(#360000,#000);border:2px solid #5a1010;border-radius:8px;padding:8px;cursor:pointer;transition:.15s}
+.card:hover{transform:translateY(-4px)}.sel{border-color:#ff3b30;box-shadow:0 0 16px #f00}.dead{opacity:.4;filter:grayscale(1)}
+#log,#chat{max-height:160px;overflow:auto;background:#000a;border:1px solid #360000;padding:6px;margin-top:10px;text-align:left}
+label{display:inline-block;margin:4px 8px}
 </style>
-<h1>🐺 Werewolf</h1>
+<div class="bg"><b></b><i></i></div>
+<div id="load"><img src="logo.png" alt="ZEP"><h1>ZEP WEREWOLF</h1><button id="enter">แตะเพื่อเข้าหมู่บ้าน</button><div id="bar"><div></div></div></div>
+<img class="logo" src="logo.png" alt="ZEP"><h1>ZEP WEREWOLF</h1>
+<div id="dress"><div id="preview"></div><div id="opts"></div></div>
 <div id="join"><input id="name" placeholder="ชื่อของคุณ" maxlength="20"><input id="room" placeholder="รหัสห้อง"><button id="go">เข้าเล่น</button></div>
 <div id="game"></div>
 <div id="talk" hidden><div id="chat"></div><input id="msg" placeholder="พิมพ์ข้อความ" maxlength="200"></div>
@@ -26,6 +41,37 @@ if(new URLSearchParams(location.search).has('frame_id')){
   const sdk=new DiscordSDK(clientId);await sdk.ready();
   discordRoom='discord-'+sdk.instanceId;$('#room').hidden=true;
 }
+
+// เสียงสังเคราะห์ ไม่ต้องใช้ไฟล์เสียง
+let ac;
+function tone(from,to,dur,type='sine',vol=.15,delay=0){
+  if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+  o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+}
+$('#enter').onclick=()=>{
+  ac=new AudioContext();$('#enter').hidden=true;$('#bar div').style.width='100%';
+  for(let i=0;i<4;i++)tone(70,40,.3,'sine',.4,i*.6); // กลอง
+  tone(260,620,1.1,'sawtooth',.07,.4);tone(620,300,1.6,'sawtooth',.07,1.5); // หมาป่าหอน
+  setTimeout(()=>{$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),600)},3100);
+};
+document.addEventListener('click',e=>{if(e.target.closest('button,.card,input[type=checkbox]')&&e.target.id!=='enter')tone(420,120,.12,'square',.08)});
+for(let i=0;i<18;i++){const s=document.createElement('em');s.style.left=Math.random()*100+'%';s.style.animationDelay=-Math.random()*9+'s';$('.bg').append(s);}
+
+// แต่งตัวละคร: [ผิว, ทรงผม, สีผม, ชุด, หมวก]
+const PARTS=['สีผิว','ทรงผม','สีผม','ชุด','หมวก'];
+const SKIN=['#ffe0c2','#f1c27d','#d9a066','#a9714b','#7a4a2e','#cfd8d0'];
+const HAIR=['#111','#5b3418','#d9a520','#b3201a','#ddd','#5b3fa0'];
+const CLOTH=['#7a0a0a','#1d3557','#2d6a4f','#333','#6a2c70','#b5651d'];
+const STYLE=['','M26 36Q28 12 50 14Q72 12 74 36Q50 24 26 36Z','M24 62Q18 12 50 12Q82 12 76 62L68 34Q50 24 32 34Z','M26 36L30 10L40 22L50 6L60 22L70 10L74 36Q50 24 26 36Z','M26 36Q28 14 50 14Q72 14 74 36ZM70 24Q94 30 84 64Q80 40 68 34Z','M42 24L46 2L54 2L58 24Z'];
+const HAT=['','<path d="M22 28H78V23H66V4H34V23H22Z" fill="#111" stroke="#a00"/>','<path d="M28 26L26 4L44 18ZM72 26L74 4L56 18Z" fill="#555"/>','<path d="M28 24L30 6L40 16L50 4L60 16L70 6L72 24Z" fill="#e0b020"/>','<path d="M20 60Q14 6 50 6Q86 6 80 60L72 36Q50 12 28 36Z" fill="#8a0f0f"/>','<path d="M18 30L82 30L62 24L56 0L38 24Z" fill="#2a1145"/>'];
+const avatar=(l=[0,0,0,0,0])=>`<svg viewBox="0 0 100 100" width="84" height="84"><path d="M18 100Q22 66 50 66Q78 66 82 100Z" fill="${CLOTH[l[3]]}"/><circle cx="50" cy="42" r="24" fill="${SKIN[l[0]]}"/><circle cx="41" cy="44" r="3"/><circle cx="59" cy="44" r="3"/><path d="M43 55Q50 59 57 55" stroke="#400" fill="none" stroke-width="2"/><path d="${STYLE[l[1]]}" fill="${HAIR[l[2]]}"/>${HAT[l[4]]}</svg>`;
+let look=[0,1,0,0,0];
+try{look=JSON.parse(localStorage.look)}catch{}
+function dress(){$('#preview').innerHTML=avatar(look);$('#opts').innerHTML=PARTS.map((n,i)=>`<button data-p="${i}">${n} ▸</button>`).join('');}
+$('#opts').onclick=e=>{const i=e.target.dataset.p;if(i===undefined)return;look[i]=(look[i]+1)%6;try{localStorage.look=JSON.stringify(look)}catch{}dress();if(ws?.readyState===1)tx({t:'look',look});};
+dress();
 const tx=o=>ws.send(JSON.stringify(o));
 $('#go').onclick=()=>{
   const name=$('#name').value.trim(), room=discordRoom||$('#room').value.trim();
@@ -33,7 +79,7 @@ $('#go').onclick=()=>{
   if(!discordRoom)location.hash=room;
   const connect=()=>{
     ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
-    ws.onopen=()=>tx({t:'join',room,name,token});
+    ws.onopen=()=>tx({t:'join',room,name,token,look});
     ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='error')return alert(m.text);
       const k=m.phase+m.round;if(k!==key){sel=null;key=k;}S=m;render();};
     ws.onclose=()=>setTimeout(connect,2000);
@@ -44,11 +90,12 @@ $('#msg').onkeydown=e=>{if(e.key==='Enter'&&e.target.value){tx({t:'chat',text:e.
 const TITLE={lobby:'รอผู้เล่น',night:'🌙 กลางคืน',witch:'🧪 แม่มดตัดสินใจ',day:'☀️ พูดคุยหาหมาป่า',vote:'🔥 โหวตเผา',hunter:'🏹 นายพรานเลือกยิง',end:'จบเกม'};
 function render(){
   const {me,phase,roles}=S;
+  $('#dress').hidden=phase!=='lobby';$('.logo').hidden=phase!=='lobby';
   document.body.className=['day','vote'].includes(phase)?'day':'';
   let h=`<h2>${TITLE[phase]}${S.winner?': '+esc(S.winner):''}</h2>`;
   if(me.role&&phase!=='lobby')h+=`<p>บทบาทของคุณ: <b>${roles[me.role][0]}</b>${me.alive?'':' (ตายแล้ว)'}<br>${me.notes.map(esc).join('<br>')}</p>`;
   if(me.victim)h+=`<p>คืนนี้ ${esc(me.victim)} ถูกหมาป่าเล่นงาน</p>`;
-  h+='<div class="grid">'+S.players.map(p=>`<div class="card ${p.alive?'':'dead'} ${sel===p.id?'sel':''}" data-id="${p.id}">${esc(p.name)}${p.online?'':' ⚠️'}<br><small>${p.role&&phase!=='lobby'?roles[p.role][0]:'&nbsp;'}</small></div>`).join('')+'</div>';
+  h+='<div class="grid">'+S.players.map(p=>`<div class="card ${p.alive?'':'dead'} ${sel===p.id?'sel':''}" data-id="${p.id}">${avatar(p.look)}<br>${esc(p.name)}${p.online?'':' ⚠️'}<br><small>${p.role&&phase!=='lobby'?roles[p.role][0]:'&nbsp;'}</small></div>`).join('')+'</div>';
   if(me.canAct){
     h+='<p>แตะการ์ดเพื่อเลือก</p><button data-a="act">ยืนยัน</button>';
     if(phase==='witch'){if(me.victim)h+='<button data-a="heal">ชุบชีวิต</button>';h+='<button data-a="skip">ไม่ใช้พลัง</button>';if(!me.poison)h+='<p>ยาพิษใช้ไปแล้ว</p>';}

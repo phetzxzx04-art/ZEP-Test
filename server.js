@@ -13,6 +13,7 @@ const server=http.createServer(app), rooms=new Map();
 // [ชื่อ, แต้มบทบาทตามบทความ]
 const R={villager:['ชาวบ้าน',1],wolf:['มนุษย์หมาป่า',-6],seer:['เทพพยากรณ์',7],guard:['บอดี้การ์ด',3],witch:['แม่มด',4],hunter:['นายพราน',3],prince:['เจ้าชาย',3],mayor:['นายกเทศมนตรี',2],lycan:['ลูกครึ่งหมาป่า',-1],cursed:['ผู้ต้องคำสาป',-3],minion:['สมุนรับใช้',-6],tanner:['ยาจก',-2]};
 
+const look=a=>[0,1,2,3,4].map(i=>Math.abs(a?.[i]|0)%6);
 const alive=g=>g.players.filter(p=>p.alive);
 const byId=(g,id)=>g.players.find(p=>p.id===id);
 const log=(g,m)=>g.log.push(m);
@@ -105,7 +106,7 @@ function view(g,me){
   return {t:'state',phase:g.phase,round:g.round,host:g.host===me.id,winner:g.winner,roles:R,
     me:{id:me.id,alive:me.alive,role:me.role,notes:me.notes,canAct,lastGuard:g.lastGuard,
       heal:g.heal,poison:g.poison,victim:canAct&&g.phase==='witch'&&g.heal?byId(g,g.victim)?.name:null},
-    players:g.players.map(p=>({id:p.id,name:p.name,alive:!playing||p.alive,online:!!p.ws,
+    players:g.players.map(p=>({id:p.id,name:p.name,look:p.look,alive:!playing||p.alive,online:!!p.ws,
       role:end||p.id===me.id||(p.revealed)||((wolf||me.role==='minion')&&p.role==='wolf')?p.role:null})),
     log:g.log,chat:g.chat.filter(c=>c.to==='all'||end||(c.to==='wolf'&&wolf)||(c.to==='dead'&&!me.alive)).slice(-60)};
 }
@@ -126,8 +127,9 @@ new WebSocketServer({server,path:'/ws',maxPayload:4096}).on('connection',ws=>{
         me={id:randomUUID(),token,name:String(m.name).slice(0,20)||'ผู้เล่น',alive:true,notes:[]};
         g.players.push(me);
       }
-      me.ws=ws;g.host??=me.id;
+      me.look=look(m.look);me.ws=ws;g.host??=me.id;
     }else if(!me)return;
+    else if(m.t==='look'&&g.phase==='lobby')me.look=look(m.look);
     else if(m.t==='start'&&g.host===me.id&&g.phase==='lobby')
       start(g,Array.isArray(m.roles)?m.roles:[],Math.max(1,Math.min(5,m.wolves|0)));
     else if(m.t==='next'&&g.host===me.id){
