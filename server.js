@@ -28,6 +28,10 @@ function start(g,specials,wolves){
   Object.assign(g,{log:[],chat:[],round:0,heal:true,poison:true,lastGuard:null,winner:null,hunters:[]});
   night(g);
 }
+function toLobby(g){
+  Object.assign(g,{phase:'lobby',log:[],chat:[],winner:null,tanner:null,hunters:[],acts:{},round:0});
+  g.players=g.players.filter(p=>p.ws);g.players.forEach(p=>{p.role=null;p.notes=[];p.alive=true;p.revealed=false;});
+}
 function night(g){g.round++;g.phase='night';g.acts={};g.victim=null;g.saved=null;log(g,`คืนที่ ${g.round}`);}
 function actors(g){
   if(g.phase==='night')return alive(g).filter(p=>p.role==='seer'||(g.round>1&&(p.role==='wolf'||p.role==='guard')));
@@ -138,7 +142,10 @@ new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',ws=>{
       if(me)return;
       const key=String(m.room).slice(0,100), token=String(m.token);
       if(!rooms.has(key))rooms.set(key,{players:[],phase:'lobby',log:[],chat:[],acts:{},hunters:[]});
-      g=rooms.get(key);me=g.players.find(p=>p.token===token);
+      g=rooms.get(key);
+      // ห้องร้างที่ค้างกลางเกม: คนใหม่เข้ามาให้เริ่มที่ห้องรอ
+      if(g.phase!=='lobby'&&!g.players.some(p=>p.ws||p.token===token))toLobby(g);
+      me=g.players.find(p=>p.token===token);
       if(!me){
         if(g.phase!=='lobby'||g.players.length>=20)return ws.send(JSON.stringify({t:'error',text:'เกมเริ่มแล้วหรือห้องเต็ม'}));
         me={id:randomUUID(),token,name:String(m.name).slice(0,20)||'ผู้เล่น',alive:true,notes:[]};
@@ -155,9 +162,10 @@ new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',ws=>{
     else if(m.t==='start'&&g.host===me.id&&g.phase==='lobby')
       start(g,Array.isArray(m.roles)?m.roles:[],Math.max(1,Math.min(5,m.wolves|0)));
     else if(m.t==='next'&&g.host===me.id){
-      if(g.phase==='end'){g.phase='lobby';g.log=[];g.chat=[];g.winner=null;g.players=g.players.filter(p=>p.ws);g.players.forEach(p=>{p.role=null;p.notes=[];p.alive=true;});}
+      if(g.phase==='end')toLobby(g);
       // เจ้าของห้องข้ามช่วงที่ผู้เล่นต้องตัดสินใจไม่ได้
-    }else if(m.t==='act'&&actors(g).includes(me)&&!g.acts[me.id]){
+    }else if(m.t==='lobby'&&g.host===me.id&&g.phase!=='lobby')toLobby(g);
+    else if(m.t==='act'&&actors(g).includes(me)&&!g.acts[me.id]){
       const t=byId(g,m.target);
       if(t&&!t.alive)return;
       if(g.phase==='night'){
