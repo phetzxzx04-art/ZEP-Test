@@ -1,0 +1,84 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Werewolf</title>
+<style>
+body{margin:0 auto;max-width:640px;padding:16px;font-family:system-ui,sans-serif;background:#141a2e;color:#eee8d8}
+body.day{background:#f1e6c8;color:#2a2118}
+button,input{font:inherit;padding:9px 12px;margin:3px;border-radius:8px;border:1px solid #8886}
+button{background:#a8322d;color:#fff;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.card{border:2px solid #8886;border-radius:10px;padding:10px;text-align:center}
+.sel{border-color:#e8a33d;background:#e8a33d33}.dead{opacity:.4}
+#chat,#log{max-height:160px;overflow:auto;border-top:1px solid #8886;margin-top:10px}
+label{display:inline-block;margin:4px 10px 4px 0}
+</style>
+<h1>🐺 Werewolf</h1>
+<div id="join"><input id="name" placeholder="ชื่อของคุณ" maxlength="20"><input id="room" placeholder="รหัสห้อง"><button id="go">เข้าเล่น</button></div>
+<div id="game"></div>
+<div id="talk" hidden><div id="chat"></div><input id="msg" placeholder="พิมพ์ข้อความ" maxlength="200"></div>
+<script type="module">
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let ws,S,sel=null,key='',picks=['seer','guard'],wolves=1,token=crypto.randomUUID();
+try{token=sessionStorage.ww||(sessionStorage.ww=token);$('#room').value=location.hash.slice(1);}catch{}
+let discordRoom=null;
+if(new URLSearchParams(location.search).has('frame_id')){
+  const {DiscordSDK}=await import('./discord-sdk.js');
+  const {clientId}=await (await fetch('config')).json();
+  const sdk=new DiscordSDK(clientId);await sdk.ready();
+  discordRoom='discord-'+sdk.instanceId;$('#room').hidden=true;
+}
+const tx=o=>ws.send(JSON.stringify(o));
+$('#go').onclick=()=>{
+  const name=$('#name').value.trim(), room=discordRoom||$('#room').value.trim();
+  if(!name||!room)return;
+  if(!discordRoom)location.hash=room;
+  const connect=()=>{
+    ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
+    ws.onopen=()=>tx({t:'join',room,name,token});
+    ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='error')return alert(m.text);
+      const k=m.phase+m.round;if(k!==key){sel=null;key=k;}S=m;render();};
+    ws.onclose=()=>setTimeout(connect,2000);
+  };
+  connect();$('#join').hidden=true;$('#talk').hidden=false;
+};
+$('#msg').onkeydown=e=>{if(e.key==='Enter'&&e.target.value){tx({t:'chat',text:e.target.value});e.target.value='';}};
+const TITLE={lobby:'รอผู้เล่น',night:'🌙 กลางคืน',witch:'🧪 แม่มดตัดสินใจ',day:'☀️ พูดคุยหาหมาป่า',vote:'🔥 โหวตเผา',hunter:'🏹 นายพรานเลือกยิง',end:'จบเกม'};
+function render(){
+  const {me,phase,roles}=S;
+  document.body.className=['day','vote'].includes(phase)?'day':'';
+  let h=`<h2>${TITLE[phase]}${S.winner?': '+esc(S.winner):''}</h2>`;
+  if(me.role&&phase!=='lobby')h+=`<p>บทบาทของคุณ: <b>${roles[me.role][0]}</b>${me.alive?'':' (ตายแล้ว)'}<br>${me.notes.map(esc).join('<br>')}</p>`;
+  if(me.victim)h+=`<p>คืนนี้ ${esc(me.victim)} ถูกหมาป่าเล่นงาน</p>`;
+  h+='<div class="grid">'+S.players.map(p=>`<div class="card ${p.alive?'':'dead'} ${sel===p.id?'sel':''}" data-id="${p.id}">${esc(p.name)}${p.online?'':' ⚠️'}<br><small>${p.role&&phase!=='lobby'?roles[p.role][0]:'&nbsp;'}</small></div>`).join('')+'</div>';
+  if(me.canAct){
+    h+='<p>แตะการ์ดเพื่อเลือก</p><button data-a="act">ยืนยัน</button>';
+    if(phase==='witch'){if(me.victim)h+='<button data-a="heal">ชุบชีวิต</button>';h+='<button data-a="skip">ไม่ใช้พลัง</button>';if(!me.poison)h+='<p>ยาพิษใช้ไปแล้ว</p>';}
+    if(phase==='vote'||phase==='hunter')h+='<button data-a="skip">งดเว้น</button>';
+  }
+  if(phase==='lobby'){
+    const n=S.players.length, extra=Math.max(0,n-wolves-picks.length);
+    const score=picks.reduce((s,r)=>s+roles[r][1],wolves*roles.wolf[1]+extra);
+    if(S.host)h+=`<p>หมาป่า <input id="wolves" type="number" min="1" max="5" value="${wolves}"></p>`+
+      Object.keys(roles).filter(r=>r!=='wolf'&&r!=='villager').map(r=>`<label><input type="checkbox" value="${r}" ${picks.includes(r)?'checked':''}>${roles[r][0]} (${roles[r][1]})</label>`).join('')+
+      `<p>แต้มสมดุล: <b>${score}</b> (ยิ่งใกล้ 0 ยิ่งดี)</p><button data-a="start">เริ่มเกม (${n}/5 คนขึ้นไป)</button>`;
+    else h+='<p>รอเจ้าของห้องเริ่มเกม</p>';
+  }else if(S.host)h+=`<p><button data-a="next">${phase==='end'?'เล่นอีกรอบ':phase==='day'?(S.round===1?'เข้าสู่คืนที่ 2':'เริ่มโหวต'):'ข้ามคนที่ไม่ตอบ'}</button></p>`;
+  h+=`<div id="log">${S.log.map(esc).reverse().join('<br>')}</div>`;
+  $('#game').innerHTML=h;
+  $('#chat').innerHTML=S.chat.map(c=>`<div>${c.to==='wolf'?'🐺 ':c.to==='dead'?'👻 ':''}<b>${esc(c.name)}</b>: ${esc(c.text)}</div>`).join('');
+  $('#chat').scrollTop=1e6;
+}
+$('#game').onclick=e=>{
+  const card=e.target.closest('.card'), a=e.target.dataset.a;
+  if(card&&S.me.canAct){sel=card.dataset.id;render();}
+  if(a==='act'&&sel)tx({t:'act',target:sel});
+  if(a==='heal')tx({t:'act',heal:true});
+  if(a==='skip')tx({t:'act'});
+  if(a==='start')tx({t:'start',roles:picks,wolves});
+  if(a==='next')tx({t:'next'});
+};
+$('#game').onchange=e=>{
+  if(e.target.id==='wolves')wolves=Math.max(1,+e.target.value||1);
+  else picks=[...document.querySelectorAll('#game :checked')].map(x=>x.value);
+  render();
+};
+</script></html>
