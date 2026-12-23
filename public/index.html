@@ -86,4 +86,9 @@ aside section{width:100%;flex:none;animation:none;box-shadow:0 5px 0 #000}aside 
 .sc b{position:absolute;left:14px;bottom:10px;z-index:1;font-size:22px;background:#000a;padding:4px 14px;border-radius:10px}
 @keyframes fade{from{opacity:0}}@keyframes rise{to{transform:translateY(-115vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.sc i,.tok .av{animation:none}}
+
+.c.sold{outline:3px solid var(--o);outline-offset:-3px}.c mark{position:absolute;top:38%;left:2px;right:2px;background:var(--o);color:#000;font-size:11px;font-weight:600;border:1px solid #fff;border-radius:4px;overflow:hidden;white-space:nowrap}
+.buyer{display:flex;flex-direction:column;align-items:center}.buyer .av{width:120px;filter:drop-shadow(0 0 12px var(--c));animation:jump .5s ease-in-out infinite alternate}.buyer strong{font-size:40px;color:var(--c);text-shadow:0 3px 0 #000}.buyer span{font-size:22px}
+.fx>div:has(.buyer){border-color:var(--c);border-width:8px}.fx>div:has(.buyer)>.city{height:100px}.fx>div:has(.buyer)>h2,.fx>div:has(.buyer)>p:not(.amt){display:none}
+#app aside button{font-size:12px;padding:3px 10px;margin:0 0 6px;width:100%}
 </style><div id="app"></div><script src="bundle.js"></script></html>
