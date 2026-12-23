@@ -1,21 +1,28 @@
-# Werewolf (เว็บ + Discord Activity)
+# หนูขโมยชีส (Cheese Thief) — เว็บ + Discord Activity
 
-## เล่นบนเว็บ (ต้องมี Node.js 18+)
-    npm install
-    npm start
-เปิด http://localhost:3000 แล้วให้เพื่อนใช้รหัสห้องเดียวกัน (อย่างน้อย 5 คน)
-ทดสอบคนเดียวได้โดยเปิด 5 แท็บใหม่ (พิมพ์ URL เอง อย่าใช้ Duplicate tab)
+## รันในเครื่อง
+    npm install && npm run build && npm start   # http://localhost:3000
 
-## เล่นใน Discord
-1. ออนไลน์เซิร์ฟเวอร์ให้มี HTTPS (โฮสต์ที่รองรับ WebSocket) หรือทดสอบด้วย `cloudflared tunnel --url http://localhost:3000`
-2. สร้างแอปที่ https://discord.com/developers/applications
-3. เมนู Activities > Settings: เปิด Enable Activities
-4. Activities > URL Mappings: Prefix `/` Target เป็นโดเมนของคุณ (ไม่ต้องใส่ https://)
-5. รันด้วย `DISCORD_CLIENT_ID=<Application ID> npm start`
-6. เข้าห้องเสียง กดปุ่ม Activities แล้วเลือกแอปของคุณ
+## ขึ้น GitHub
+    git init && git add . && git commit -m "cheese thief"
+    git branch -M main
+    git remote add origin https://github.com/<ชื่อคุณ>/cheese-thief.git
+    git push -u origin main
 
-## กติกาที่ใช้
-- คืนแรกไม่มีการฆ่า และวันแรกไม่มีการโหวต
-- ต้องได้เสียงเกินครึ่งจึงเผา
-- หมาป่าชนะเมื่อจำนวนเท่ากับหรือมากกว่าคนที่เหลือ
-- ข้อมูลห้องอยู่ในหน่วยความจำ รีสตาร์ตเซิร์ฟเวอร์แล้วหาย
+## Render (dashboard.render.com)
+New > Blueprint > เลือก repo นี้ (ใช้ render.yaml) แล้วกรอก DISCORD_CLIENT_ID และ DISCORD_CLIENT_SECRET
+
+## Discord Activity (discord.com/developers/applications)
+1. New Application แล้วคัดลอก Client ID / Client Secret จากหน้า OAuth2 ไปใส่ใน Render
+2. OAuth2 > Redirects เพิ่ม https://127.0.0.1
+3. Activities > Settings เปิด Enable Activities
+4. Activities > URL Mappings: Prefix `/` , Target `ชื่อบริการ.onrender.com` (ไม่ต้องใส่ https://)
+5. Installation: ติดตั้งแอปเข้าเซิร์ฟเวอร์ แล้วเข้าห้องเสียง กดปุ่ม Activities เลือกเกม
+
+## กติกาที่กำหนดเพิ่ม (คู่มือต้นฉบับไม่ได้ระบุ)
+- ผู้เล่น 4–8 คน, เวลาตื่นตี 1–6 (ซ้ำกันได้), นายอำเภอ +3 ชั่วโมงแบบวนรอบ
+- คนที่ตื่นเวลาเดียวกันจะเห็นกัน
+- โหวตเสมอ = หัวขโมยรอด, หนูบ้าชนะคนเดียวและได้ 1 คะแนน
+
+## หมายเหตุ
+ข้อมูลห้องเก็บในหน่วยความจำ รีสตาร์ตแล้วคะแนนหาย และ Render แพ็กเกจฟรีจะหลับเมื่อไม่มีคนใช้ (เปิดครั้งแรกช้า)
