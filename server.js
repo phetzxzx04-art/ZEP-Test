@@ -1,5 +1,5 @@
 import http from 'http'; import fs from 'fs'; import {WebSocketServer} from 'ws';
-const CH=[['พ่อค้า','🧺','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','💰','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','🧭','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['ทนาย','⚖️','ออกจากคุกไม่ต้องจ่ายค่าปรับ'],['นักปราชญ์','📚','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','🔮','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักต่อรอง','🤝','จ่ายค่าเช่าถูกลง 25%']];
+const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','coin','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['ทนาย','scale','ออกจากคุกไม่ต้องจ่ายค่าปรับ'],['นักปราชญ์','book','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักต่อรอง','deal','จ่ายค่าเช่าถูกลง 25%']];
 // ประเทศ, 2 เมือง, คำถาม, ตัวเลือก (ข้อแรกถูก)
 const C=[['บรูไน','บันดาร์เสรีเบกาวัน','เซเรีย','สกุลเงินของบรูไนคือ','ดอลลาร์','ริงกิต','เปโซ'],
 ['กัมพูชา','พนมเปญ','เสียมราฐ','นครวัดอยู่ใกล้เมืองใด','เสียมราฐ','พระตะบอง','กำปอต'],
@@ -20,11 +20,12 @@ const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายข
 const rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const newRoom=()=>({players:[],socks:new Map(),phase:'lobby',turn:0,own:{},log:[],dice:[]});
 const R=newRoom();let emptyAt=0;
-function reset(r,keep){Object.assign(r,{phase:'lobby',turn:0,own:{},log:[],dice:[],quiz:null,auc:null,players:keep.map(({key,name})=>({key,name,money:15000,pos:0,jail:0,ch:null}))})}
+function reset(r,keep){Object.assign(r,{phase:'lobby',turn:0,own:{},log:[],dice:[],quiz:null,auc:null,players:keep.map(({key,name,look})=>({key,name,look,money:15000,pos:0,jail:0,ch:null}))})}
+const look=a=>[5,6,4,4].map((n,i)=>{const v=a?.[i]|0;return v>=0&&v<n?v:0});
 const say=(r,m)=>{r.log.unshift(m);r.log.length=Math.min(r.log.length,12)};
 const cur=r=>r.players[r.turn];
 const owned=(r,i)=>Object.keys(r.own).filter(s=>r.own[s].p===i).map(Number);
-function finish(r,w,why){r.phase='over';r.quiz=r.auc=null;say(r,`🏆 ${w.name} ชนะ (${why})`)}
+function finish(r,w,why){r.phase='over';r.quiz=r.auc=null;say(r,`${w.name} ชนะ (${why})`)}
 function bust(r,i){const p=r.players[i];if(p.out)return;p.out=true;owned(r,i).forEach(s=>delete r.own[s]);say(r,`${p.name} แพ้แล้ว`);
  const a=r.players.filter(p=>!p.out);if(a.length===1)finish(r,a[0],'เหลือคนเดียว')}
 function pay(r,i,amt,to){const p=r.players[i];p.money-=amt;
@@ -59,6 +60,7 @@ function closeAuction(r){const a=r.auc,left=r.players.map((p,i)=>i).filter(i=>!r
  else if(left.length)return;
  r.auc=null;r.phase='end'}
 function act(r,i,m){const p=r.players[i];if(!p)return;
+ if(m.t==='look'&&r.phase==='lobby'){p.look=look(m.look);return}
  if(m.t==='again'&&r.phase==='over'){reset(r,r.players.filter(q=>r.socks.has(q.key)));return}
  if(m.t==='start'&&r.phase==='lobby'&&i===0&&r.players.length>1){
   const chars=shuffle(CH.map((c,k)=>k));r.players.forEach((q,k)=>{q.ch=chars[k];say(r,`${q.name} สุ่มได้ ${CH[q.ch][0]}`)});
@@ -74,7 +76,7 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  if(m.t==='roll'&&r.phase==='roll'){
   if(p.jail===2){const fine=p.ch===3?0:500;p.jail=0;say(r,`${p.name} ออกจากคุก จ่าย ${fine}`);pay(r,i,fine);if(p.out)return next(r)}
   else if(p.jail===1){p.jail=2;say(r,`${p.name} หยุดพัก 1 ตา`);return next(r)}
-  r.dice=[1+rnd(6),1+rnd(6)];move(r,p,r.dice[0]+r.dice[1]);land(r)}
+  r.dice=[1+rnd(6),1+rnd(6)];r.seq=(r.seq||0)+1;move(r,p,r.dice[0]+r.dice[1]);land(r)}
  else if(m.t==='buy'&&r.phase==='offer')ask(r,'buy',p.pos);
  else if(m.t==='mort'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&!r.own[m.s].m)ask(r,'mort',m.s);
  else if(m.t==='redeem'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&r.own[m.s].m&&p.money>=B[m.s].price*0.6){p.money-=B[m.s].price*0.6;r.own[m.s].m=false}
@@ -85,9 +87,9 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  else if(m.t==='auction'&&r.phase==='choose'){r.auc={s:p.pos,bid:0,by:null,folded:[]};r.phase='auction'}
  else if(m.t==='end'&&['end','offer','choose'].includes(r.phase))next(r)}
 function send(r){for(const [key,ws] of r.socks){const you=r.players.findIndex(p=>p.key===key);
- ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,log:r.log,dice:r.dice,auc:r.auc,deadline:r.deadline,
+ ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,log:r.log,dice:r.dice,seq:r.seq,auc:r.auc,deadline:r.deadline,
  quiz:r.quiz&&{q:r.quiz.q,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
-const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/javascript']};
+const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/javascript'],'/logo.png':['logo.png','image/png']};
 const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\.proxy/,'');
  if(u==='/config'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({id:process.env.DISCORD_CLIENT_ID||''}))}
  const f=types[u];if(!f){s.writeHead(404);return s.end()}s.setHeader('content-type',f[1]+';charset=utf-8');s.end(fs.readFileSync(new URL('./public/'+f[0],import.meta.url)))});
@@ -96,7 +98,7 @@ new WebSocketServer({server,maxPayload:2048}).on('connection',ws=>{let r,key;
   if(m.t==='join'&&!r){key=String(m.key);r=R;
    if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>5*60e3))reset(r,[]);
    if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเกมกำลังเล่นอยู่ รอเริ่มรอบใหม่แล้วรีเฟรช'}));r=null;return}
-    r.players.push({key,name:String(m.name).slice(0,20)||'ผู้เล่น',money:15000,pos:0,jail:0,ch:null})}
+    r.players.push({key,name:String(m.name).slice(0,20)||'ผู้เล่น',money:15000,pos:0,jail:0,ch:null,look:look(m.look)})}
    r.socks.set(key,ws)}
   else if(r)act(r,r.players.findIndex(p=>p.key===key),m);
   if(r)send(r)}catch(e){console.error(e)}});
