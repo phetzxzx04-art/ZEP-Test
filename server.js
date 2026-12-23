@@ -49,7 +49,7 @@ function start(r){
 function night(r,p,pick){
   if(p.done)return;
   const chosen=[...new Set(Array.isArray(pick)?pick:[])].map(id=>byId(r,id)).filter(o=>o&&o!==p);
-  if(p.role==='thief'){
+  if(p.role==='thief'&&r.players.length>4){
     const o=chosen[0];if(!o)return;
     if(o.role==='knight')p.log.push(`${o.name} เป็นอัศวิน ชวนเป็นพวกไม่ได้ (รอบนี้คุณไม่มีพวก)`);
     else{o.acc=true;p.log.push(`${o.name} เป็นพวกของคุณ`);o.log.push(`คุณถูกเลือกเป็นพวกของหัวขโมย ${p.name}`)}

@@ -1,12 +1,12 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
-const ROLES={thief:['หนูตัวจี้ด','ขโมยชีสตอนตื่น และเลือกเพื่อนเป็นพวก 1 คน'],knight:['หนูอัศวิน','ไม่ถูกทำให้เป็นพวกของหัวขโมย'],
+const ROLES={thief:['หนูตัวจี้ด','ขโมยชีสตอนตื่น ถ้าเล่น 5 คนขึ้นไปเลือกเพื่อนเป็นพวกได้ 1 คน (เล่น 4 คนไม่มีพวก)'],knight:['หนูอัศวิน','ไม่ถูกทำให้เป็นพวกของหัวขโมย'],
 king:['หนูราชา','ตอนโหวตมี 2 เสียง'],sheriff:['หนูนายอำเภอ','ตื่นได้อีกครั้งหลังจากเวลาเดิม 3 ชั่วโมง'],
 mad:['หนูบ้า','ทำยังไงก็ได้ให้โดนโหวตออก แล้วจะชนะ'],seer:['หนูพยากรณ์','ดูเวลาตื่นของคนอื่นได้ 2 คน'],villager:['หนูชาวบ้าน','ไม่มีความสามารถ']};
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const rand=()=>Math.random().toString(36).slice(2);
-let ws,S,sel=[],phase,me={};
+let ws,S,sel=[],phase,me={},guide=false;
 const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
 
 function connect(){
@@ -29,7 +29,7 @@ function render(){
     h=`<div class="card role"><b>${name}</b>${desc}<br>ตื่นตี ${(y.hours||[]).join(' และ ตี ')}</div>
       <div class="card">${(y.log||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
     if(ph==='night'){
-      const need=y.role==='thief'?1:y.role==='seer'?2:0;
+      const need=y.role==='thief'&&S.players.length>4?1:y.role==='seer'?2:0;
       if(y.done)h+='<p>รอเพื่อนคนอื่น…</p>';
       else h+=(need?`<p>เลือก ${need} คน</p>`+picks():'<p>อ่านข้อมูลของคุณแล้วกดหลับต่อ</p>')+btn('night',need?'ยืนยัน':'หลับต่อ',sel.length!==need);
     }
@@ -42,7 +42,9 @@ function render(){
       (y.host?btn('again','เล่นอีกรอบ'):'');
   }
   h+='<div class="card">'+S.players.map(p=>`<div>${p.on?'🐭':'💤'} ${esc(p.name)}${p.id===y.id?' (คุณ)':''}${ph==='vote'&&p.done?' ✓':''} <small>${p.score} คะแนน</small></div>`).join('')+'</div>';
+  h+=`<details class="card" ${guide?'open':''}><summary>ตัวละครทำอะไรได้บ้าง</summary>`+Object.values(ROLES).map(([n,d])=>`<p><b>${n}</b><br>${d}</p>`).join('')+'</details>';
   app.innerHTML=h;
+  const g=app.querySelector('details');g.ontoggle=()=>guide=g.open;
 }
 
 app.onclick=e=>{
