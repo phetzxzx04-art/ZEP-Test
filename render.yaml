@@ -1,12 +1,10 @@
 services:
   - type: web
-    name: cheese-thief
+    name: khuen-baeng-thong
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
     startCommand: npm start
     envVars:
       - key: DISCORD_CLIENT_ID
-        sync: false
-      - key: DISCORD_CLIENT_SECRET
         sync: false

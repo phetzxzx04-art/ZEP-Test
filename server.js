@@ -1,142 +1,164 @@
-const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
-const {DISCORD_CLIENT_ID:CID='',DISCORD_CLIENT_SECRET:SEC='',PORT=3000}=process.env;
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png'};
-const json=(res,o,code=200)=>{res.writeHead(code,{'content-type':'application/json'});res.end(JSON.stringify(o))};
+import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
 
-const server=http.createServer((req,res)=>{
-  const url=req.url.split('?')[0];
-  if(url==='/config')return json(res,{clientId:CID});
-  if(url==='/api/token'&&req.method==='POST'){
-    let b='';req.on('data',d=>{b+=d;if(b.length>4000)req.destroy()});
-    req.on('end',async()=>{try{
-      const r=await fetch('https://discord.com/api/oauth2/token',{method:'POST',
-        body:new URLSearchParams({client_id:CID,client_secret:SEC,grant_type:'authorization_code',code:JSON.parse(b).code})});
-      json(res,{access_token:(await r.json()).access_token});
-    }catch{json(res,{},400)}});
-    return;
+const app = express(), http = createServer(app), io = new Server(http);
+app.use(express.static('public'));
+app.get('/config', (q, r) => r.json({ clientId: process.env.DISCORD_CLIENT_ID || '' }));
+
+const CHARS = 12, rand = a => a[Math.floor(Math.random() * a.length)];
+const gold = () => 3 + Math.floor(Math.random() * 3);
+let G, timer;
+const reset = () => { clearTimeout(timer); G = { phase: 'lobby', players: [], pot: [], log: [], round: 0, ends: 0 }; };
+reset();
+const alive = () => G.players.filter(p => p.alive);
+const byId = id => G.players.find(p => p.id === id);
+const say = t => { G.log.push(t); G.log = G.log.slice(-40); };
+
+const hostP = () => { const on = new Set([...io.sockets.sockets.values()].map(s => s.data.token)); return G.players.find(p => on.has(p.token)); };
+function send() {
+  for (const s of io.sockets.sockets.values()) {
+    const me = G.players.find(p => p.token === s.data.token);
+    s.emit('state', {
+      phase: G.phase, round: G.round, pot: G.pot.length, log: G.log, ends: G.ends ? G.ends - Date.now() : 0,
+      me: me && { id: me.id, gold: me.gold.reduce((a, b) => a + b, 0), bars: me.gold.length, vote: me.vote,
+        show: me.show, choices: me.choices || [] },
+      players: G.players.map(p => ({ id: p.id, name: p.name, char: p.char, alive: p.alive, bot: p.bot,
+        host: p === hostP(), bars: p.gold.length, done: p.vote !== null || !!p.show }))
+    });
   }
-  const file={'/':'index.html','/app.js':'app.js','/logo.png':'logo.png'}[url];
-  if(!file){res.writeHead(404);return res.end()}
-  fs.readFile(path.join(__dirname,'public',file),(e,d)=>{
-    if(e){res.writeHead(500);return res.end('run: npm run build')}
-    res.writeHead(200,{'content-type':TYPES[path.extname(file)]});res.end(d);
+}
+function wait(sec, fn) { clearTimeout(timer); G.ends = Date.now() + sec * 1000; timer = setTimeout(() => { fn(); send(); }, sec * 1000); }
+
+function newRound() {
+  G.round++;
+  while (G.pot.length < 4) G.pot.push(gold());
+  G.players.forEach(p => p.alive = true);
+  say(`— รอบที่ ${G.round} เริ่ม —`);
+  newVote();
+}
+function newVote() {
+  G.phase = 'vote';
+  G.players.forEach(p => { p.vote = null; p.show = null; p.choices = []; });
+  wait(alive().every(p => p.bot) ? 4 : 100, reveal);
+  alive().filter(p => p.bot).forEach(b => {
+    const others = alive().filter(p => p !== b);
+    b.vote = Math.random() < .12 ? 'ambush' : rand(others).id;
   });
+}
+let votes = {}, targets = [], queue = [];
+function reveal() {
+  const a = alive();
+  votes = Object.fromEntries(a.map(p => [p.id, p.vote]));
+  const count = {};
+  a.forEach(p => { if (p.vote && p.vote !== 'ambush') count[p.vote] = (count[p.vote] || 0) + 1; });
+  const max = Math.max(0, ...Object.values(count));
+  targets = a.filter(p => max && count[p.id] === max).map(p => p.id);
+  a.forEach(p => say(`${p.name} → ${p.vote === 'ambush' ? 'ซุ่มโจมตี' : p.vote ? byId(p.vote).name : 'ไม่ได้โหวต'}`));
+  queue = a.filter(p => p.vote === 'ambush' && targets.includes(p.id));
+  nextAmbush();
+}
+function nextAmbush() {
+  const p = queue.shift();
+  if (!p) return resolve();
+  G.phase = 'ambush';
+  p.choices = alive().filter(x => votes[x.id] === p.id).map(x => x.id);
+  wait(p.bot ? 3 : 30, () => strike(p, rand(p.choices)));
+}
+let struck = [];
+function strike(p, id) {
+  struck.push(id); p.choices = [];
+  say(`${p.name} สวนกลับใส่ ${byId(id).name}`);
+  nextAmbush();
+}
+function resolve() {
+  const dead = alive().filter(p => {
+    if (struck.includes(p.id)) return true;
+    const v = votes[p.id], t = targets.includes(p.id);
+    if (v === 'ambush') return !t;
+    return t || !targets.includes(v);
+  });
+  struck = [];
+  dead.forEach(p => p.alive = false);
+  say(dead.length ? `ถูกกำจัด: ${dead.map(p => p.name).join(', ')}` : 'ไม่มีใครถูกกำจัด');
+  const a = alive();
+  if (a.length > 2) return newVote();
+  if (a.length === 2) return showdown();
+  if (a.length === 1) { a[0].gold.push(...G.pot); G.pot = []; say(`${a[0].name} รอดคนสุดท้าย ได้ทองทั้งกอง`); }
+  else {
+    G.players.filter(p => !(p.id in votes)).forEach(p => p.gold.push(gold()));
+    say('ตายหมด คนที่ไม่ได้ร่วมโหวตครั้งล่าสุดได้ทองคนละ 1 แท่ง');
+  }
+  endRound();
+}
+function showdown() {
+  G.phase = 'showdown';
+  G.players.forEach(p => { p.vote = null; p.show = null; });
+  alive().forEach(p => { if (p.bot) p.show = rand(['split', 'steal', 'grab']); });
+  wait(alive().every(p => p.bot) ? 4 : 60, settle);
+}
+const NAME = { split: 'แบ่งครึ่ง', steal: 'ฮุบหมด', grab: 'หยิบหนึ่งแล้วไป' };
+function settle() {
+  const [a, b] = alive(), x = a.show || 'split', y = b.show || 'split';
+  say(`ดวล: ${a.name} ${NAME[x]} / ${b.name} ${NAME[y]}`);
+  const take = (p, n) => p.gold.push(...G.pot.splice(0, n));
+  if (x === 'grab') take(a, 1);
+  if (y === 'grab') take(b, 1);
+  if (x === 'split' && y === 'split') { take(a, 2); take(b, 2); }
+  else if (x === 'steal' && y === 'steal') G.players.filter(p => !p.alive).forEach(p => p.gold.push(gold()));
+  else if (x === 'steal') take(a, 4);
+  else if (y === 'steal') take(b, 4);
+  else if (x === 'split') take(a, 3);
+  else if (y === 'split') take(b, 3);
+  endRound();
+}
+function endRound() {
+  const goal = G.players.length >= 10 ? 24 : 25;
+  const score = p => p.gold.reduce((s, v) => s + v, 0);
+  const best = Math.max(...G.players.map(score));
+  const top = G.players.filter(p => score(p) === best);
+  if (best >= goal && top.length === 1) {
+    G.phase = 'end'; G.ends = 0; clearTimeout(timer);
+    return say(`${top[0].name} ชนะด้วยทอง ${best} แต้ม`);
+  }
+  G.phase = 'between';
+  wait(8, newRound);
+}
+function add(name, token, bot) {
+  if (G.players.length >= CHARS) return;
+  const used = G.players.map(p => p.char);
+  const char = [...Array(CHARS).keys()].find(i => !used.includes(i));
+  G.players.push({ id: 'p' + char, char, name, token, bot, alive: true, gold: [], vote: null, show: null });
+}
+function checkDone() {
+  if (G.phase === 'vote' && alive().every(p => p.vote)) reveal();
+  else if (G.phase === 'showdown' && alive().every(p => p.show)) settle();
+}
+
+io.on('connection', s => {
+  s.data.token = String(s.handshake.auth.token || s.id);
+  const me = () => G.players.find(p => p.token === s.data.token);
+  const host = () => me() && me() === hostP();
+  const on = (ev, fn) => s.on(ev, d => { fn(d); send(); });
+  on('join', n => { if (!me() && G.phase === 'lobby') add(String(n || 'ผู้เล่น').slice(0, 16), s.data.token); });
+  on('bot', () => { if (host() && G.phase === 'lobby') add(`บอท ${G.players.length + 1}`, 'bot' + Math.random(), true); });
+  on('start', () => { if (host() && G.phase === 'lobby' && G.players.length >= 6) newRound(); });
+  on('reset', () => { if (host()) reset(); });
+  on('vote', v => {
+    const p = me();
+    if (G.phase !== 'vote' || !p?.alive) return;
+    if (v === 'ambush' || alive().some(x => x.id === v && x !== p)) { p.vote = v; checkDone(); }
+  });
+  on('strike', id => { const p = me(); if (G.phase === 'ambush' && p?.choices?.includes(id)) strike(p, id); });
+  on('show', c => { const p = me(); if (G.phase === 'showdown' && p?.alive && Object.hasOwn(NAME, c)) { p.show = c; checkDone(); } });
+  s.on('chat', ({ to, text } = {}) => {
+    const p = me(); text = String(text || '').slice(0, 200);
+    if (!p || !text) return;
+    const t = byId(to), msg = { from: p.name, to: t?.name, text };
+    if (!t) return io.emit('chat', msg);
+    for (const k of io.sockets.sockets.values()) if ([t.token, p.token].includes(k.data.token)) k.emit('chat', msg);
+  });
+  send();
+  s.on('disconnect', send);
 });
-
-const rooms=new Map();
-const look=a=>[0,1,2].map(i=>Math.abs(parseInt(a?.[i])||0)%5);
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const byId=(r,id)=>r.players.find(p=>p.id===id);
-const online=r=>r.players.filter(p=>p.ws);
-
-function start(r){
-  const n=r.players.length;
-  const roles=shuffle(['thief',...shuffle(['knight','king','sheriff','mad','seer','villager','villager']).slice(0,n-1)]);
-  r.players.forEach((p,i)=>Object.assign(p,{role:roles[i],time:1+(Math.random()*6|0),done:false,vote:null,log:[],acc:false,ready:false,dead:false}));
-  const thief=r.players.find(p=>p.role==='thief');
-  // 4 คน: ห้ามใครตื่นเวลาซ้ำกัน (รวมรอบที่สองของนายอำเภอ)
-  if(n===4){let h;do{h=r.players.flatMap(p=>{p.time=1+(Math.random()*6|0);return p.role==='sheriff'?[p.time,(p.time+2)%6+1]:[p.time]})}while(new Set(h).size<h.length)}
-  for(const p of r.players){
-    p.hours=[p.time];
-    if(p.role==='sheriff')p.hours.push((p.time+2)%6+1); // +3 ชั่วโมง วนใน 1-6
-    for(const h of p.hours){
-      const others=r.players.filter(o=>o!==p&&(o.time===h||(o.role==='sheriff'&&(o.time+2)%6+1===h))).map(o=>o.name);
-      const cheese=p===thief&&h===thief.time?'คุณขโมยชีสไปแล้ว'
-        :h<thief.time?'ชีสยังอยู่':h>thief.time?'ชีสหายไปแล้ว':`คุณเห็น ${thief.name} กำลังขโมยชีส!`;
-      p.log.push(`ตี ${h}: ${cheese} · ${others.length?'ตื่นพร้อมกับ '+others.join(', '):'ไม่เห็นใครตื่น'}`);
-    }
-  }
-  r.phase='night';r.result=null;r.chat=[];
-}
-
-function night(r,p,pick){
-  if(p.done)return;
-  const chosen=[...new Set(Array.isArray(pick)?pick:[])].map(id=>byId(r,id)).filter(o=>o&&o!==p);
-  if(p.role==='thief'&&r.players.length>4){
-    const o=chosen[0];if(!o)return;
-    if(o.role==='knight')p.log.push(`${o.name} เป็นอัศวิน ชวนเป็นพวกไม่ได้ (รอบนี้คุณไม่มีพวก)`);
-    else{o.acc=true;p.log.push(`${o.name} เป็นพวกของคุณ`);o.log.push(`คุณถูกเลือกเป็นพวกของหัวขโมย ${p.name}`)}
-  }
-  if(p.role==='seer'){
-    if(chosen.length!==2)return;
-    for(const o of chosen)p.log.push(`พยากรณ์: ${o.name} ตื่นตี ${o.time}`);
-  }
-  p.done=true;
-}
-
-function tally(r){
-  const count={};
-  for(const p of r.players){const t=byId(r,p.vote);if(t)count[t.id]=(count[t.id]||0)+(p.role==='king'?2:1)}
-  const max=Math.max(0,...Object.values(count));
-  const top=Object.keys(count).filter(id=>count[id]===max).map(id=>byId(r,id));
-  const out=top.length===1?top[0]:null;
-  const win=out?.role==='mad'?'mad':out?.role==='thief'?'good':'thief';
-  for(const p of r.players){
-    const side=p.role==='mad'?'mad':(p.role==='thief'||p.acc)?'thief':'good';
-    if(side===win)p.score++;
-  }
-  if(out)out.dead=true;
-  r.result={win,out:out?.name||null,list:r.players.map(p=>({name:p.name,role:p.role,time:p.time,acc:p.acc,votes:count[p.id]||0}))};
-  r.phase='result';
-}
-
-function advance(r){
-  const on=online(r);if(!on.length)return;
-  if(r.phase==='night'&&on.every(p=>p.done))r.phase='day';
-  if(r.phase==='day'&&on.every(p=>p.ready))r.phase='vote';
-  if(r.phase==='vote'&&on.every(p=>p.vote))tally(r);
-}
-
-function send(r){
-  const host=online(r)[0];
-  for(const p of online(r))p.ws.send(JSON.stringify({
-    chat:(r.chat||[]).filter(c=>p.dead||!c.d),code:r.code,phase:r.phase,result:r.result,
-    you:{id:p.id,host:p===host,role:p.role,hours:p.hours,log:p.log,done:p.done,vote:p.vote,ready:p.ready,dead:p.dead},
-    players:r.players.map(o=>({id:o.id,name:o.name,av:o.av,score:o.score,on:!!o.ws,dead:!!o.dead,mic:!!o.mic,done:r.phase==='vote'?!!o.vote:r.phase==='day'?!!o.ready:!!o.done}))
-  }));
-}
-
-let nextId=1;
-new WebSocketServer({server,maxPayload:20000}).on('connection',ws=>{
-  let r,p;ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});
-  ws.on('message',raw=>{
-    let m;try{m=JSON.parse(raw)}catch{return}
-    if(!m)return;
-    if(m.t==='join'){
-      if(p)return;
-      const code=String(m.room||'').slice(0,80),key=String(m.key||'').slice(0,80);
-      if(!code||!key)return;
-      r=rooms.get(code)||{code,players:[],phase:'lobby',result:null};rooms.set(code,r);
-      let found=r.players.find(o=>o.key===key);
-      if(!found){
-        if(r.phase!=='lobby'||r.players.length>=8)return ws.send(JSON.stringify({error:'ห้องนี้เต็มหรือเริ่มเกมไปแล้ว'}));
-        found={id:String(nextId++),key,score:0,name:String(m.name||'หนู').slice(0,20)};r.players.push(found);
-      }
-      if(r.phase==='lobby')found.av=look(m.av);p=found;const old=p.ws;p.ws=ws;p.mic=false;old?.close(4000);
-      for(const o of online(r))if(o!==p)o.ws.send(JSON.stringify({reset:p.id}));
-    }else if(!p)return;
-    else if(m.t==='rtc'){byId(r,m.to)?.ws?.send(JSON.stringify({rtc:{from:p.id,data:m.data}}));return}
-    else{
-      const host=online(r)[0]===p;
-      if(m.t==='av'&&r.phase==='lobby')p.av=look(m.av);
-      if(m.t==='start'&&host&&r.phase==='lobby'&&r.players.length>=4)start(r);
-      if(m.t==='night'&&r.phase==='night')night(r,p,m.pick);
-      if(m.t==='voteStart'&&r.phase==='day')p.ready=true;
-      if(m.t==='mic')p.mic=!!m.on;
-      const text=String(m.text||'').trim().slice(0,120);
-      if(m.t==='chat'&&text&&(r.phase!=='night'||p.dead))r.chat=[...(r.chat||[]),{n:p.name,text,d:!!p.dead}].slice(-30);
-      if(m.t==='vote'&&r.phase==='vote'&&!p.vote&&m.id!==p.id&&byId(r,m.id))p.vote=m.id;
-      if(m.t==='again'&&host){r.phase='lobby';r.result=null;r.chat=[];r.players=online(r);r.players.forEach(o=>Object.assign(o,{done:false,vote:null,dead:false,role:null,log:[],hours:[]}))}
-    }
-    advance(r);send(r);
-  });
-  ws.on('close',()=>{
-    if(!p||p.ws!==ws)return;
-    p.ws=null;
-    if(r.phase==='lobby')r.players=r.players.filter(o=>o!==p);
-    if(!online(r).length){const room=r;setTimeout(()=>{if(!online(room).length&&rooms.get(room.code)===room)rooms.delete(room.code)},60000)}
-    else{advance(r);send(r)}
-  });
-});
-setInterval(function(){for(const r of rooms.values())for(const p of online(r)){if(!p.ws.alive){p.ws.terminate();continue}p.ws.alive=false;p.ws.ping()}},30000);
-server.listen(PORT,()=>console.log('http://localhost:'+PORT));
+http.listen(process.env.PORT || 3000);
