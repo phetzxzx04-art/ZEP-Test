@@ -1,5 +1,5 @@
 import http from 'http'; import fs from 'fs'; import {WebSocketServer} from 'ws';
-const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','coin','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['ทนาย','scale','ออกจากคุกไม่ต้องจ่ายค่าปรับ'],['นักปราชญ์','book','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักต่อรอง','deal','จ่ายค่าเช่าถูกลง 25%']];
+const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','coin','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['โจร','thief','ขโมยเงินคนอื่น 20% ได้ 2 ครั้ง (ห้ามซ้ำคน)'],['นักปราชญ์','book','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักต่อรอง','deal','จ่ายค่าเช่าถูกลง 25%']];
 // ประเทศ, 2 เมือง, คำถาม, ตัวเลือก (ข้อแรกถูก)
 const C=[['บรูไน','บันดาร์เสรีเบกาวัน','เซเรีย','สกุลเงินของบรูไนคือ','ดอลลาร์','ริงกิต','เปโซ'],
 ['กัมพูชา','พนมเปญ','เสียมราฐ','นครวัดอยู่ใกล้เมืองใด','เสียมราฐ','พระตะบอง','กำปอต'],
@@ -28,8 +28,7 @@ const QS=`สกุลเงินของบรูไนคือ|ดอลล
 ภูเขาที่เป็นสัญลักษณ์ของญี่ปุ่นคือ|ฟูจิ|เอเวอเรสต์|คินาบาลู|1;สกุลเงินของญี่ปุ่นคือ|เยน|หยวน|วอน|1;เมืองหลวงของญี่ปุ่นคือ|โตเกียว|เกียวโต|โอซากา|2;นกประจำชาติญี่ปุ่นคือ|ไก่ฟ้าเขียว|นกอินทรี|นกยูง|3;วัดทองคินคาคุจิอยู่ที่เมือง|เกียวโต|นารา|ซัปโปโร|2;ตัวอักษรใดไม่ได้ใช้เขียนภาษาญี่ปุ่น|ฮันกึล|คันจิ|ฮิรางานะ|3
 เทพีเสรีภาพตั้งอยู่ที่เมือง|นิวยอร์ก|บอสตัน|ชิคาโก|1;สกุลเงินของสหรัฐอเมริกาคือ|ดอลลาร์|ปอนด์|ยูโร|1;เมืองหลวงของสหรัฐอเมริกาคือ|วอชิงตัน ดี.ซี.|นิวยอร์ก|ลอสแอนเจลิส|2;นกประจำชาติสหรัฐอเมริกาคือ|อินทรีหัวขาว|เหยี่ยวเพเรกริน|นกฮูกหิมะ|2;แกรนด์แคนยอนอยู่ในรัฐใด|แอริโซนา|เนวาดา|ยูทาห์|3;รัฐที่มีพื้นที่มากที่สุดคือ|อะแลสกา|เท็กซัส|แคลิฟอร์เนีย|3`.split('\n').map(l=>l.split(';').map(q=>q.split('|')));
 '212231 112122 223233 212123 112123 112323 212223 112122 112333 111132 123231'.split(' ').forEach((l,k)=>QS[k].forEach((q,j)=>q[4]=l[j]));
-const HINT=['มัสยิดโดมทอง น้ำมัน เกาะบอร์เนียว','นครวัด โตนเลสาบ เงินเรียล','ประเทศเอกราชใหม่ เคยอยู่ใต้โปรตุเกส','หมู่เกาะ มังกรโคโมโด บุโรพุทโธ','ไม่ติดทะเล แม่น้ำโขง ดอกจำปา','ตึกแฝด ดอกชบา เงินริงกิต','เจดีย์ทอง แม่น้ำอิรวดี ทานาคา','หมู่เกาะ รถจี๊ปนีย์ เงินเปโซ','เมอร์ไลออน เกาะเมืองสะอาด','อ่าวฮาลอง เฝอ อ่าวหญ่าย','ช้างไทย ราชพฤกษ์ ต้มยำกุ้ง','แพนด้า กำแพงเมืองจีน เงินหยวน','ภูเขาฟูจิ ซากุระ ซูชิ','เทพีเสรีภาพ นกอินทรี แฮมเบอร์เกอร์'];
-const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*240+j*100,gem:1+Math.floor(k*4/C.length),hint:HINT[k]})));
+const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*240+j*100,gem:1+Math.floor(k*4/C.length)})));
 const B=[];let li=0;
 for(let i=0;i<36;i++){const x={0:['go','จุดเริ่มต้น'],9:['jail','คุก'],18:['rest','จุดพัก'],27:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],13:['card','เสี่ยงดวง'],22:['card','ดวงนำโชค'],31:['card','เสี่ยงดวง']}[i];
  B.push(x?{type:x[0],n:x[1]}:{type:'land',...lands[li++]});}
@@ -74,13 +73,14 @@ function salary(r,p){const pick=a=>a[rnd(a.length)],cash=[500,1000,1500,2000,300
  p.money+=(p.ch===2?3000:2000)+v*x;say(r,`${p.name} ผ่านจุดเริ่มต้น การ์ดสุ่มเงิน${x>1?' X2':''} +${v*x}`)}
 const move=(r,p,n)=>{if(p.pos+n>=36)salary(r,p);p.pos=(p.pos+n)%36};
 const gems=(r,i)=>owned(r,i).reduce((t,s)=>t+B[s].gem,0);
-function ask(r,kind,s){const all=QS[B[s].c],used=r.used||=new Set();let left=all.filter(q=>!used.has(q[0]));if(!left.length){all.forEach(q=>used.delete(q[0]));left=all.filter(q=>q[0]!==r.lastQ)}
- if(kind==='up'){const h=left.filter(q=>+q[4]===(r.own[s]?.lv?3:2));if(h.length)left=h}
-  const q=left[rnd(left.length)];used.add(r.lastQ=q[0]);let o=q.slice(1,4).map((t,k)=>({t,ok:k===0}));if(cur(r).ch===4)o.splice(1+rnd(2),1);r.quiz={kind,s,q:q[0],lv:+q[4],hint:B[s].hint,o:shuffle(o),back:r.phase,end:Date.now()+30e3};r.phase='quiz';
+function ask(r,kind,s){const used=r.used||=new Set(),lv=r.diff||2,same=a=>a.filter(q=>+q[4]===lv),fresh=a=>a.filter(q=>!used.has(q[0]));
+ // ใช้คำถามของประเทศนั้นในระดับที่ตั้งไว้ก่อน ถ้าหมดจึงยืมข้อระดับเดียวกันจากประเทศอื่น
+ let left=fresh(same(QS[B[s].c]));if(!left.length)left=fresh(same(QS.flat()));if(!left.length){same(QS.flat()).forEach(q=>used.delete(q[0]));left=same(QS.flat()).filter(q=>q[0]!==r.lastQ)}
+  const q=left[rnd(left.length)];used.add(r.lastQ=q[0]);let o=q.slice(1,4).map((t,k)=>({t,ok:k===0}));if(cur(r).ch===4)o.splice(1+rnd(2),1);r.quiz={kind,s,q:q[0],lv:+q[4],o:shuffle(o),back:r.phase,end:Date.now()+30e3};r.phase='quiz';
  const z=r.quiz;setTimeout(()=>{if(r.quiz===z){answer(r,false,true);send(r)}},30e3)}
 // ตอบคำถาม (หมดเวลา = ตอบผิด) แล้วผู้เล่นยังต้องกดจบตาเอง
 function answer(r,ok,late){const z=r.quiz,p=cur(r);r.quiz=null;r.phase=z.kind==='mort'?z.back:'end';stat(p)[ok?'ok':'no']++;say(r,late?`${p.name} หมดเวลา นับว่าตอบผิด`:`${p.name} ตอบ${ok?'ถูก':'ผิด'}`);
- if(!ok)return;
+ if(!ok){if(z.kind==='up'){say(r,`${p.name} อัปเกรดไม่สำเร็จ เสีย 2000`);pay(r,r.turn,2000);if(p.out)next(r)}return}
  if(z.kind==='up'){const o=r.own[z.s];p.money-=B[z.s].price*0.3;o.lv=(o.lv||0)+1;say(r,`${p.name} อัปเกรด ${B[z.s].n} เป็นระดับ ${o.lv}`)}
  else if(z.kind==='mort'){r.own[z.s].m=true;p.money+=B[z.s].price/2}else r.phase='choose'}
 const price=(p,s)=>p.ch===0?B[s].price*0.8:B[s].price;
@@ -92,6 +92,8 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  if(m.t==='look'&&r.phase==='lobby'){p.look=look(m.look);return}
  if(m.t==='tolobby'&&i===0&&r.phase!=='lobby'){reset(r,r.players.filter(q=>r.socks.has(q.key)));return}
  if(m.t==='mins'&&r.phase==='lobby'&&i===0&&[30,45,60,90,120].includes(m.i)){r.minutes=m.i;return}
+ if(r.phase==='lobby'&&i===0&&m.t==='ndice'&&[1,2].includes(m.i)){r.ndice=m.i;return}
+ if(r.phase==='lobby'&&i===0&&m.t==='diff'&&[1,2,3].includes(m.i)){r.diff=m.i;return}
  if(m.t==='time'&&!['lobby','over'].includes(r.phase)&&i===0&&[10,-10].includes(m.i)){r.deadline=Math.max(Date.now()+60e3,Math.min(Date.now()+180*60e3,r.deadline+m.i*60e3));say(r,`${p.name} ${m.i>0?'เพิ่ม':'ลด'}เวลา 10 นาที`);return}
  if(m.t==='again'&&r.phase==='over'){reset(r,r.players.filter(q=>r.socks.has(q.key)));return}
  if(m.t==='start'&&r.phase==='lobby'&&i===0&&r.players.length>1){
@@ -115,10 +117,12 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
   else if(m.t==='fold'&&a.by!==i)a.folded.push(i);else return;
   return closeAuction(r)}
  if(i!==r.turn)return;
+ if(m.t==='steal'&&p.ch===3&&['roll','offer','upgrade','choose','end'].includes(r.phase)){const v=r.players[m.i],done=p.stolen||=[];
+  if(v&&m.i!==i&&!v.out&&done.length<2&&!done.includes(m.i)){const g=Math.floor(Math.max(0,v.money)*0.2);v.money-=g;p.money+=g;done.push(m.i);say(r,`${p.name} ขโมยเงิน ${v.name} ${g}`)}return}
  if(m.t==='roll'&&r.phase==='roll'){
-  if(p.jail===2){const fine=p.ch===3?0:500;p.jail=0;say(r,`${p.name} ออกจากคุก จ่าย ${fine}`);pay(r,i,fine);if(p.out)return next(r)}
+  if(p.jail===2){const fine=500;p.jail=0;say(r,`${p.name} ออกจากคุก จ่าย ${fine}`);pay(r,i,fine);if(p.out)return next(r)}
   else if(p.jail===1){p.jail=2;say(r,`${p.name} หยุดพัก 1 ตา`);r.phase='end'}
-  else{r.dice=m.n===1?[1+rnd(6)]:[1+rnd(6),1+rnd(6)];const sum=r.dice.reduce((a,b)=>a+b);r.seq=(r.seq||0)+1;say(r,`${p.name} ทอยได้ ${sum} เดินไป ${B[(p.pos+sum)%36].n}`);move(r,p,sum);land(r)}}
+  else{r.dice=r.ndice===1?[1+rnd(6)]:[1+rnd(6),1+rnd(6)];const sum=r.dice.reduce((a,b)=>a+b);r.seq=(r.seq||0)+1;say(r,`${p.name} ทอยได้ ${sum} เดินไป ${B[(p.pos+sum)%36].n}`);move(r,p,sum);land(r)}}
  else if(m.t==='buy'&&r.phase==='offer')ask(r,'buy',p.pos);
  else if(m.t==='upgrade'&&r.phase==='upgrade'&&p.money>=B[p.pos].price*0.3)ask(r,'up',p.pos);
  else if(m.t==='mort'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&!r.own[m.s].m)ask(r,'mort',m.s);
@@ -128,8 +132,8 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  else if(m.t==='auction'&&r.phase==='choose'){r.auc={s:p.pos,bid:0,by:null,folded:[]};r.phase='auction'}
  else if(m.t==='end'&&['end','offer','choose','upgrade'].includes(r.phase))next(r)}
 function send(r){for(const [key,ws] of r.socks){const you=r.players.findIndex(p=>p.key===key);
- ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,dice:r.dice,seq:r.seq,auc:r.auc,deadline:r.deadline,
- rank:r.phase==='over'?r.rank:null,why:r.why,quiz:r.quiz&&{ms:r.quiz.end-Date.now(),q:r.quiz.q,lv:r.quiz.lv,hint:r.quiz.hint,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
+ ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,ndice:r.ndice||2,diff:r.diff||2,dice:r.dice,seq:r.seq,auc:r.auc,deadline:r.deadline,
+ rank:r.phase==='over'?r.rank:null,why:r.why,quiz:r.quiz&&{ms:r.quiz.end-Date.now(),q:r.quiz.q,lv:r.quiz.lv,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
 const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/javascript'],'/logo.png':['logo.png','image/png'],'/bundle.css':['bundle.css','text/css']};
 const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\.proxy/,'');
  if(u==='/config'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({id:process.env.DISCORD_CLIENT_ID||''}))}
@@ -139,8 +143,9 @@ const wss=new WebSocketServer({server,maxPayload:65536});
 setInterval(()=>wss.clients.forEach(c=>{if(!c.alive)return c.terminate();c.alive=false;c.ping()}),15000);
 let vid=0;
 wss.on('connection',ws=>{let r,key;ws.vid=++vid;ws.alive=true;ws.on('pong',()=>ws.alive=true);
- ws.on('message',raw=>{try{const m=JSON.parse(raw);
-   if(m.t==='rtc'){if(r)for(const w of r.socks.values())if(w!==ws&&(!m.to||w.vid===m.to))w.send(JSON.stringify({rtc:{from:ws.vid,d:m.d}}));return}
+ ws.on('message',(raw,bin)=>{try{
+  if(bin){if(r&&raw.length<=16384){const h=Buffer.alloc(2);h.writeUInt16LE(ws.vid%65536);const d=Buffer.concat([h,raw]);for(const w of r.socks.values())if(w!==ws&&w.bufferedAmount<65536)w.send(d)}return}
+  const m=JSON.parse(raw);
   if(m.t==='join'&&!r){key=String(m.key);r=R;
    if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>60e3))reset(r,[]);
    if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเกมกำลังเล่นอยู่'}));r=null;return ws.close()}

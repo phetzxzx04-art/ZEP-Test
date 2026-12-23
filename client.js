@@ -7,10 +7,10 @@ key||=Math.random().toString(36).slice(2)+Date.now();try{localStorage.key_=key}c
 // เสียงสังเคราะห์
 function tone(f,d=.1,at=0,type='triangle',v=.12){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const sfx={tap:()=>{tone(420,.06);tone(190,.08,.01,'square',.05)},dice:()=>{for(let i=0;i<9;i++)tone(150+Math.random()*500,.04,i*.07,'square',.08)},coin:()=>{tone(988,.08);tone(1319,.25,.08)},intro:()=>[392,494,587,784,659,784,988].forEach((f,i)=>tone(f,.28,i*.2))};
-const P2={bag:'M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2',coin:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M9 9h5M9 15h5',compass:'M12 3a9 9 0 100 18 9 9 0 000-18zM16 8l-2 6-6 2 2-6z',scale:'M12 4v16M6 20h12M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z',book:'M4 5h7l1 2 1-2h7v14h-7l-1 1-1-1H4zM12 7v13',orb:'M12 3a7 7 0 100 14 7 7 0 000-14zM7 21h10l-2-4H9z',deal:'M3 8l5-2 4 3 4-3 5 2v7l-4 3-5-4-5 2-4-2z',gem:'M7 4h10l4 5-9 11L3 9zM3 9h18M7 4l2 5 3 11 3-11 2-5M9 9l3-5 3 5',l11:'M1 20v-7h3v-2h2v2h4v-3h2v3h4v-2h2v2h5v7z',l12:'M2 20l8-13 2 2 2-2 8 13zM8 10l2 2 2-2 2 2 2-2',l13:'M12 2l1 3h2l-2 3 3 9h-2v3h-4v-3H8l3-9-2-3h2zM15 5l3-3',dice:'M4 4h16v16H4zM8 8h.1M16 16h.1M12 12h.1',house:'M3 11l9-7 9 7M6 10v10h12V10'};
+const P2={thief:'M7 8q0-5 5-5t5 5zM3 11q5-2 9 1 4-3 9-1 0 8-5 7l-4-3-4 3q-5 1-5-7zM6 14h3M15 14h3',bag:'M5 9h14l-1 11H6zM9 9V7a3 3 0 016 0v2',coin:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M9 9h5M9 15h5',compass:'M12 3a9 9 0 100 18 9 9 0 000-18zM16 8l-2 6-6 2 2-6z',scale:'M12 4v16M6 20h12M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z',book:'M4 5h7l1 2 1-2h7v14h-7l-1 1-1-1H4zM12 7v13',orb:'M12 3a7 7 0 100 14 7 7 0 000-14zM7 21h10l-2-4H9z',deal:'M3 8l5-2 4 3 4-3 5 2v7l-4 3-5-4-5 2-4-2z',gem:'M7 4h10l4 5-9 11L3 9zM3 9h18M7 4l2 5 3 11 3-11 2-5M9 9l3-5 3 5',l11:'M1 20v-7h3v-2h2v2h4v-3h2v3h4v-2h2v2h5v7z',l12:'M2 20l8-13 2 2 2-2 8 13zM8 10l2 2 2-2 2 2 2-2',l13:'M12 2l1 3h2l-2 3 3 9h-2v3h-4v-3H8l3-9-2-3h2zM15 5l3-3',dice:'M4 4h16v16H4zM8 8h.1M16 16h.1M12 12h.1',house:'M3 11l9-7 9 7M6 10v10h12V10'};
 Object.assign(P2,{l0:'M4 21v-7h3q0-7 5-9 5 2 5 9h3v7zM11 2h2v3h-2z',l1:'M3 21v-6l2-4 2 4v-3l2-5 1-4h4l1 4 2 5v3l2-4 2 4v6z',l2:'M2 21l7-12 4 6 3-4 6 10z',l3:'M3 21v-4h2v-3h3q0-6 4-8 4 2 4 8h3v3h2v4z',l4:'M5 21v-4h3l1-6h2l1-9 1 9h2l1 6h3v4z',l5:'M5 21V8l2-5 2 5v4h6V8l2-5 2 5v13h-5v-6H10v6z',l6:'M4 21q5-3 6-9l2-10 2 10q1 6 6 9z',l7:'M11 22l1-11q-4-2-8 1 2-6 8-4-2-4-6-5 6-1 7 4 3-5 8-2-5 0-6 4 6 0 7 5-4-3-8-2l1 10z',l8:'M3 21V11h4v10h1V4h5v17h1V8h7v13z',l9:'M12 3l10 10H2zM4 16h16l-3 5H7z',l10:'M2 21v-3h3l1-4-2 1 8-13 8 13-2-1 1 4h3v3z'});
 const BAND=['#e8b923','#2f6fbf','#c2303a','#a32626','#2f8f5a','#2f4bab','#d98b2b','#7b47b5','#d5566b','#c4421a','#168a99','#b3121f','#d9668a','#27418c'];
-const KC={bag:'#c2303a',coin:'#d99a16',compass:'#2f6fbf',scale:'#7b47b5',book:'#2f8f5a',orb:'#a0369a',deal:'#c4621a',gem:'#1595c4',dice:'#8e1414',house:'#2f8f5a'};
+const KC={thief:'#3f4f6b',bag:'#c2303a',coin:'#d99a16',compass:'#2f6fbf',scale:'#7b47b5',book:'#2f8f5a',orb:'#a0369a',deal:'#c4621a',gem:'#1595c4',dice:'#8e1414',house:'#2f8f5a'};
 const ic=(k,c=KC[k]||BAND[k.slice(1)])=>`<span class="ib ${k}" style="--c:${c}"><svg class="ic" viewBox="0 0 24 24"><path d="${P2[k]}"/></svg></span>`;
 const CN=['บรูไน|มัสยิดโดมทอง','กัมพูชา|นครวัด','ติมอร์-เลสเต|ภูเขาและทะเลสีคราม','อินโดนีเซีย|มหาเจดีย์บุโรพุทโธ','ลาว|พระธาตุหลวง','มาเลเซีย|ตึกแฝดเปโตรนาส','เมียนมา|เจดีย์ชเวดากอง','ฟิลิปปินส์|หาดทรายและต้นมะพร้าว','สิงคโปร์|เมืองตึกระฟ้าริมอ่าว','เวียดนาม|อ่าวฮาลอง','ไทย|พระปรางค์วัดอรุณ','จีน|กำแพงเมืองจีน','ญี่ปุ่น|ภูเขาฟูจิ','สหรัฐอเมริกา|เทพีเสรีภาพ'];
 const SP={go:['house','#2f8f5a','รับเงินรอบใหม่','coin'],jail:['scale','#555','แวะเยี่ยมคุก','scale'],gojail:['scale','#555','ถูกส่งเข้าคุก','scale'],rest:['compass','#2f6fbf','พักผ่อนสบายใจ','compass'],card:['orb','#a0369a','','gem']};
@@ -49,8 +49,8 @@ function connect(name){const sock=ws=new WebSocket(location.origin.replace('http
  const note=m=>$.innerHTML=`<div class="splash">${logo}<p>${m}</p></div>`;
  // ต่อไม่ติดใน 10 วินาที ให้ตัดแล้วลองใหม่
  const slow=setTimeout(()=>{if(sock.readyState===0)sock.close()},10000);
- sock.onopen=()=>{dropPeers();if(mic)setTimeout(()=>rtc({hi:1}),500);clearTimeout(slow);sock.send(JSON.stringify({t:'join',name,key,look}))};
- sock.onmessage=e=>{const d=JSON.parse(e.data);if(d.rtc)return onRtc(d.rtc);if(d.error){why=d.error;clearTok();scene('');return note(why+'<br>ระบบจะลองเข้าใหม่ให้อัตโนมัติ')}S=d;draw()};
+ sock.onopen=()=>{sock.binaryType='arraybuffer';clearTimeout(slow);sock.send(JSON.stringify({t:'join',name,key,look}))};
+ sock.onmessage=e=>{if(typeof e.data!=='string')return hear(e.data);const d=JSON.parse(e.data);if(d.error){why=d.error;clearTok();scene('');return note(why+'<br>ระบบจะลองเข้าใหม่ให้อัตโนมัติ')}S=d;draw()};
  sock.onclose=e=>{clearTimeout(slow);if(ws!==sock)return;if(e.code===4000){clearTok();scene('');return note('เปิดเกมนี้ในแท็บอื่นแล้ว รีเฟรชหน้านี้ถ้าจะกลับมาเล่นที่แท็บนี้')}if(!why){clearTok();scene('');note('กำลังเชื่อมต่อเซิร์ฟเวอร์…')}setTimeout(()=>connect(name),why?5000:1500)}}
 const xy=i=>i<10?[10,10-i]:i<19?[19-i,1]:i<28?[1,i-17]:[i-26,10];
 // ตัวละครเดินบนเลเยอร์แยก ไม่ถูกล้างเมื่อวาดจอใหม่
@@ -78,7 +78,7 @@ function clearTok(){T.forEach(t=>t?.el.remove());T.length=0;document.body.classL
 const SC={go:['#8a6a08','#2b1d00','coin','รับเงินรอบใหม่'],jail:['#3b4048','#08090b','scale','ในคุก'],card:['#5b1a78','#14021f','orb','เปิดการ์ดดวง'],rest:['#e0784a','#123a5c','compass','พักผ่อน'],quiz:['#14508f','#04132b','book','ตอบคำถาม'],auction:['#b85a10','#2a0f00','deal','ประมูลที่ดิน'],rent:['#a50f16','#1c0002','coin','จ่ายค่าเช่า'],buy:['#177a4b','#02200f','house','ได้ที่ดินใหม่'],win:['#c99a12','#4a0505','gem','จบเกม']};
 function scene(k,i){let e=document.getElementById('scene');if(!e){e=document.createElement('div');e.id='scene';document.body.append(e)}
  const id=k+(k==='land'?i:'');if(e.dataset.id===id)return;e.dataset.id=id;if(!k){e.innerHTML='';return}
- const x=S.B[i],s=k==='land'?[BAND[x.c],'#14060a','l'+x.c,CN[x.c].replace('|',' · ')+'<br><small>เอกลักษณ์: '+x.hint+'</small>']:SC[k],n=document.createElement('div');
+ const x=S.B[i],s=k==='land'?[BAND[x.c],'#14060a','l'+x.c,CN[x.c].replace('|',' · ')]:SC[k],n=document.createElement('div');
  n.className='sc '+k;n.style.cssText=`--a:${s[0]};--z:${s[1]}`;
  n.innerHTML=(k==='land'?city(i,x.c):'')+[...Array(14)].map((_,j)=>`<i style="left:${j*7+2}%;animation-delay:-${j*1.7%9}s;font-size:${16+j*7%26}px">${ic(s[2])}</i>`).join('')+`<b>${s[3]}</b>`;
  e.append(n);setTimeout(()=>{while(e.children.length>1&&e.lastChild===n)e.firstChild.remove()},900)}
@@ -98,9 +98,10 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  if(phase==='lobby'){clearTok();clearTimeout(draw.m);clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('');const names=[['ไม่สวม','หมวกสูง','หมวกแก๊ป','มงกุฎ','งอบ'],SHIRT,['ไม่ใส่','แว่น','หนวด','โบว์'],SKIN,['ชาย','หญิงผมยาว','หญิงหางม้า']];
   if(!$.querySelector('.lobby:not(.over)'))$.innerHTML=`<div class="lobby">${skills}${logo}<section><h2>แต่งตัวละคร</h2><div class="big"></div>${['หมวก','เสื้อ','ของแต่ง','สีผิว','ตัวละคร'].map((t,k)=>`<p>${t} ${names[k].map((n,i)=>`<button class="sw" data-t="look" data-k="${k}" data-v="${i}" ${k%2?`style="background:${n}" aria-label="${t} ${i+1}"`:''}>${k%2?'':n}</button>`).join('')}</p>`).join('')}</section><section><h2 id="cnt"></h2><div class="seats"></div><div id="go"></div></section></div>`;
   const set=(q,h)=>{const e=$.querySelector(q);if(e._h!==h)e.innerHTML=e._h=h};
-  set('.big',av(me.look));$.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',(me.look[b.dataset.k]||0)==b.dataset.v));
+  set('.big',av(me.look));$.querySelectorAll('.sw[data-k]').forEach(b=>b.classList.toggle('on',(me.look[b.dataset.k]||0)==b.dataset.v));
   set('#cnt',`ที่โต๊ะ ${P.length}/7`);set('.seats',P.map(p=>`<figure>${av(p.look)}<figcaption>${esc(p.name)}</figcaption></figure>`).join(''));
-  set('#go',`<p>เวลาเล่น ${you===0?[30,45,60,90,120].map(v=>`<button class="sw ${v===S.minutes?'on':''}" data-t="mins" data-v="${v}">${v}</button>`).join(''):S.minutes} นาที</p>`+(you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>'));fit();prev={pos:[]};return}
+  const opt=(t,list,cur)=>you===0?list.map(([v,l])=>`<button class="sw ${v===cur?'on':''}" data-t="${t}" data-v="${v}">${l}</button>`).join(''):list.find(x=>x[0]===cur)[1];
+  set('#go',`<p>ลูกเต๋า ${opt('ndice',[[1,'1 ลูก'],[2,'2 ลูก']],S.ndice)}</p><p>ความยาก ${opt('diff',[[1,'ง่าย'],[2,'ปานกลาง'],[3,'ยาก']],S.diff)}</p><p>เวลาเล่น ${you===0?[30,45,60,90,120].map(v=>`<button class="sw ${v===S.minutes?'on':''}" data-t="mins" data-v="${v}">${v}</button>`).join(''):S.minutes} นาที</p>`+(you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>'));fit();prev={pos:[]};return}
  if(phase==='over'&&S.rank){clearTok();clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('win');const n=v=>v.toLocaleString();
   $.innerHTML=`<div class="lobby over"><section class="score"><h2>สรุปอันดับ</h2><p>จบเกมเพราะ${S.why}</p><div class="podium">${[1,0,2].filter(i=>S.rank[i]).map(i=>{const p=S.rank[i];return `<div class="p${i}">${av(p.look)}<b>${esc(p.name)}</b><span>${i+1}</span></div>`}).join('')}</div><table><tr>${['อันดับ','ผู้เล่น','อาชีพ','เพชร','เงิน','โฉนด','อัปเกรด','มูลค่าที่ดิน','ค่าเช่าที่เก็บได้','ตอบถูก/ผิด'].map(t=>`<th>${t}</th>`).join('')}</tr>${S.rank.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${p.out?' (ล้มละลาย)':''}</td><td>${CH[p.ch][0]}</td><td>${p.gems}</td><td>${n(p.money)}</td><td>${p.deeds}</td><td>${p.ups}</td><td>${n(p.value)}</td><td>${n(p.rent)}</td><td>${p.ok}/${p.no}</td></tr>`).join('')}</table>${btn('again','เล่นใหม่')}</section></div>`;fit();prev={pos:[]};return}
  const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div ${o&&o.p!==you?`data-t="pick" data-v="${i}"`:''} class="c ${x.type} ${o?'sold':''}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?`<u></u><mark>${'★'.repeat(o.lv||0)}${esc(P[o.p].name)}</mark>`:''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}</div>`}).join('');
@@ -113,12 +114,14 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  else if(mine&&draw.d?.open&&['roll','end'].includes(phase)&&own[draw.d.s]){const d=draw.d;a=`<b>ขอซื้อ ${B[d.s].n} จาก ${esc(P[own[d.s].p].name)}</b><div>${btn('step','−500',-500)} <b>${d.price.toLocaleString()}</b> ${btn('step','+500',500)}</div>${btn('offerDeal','ส่งข้อเสนอ',d.s,me.money<d.price)}${btn('close','ยกเลิก')}`}
  else if(S.auc){const u=S.auc;a=`<b>ประมูล ${B[u.s].n}</b><p>${u.bid} บาท ${u.by!=null?esc(P[u.by].name):''}</p>`+(u.folded.includes(you)||u.by===you||me.out?'รอคนอื่น':btn('bid','เสนอ +500','',me.money<u.bid+500)+btn('fold','ถอนตัว'))}
  else if(!mine)a=`<p>ตาของ ${esc(p.name)}</p>`+clock+(p.on?'':btn('skip','ข้ามคนที่หลุด'));
- else if(phase==='roll')a=(me.jail===2?btn('roll',ic('dice')+' จ่ายค่าปรับออกจากคุก'):me.jail===1?btn('roll',ic('dice')+' พัก 1 ตา'):btn('roll',ic('dice')+' ทอย 1 ลูก',1)+btn('roll',ic('dice')+' ทอย 2 ลูก',2))+'<p><small>แตะที่ดินของคนอื่นเพื่อต่อรองซื้อ</small></p>';
- else if(phase==='quiz')a=`${clock}<small>ระดับ${['','ง่าย','ปานกลาง','ยาก'][S.quiz.lv]}</small><br><b>${S.quiz.q}</b><details><summary>ดูคำใบ้</summary>${S.quiz.hint}</details><div>${S.quiz.o.map((o,i)=>btn('answer',o,i)).join('')}</div>`;
+ else if(phase==='roll')a=(me.jail===2?btn('roll',ic('dice')+' จ่ายค่าปรับออกจากคุก'):me.jail===1?btn('roll',ic('dice')+' พัก 1 ตา'):btn('roll',ic('dice')+' ทอยลูกเต๋า'))+'<p><small>แตะที่ดินของคนอื่นเพื่อต่อรองซื้อ</small></p>';
+ else if(phase==='quiz')a=`${clock}<small>ระดับ${['','ง่าย','ปานกลาง','ยาก'][S.quiz.lv]}</small><br><b>${S.quiz.q}</b><div>${S.quiz.o.map((o,i)=>btn('answer',o,i)).join('')}</div>`;
  else if(phase==='offer')a=btn('buy','ตอบคำถามเพื่อซื้อ')+btn('end','ไม่ซื้อ จบตา');
- else if(phase==='upgrade')a=`<b>${B[me.pos].n} เป็นของคุณ</b><div>${btn('upgrade','ตอบคำถามเพื่ออัปเกรด (จ่าย '+B[me.pos].price*.3+')','',me.money<B[me.pos].price*.3)}${btn('end','ไม่อัปเกรด จบตา')}</div>`;
+ else if(phase==='upgrade')a=`<b>${B[me.pos].n} เป็นของคุณ</b><div>${btn('upgrade','ตอบคำถามเพื่ออัปเกรด (จ่าย '+B[me.pos].price*.3+' / ผิดเสีย 2,000)','',me.money<B[me.pos].price*.3)}${btn('end','ไม่อัปเกรด จบตา')}</div>`;
  else if(phase==='choose')a=btn('take','ซื้อที่ดิน','',me.money<(me.ch===0?.8:1)*B[me.pos].price)+btn('auction','เปิดประมูล')+btn('end','จบตา');
  else a=btn('end','จบตา');
+ if(mine&&me.ch===3&&!me.out&&!S.trade&&['roll','offer','upgrade','choose','end'].includes(phase)){const done=me.stolen||[],t=P.map((q,k)=>k).filter(k=>k!==you&&!P[k].out&&!done.includes(k));
+  if(done.length<2&&t.length)a+=`<div><small>ขโมย 20% (เหลือ ${2-done.length} ครั้ง)</small><br>${t.map(k=>btn('steal',ic('thief')+' '+esc(P[k].name),k)).join('')}</div>`}
  const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n} ${'★'.repeat(o.lv||0)}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>ค่าเช่า ${Math.round(x.price*.03*(1+(o.lv||0)))*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):o.m?'<small>ติดจำนอง</small>':''}</div>`}).join('');
  const sc=$.querySelector('.hist div')?.scrollTop||0;
  const hist=`<section class="hist"><h3>ประวัติเหตุการณ์</h3><div>${S.log.map((l,j)=>{const k=P.findIndex(p=>l.startsWith(p.name+' '));return `<p style="border-color:${k<0?'#d9a832':`hsl(${k*51},75%,45%)`}"><b>${S.n-j}</b><span>${esc(l)}</span></p>`}).join('')}</div></section>`;
@@ -138,27 +141,22 @@ $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.
  ws.send(JSON.stringify({t,c:v,i:v,s:v,look,price}))};
 main().catch(e=>$.textContent='เปิดไม่สำเร็จ: '+e.message);
 
-// ไมค์คุยกันในเว็บ (WebRTC ต่อตรงระหว่างผู้เล่น ส่งสัญญาณผ่าน WebSocket)
-let mic=null,muted=false;const peers=new Map(),mb=document.createElement('button');
+// ไมค์คุยกันในเว็บ: ส่งเสียง PCM 16kHz ผ่าน WebSocket ให้ทุกคนในห้อง (คนฟังไม่ต้องเปิดไมค์)
+let mic=null,muted=false;const nextAt=new Map(),mb=document.createElement('button');
 mb.id='mic';mb.textContent='เปิดไมค์';document.body.append(mb);
-function rtc(d,to){if(ws?.readyState===1)ws.send(JSON.stringify({t:'rtc',d,to}))}
-function dropPeers(){peers.forEach(p=>{p.pc.close();p.au.remove()});peers.clear()}
-function peer(id){let p=peers.get(id);if(p)return p;
- const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),au=document.createElement('audio');au.autoplay=true;document.body.append(au);
- p={pc,au,ice:[]};peers.set(id,p);mic.getTracks().forEach(t=>pc.addTrack(t,mic));
- pc.onicecandidate=e=>e.candidate&&rtc({ice:e.candidate},id);
- pc.ontrack=e=>{au.srcObject=e.streams[0];au.play().catch(()=>{})};
- pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){pc.close();au.remove();peers.delete(id)}};
- return p}
-async function onRtc({from,d}){if(!mic)return;try{
- if(d.bye){const p=peers.get(from);if(p){p.pc.close();p.au.remove();peers.delete(from)}return}
- const p=peer(from),pc=p.pc;
- if(d.hi){await pc.setLocalDescription(await pc.createOffer());rtc({sdp:pc.localDescription},from)}
- else if(d.sdp){await pc.setRemoteDescription(d.sdp);for(const c of p.ice.splice(0))await pc.addIceCandidate(c);
-  if(d.sdp.type==='offer'){await pc.setLocalDescription(await pc.createAnswer());rtc({sdp:pc.localDescription},from)}}
- else if(d.ice){pc.remoteDescription?await pc.addIceCandidate(d.ice):p.ice.push(d.ice)}
-}catch(e){console.error(e)}}
-mb.onclick=async()=>{
+addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()});
+function hear(buf){if(!ac)return;const id=new Uint16Array(buf,0,1)[0],pcm=new Int16Array(buf,2);if(!pcm.length)return;
+ const b=ac.createBuffer(1,pcm.length,16000),d=b.getChannelData(0);pcm.forEach((v,i)=>d[i]=v/32768);
+ let at=nextAt.get(id)||0;if(at<ac.currentTime||at>ac.currentTime+1)at=ac.currentTime+.12;
+ const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(at);nextAt.set(id,at+b.duration)}
+function capture(){const src=ac.createMediaStreamSource(mic),node=ac.createScriptProcessor(2048,1,1);let hang=0;
+ node.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0);if(muted||ws?.readyState!==1||ws.bufferedAmount>65536)return;
+  if(x.some(v=>Math.abs(v)>.012))hang=8;else if(!hang)return;else hang--;
+  const step=ac.sampleRate/16000,out=new Int16Array(Math.floor(x.length/step));
+  for(let i=0;i<out.length;i++){const a=Math.floor(i*step),z=Math.floor((i+1)*step);let t=0;for(let j=a;j<z;j++)t+=x[j];out[i]=Math.max(-1,Math.min(1,t/(z-a)))*32767}
+  ws.send(out)};
+ src.connect(node);node.connect(ac.destination);mb._n=[src,node]}
+mb.onclick=async()=>{if(!ac)return;await ac.resume();
  if(mic){muted=!muted;mic.getTracks().forEach(t=>t.enabled=!muted)}
- else{try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{mb.textContent='เปิดไมค์ไม่ได้ (ตรวจสิทธิ์)';return}rtc({hi:1})}
+ else{try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{mb.textContent='เปิดไมค์ไม่ได้ (ตรวจสิทธิ์)';return}capture()}
  mb.textContent=muted?'ปิดไมค์อยู่':'ไมค์เปิดอยู่';mb.classList.toggle('on',!muted)};
