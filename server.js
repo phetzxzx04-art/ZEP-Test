@@ -17,8 +17,10 @@ const B=[];let li=0;
 for(let i=0;i<28;i++){const x={0:['go','จุดเริ่มต้น'],7:['jail','คุก'],14:['rest','จุดพัก'],21:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],18:['card','เสี่ยงดวง']}[i];
  B.push(x?{type:x[0],n:x[1]}:{type:'land',...lands[li++]});}
 const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย',0,'bust']];
-const rooms=new Map(), rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const newRoom=()=>({players:[],socks:new Map(),phase:'lobby',turn:0,own:{},log:[],dice:[]});
+const R=newRoom();let emptyAt=0;
+function reset(r,keep){Object.assign(r,{phase:'lobby',turn:0,own:{},log:[],dice:[],quiz:null,auc:null,players:keep.map(({key,name})=>({key,name,money:15000,pos:0,jail:0,ch:null}))})}
 const say=(r,m)=>{r.log.unshift(m);r.log.length=Math.min(r.log.length,12)};
 const cur=r=>r.players[r.turn];
 const owned=(r,i)=>Object.keys(r.own).filter(s=>r.own[s].p===i).map(Number);
@@ -56,9 +58,10 @@ function closeAuction(r){const a=r.auc,left=r.players.map((p,i)=>i).filter(i=>!r
  if(a.by!=null&&left.every(i=>i===a.by)){r.players[a.by].money-=a.bid;r.own[a.s]={p:a.by};say(r,`${r.players[a.by].name} ประมูล ${B[a.s].n} ได้ ${a.bid}`)}
  else if(left.length)return;
  r.auc=null;r.phase='end'}
-function act(r,i,m){const p=r.players[i];
- if(m.t==='pick'&&r.phase==='lobby'&&CH[m.c]&&!r.players.some(q=>q!==p&&q.ch===m.c)){p.ch=m.c;return}
- if(m.t==='start'&&r.phase==='lobby'&&i===0&&r.players.length>1&&r.players.every(q=>q.ch!=null)){
+function act(r,i,m){const p=r.players[i];if(!p)return;
+ if(m.t==='again'&&r.phase==='over'){reset(r,r.players.filter(q=>r.socks.has(q.key)));return}
+ if(m.t==='start'&&r.phase==='lobby'&&i===0&&r.players.length>1){
+  const chars=shuffle(CH.map((c,k)=>k));r.players.forEach((q,k)=>{q.ch=chars[k];say(r,`${q.name} สุ่มได้ ${CH[q.ch][0]}`)});
   const deck=shuffle(B.map((x,s)=>s).filter(s=>B[s].type==='land'));
   r.players.forEach((q,k)=>{deck.splice(0,3).forEach(s=>r.own[s]={p:k})});r.phase='roll';r.deadline=Date.now()+90*60e3;say(r,'เริ่มเกม แจกโฉนดคนละ 3 ใบ');return}
  if(r.phase==='lobby'||r.phase==='over'||p.out)return;
@@ -90,11 +93,12 @@ const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\
  const f=types[u];if(!f){s.writeHead(404);return s.end()}s.setHeader('content-type',f[1]+';charset=utf-8');s.end(fs.readFileSync(new URL('./public/'+f[0],import.meta.url)))});
 new WebSocketServer({server,maxPayload:2048}).on('connection',ws=>{let r,key;
  ws.on('message',raw=>{try{const m=JSON.parse(raw);
-  if(m.t==='join'&&!r){const id=String(m.room).slice(0,80);key=String(m.key);r=rooms.get(id)||newRoom();rooms.set(id,r);
-   if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเริ่มเกมแล้ว'}));r=null;return}
+  if(m.t==='join'&&!r){key=String(m.key);r=R;
+   if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>5*60e3))reset(r,[]);
+   if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเกมกำลังเล่นอยู่ รอเริ่มรอบใหม่แล้วรีเฟรช'}));r=null;return}
     r.players.push({key,name:String(m.name).slice(0,20)||'ผู้เล่น',money:15000,pos:0,jail:0,ch:null})}
    r.socks.set(key,ws)}
   else if(r)act(r,r.players.findIndex(p=>p.key===key),m);
   if(r)send(r)}catch(e){console.error(e)}});
- ws.on('close',()=>{if(r&&r.socks.get(key)===ws){r.socks.delete(key);send(r)}})});
+ ws.on('close',()=>{if(r&&r.socks.get(key)===ws){r.socks.delete(key);if(r.phase==='lobby')r.players=r.players.filter(p=>p.key!==key);if(!r.socks.size)emptyAt=Date.now();send(r)}})});
 server.listen(process.env.PORT||3000);

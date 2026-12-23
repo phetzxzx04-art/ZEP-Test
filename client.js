@@ -4,22 +4,21 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let key,S,ws;
 try{key=localStorage.key_}catch{}
 key||=Math.random().toString(36).slice(2)+Date.now();try{localStorage.key_=key}catch{}
-async function main(){let room=q.get('room');const inDiscord=q.has('frame_id');
- if(inDiscord){const {id}=await (await fetch('config')).json();const sdk=new DiscordSDK(id);await sdk.ready();room=sdk.instanceId}
- if(!room){room=Math.random().toString(36).slice(2,7);history.replaceState(0,'','?room='+room)}
- $.innerHTML=`<form id="j"><h1>เกมเศรษฐีอาเซียน</h1><input id="n" placeholder="ชื่อของคุณ" required maxlength="20"><button>เข้าห้อง</button>${inDiscord?'':'<p>ส่งลิงก์หน้านี้ให้เพื่อนเพื่อเล่นห้องเดียวกัน</p>'}</form>`;
- document.getElementById('j').onsubmit=e=>{e.preventDefault();connect(room,document.getElementById('n').value)}}
-function connect(room,name){ws=new WebSocket(location.origin.replace('http','ws')+location.pathname);
- ws.onopen=()=>ws.send(JSON.stringify({t:'join',room,name,key}));
+async function main(){const inDiscord=q.has('frame_id');
+ if(inDiscord){const {id}=await (await fetch('config')).json();const sdk=new DiscordSDK(id);await sdk.ready()}
+ $.innerHTML=`<form id="j"><h1>เกมเศรษฐีอาเซียน</h1><input id="n" placeholder="ชื่อของคุณ" required maxlength="20"><button>เข้าห้อง</button><p>ทุกคนเล่นในห้องเดียวกัน</p></form>`;
+ document.getElementById('j').onsubmit=e=>{e.preventDefault();connect(document.getElementById('n').value)}}
+function connect(name){ws=new WebSocket(location.origin.replace('http','ws')+location.pathname);
+ ws.onopen=()=>ws.send(JSON.stringify({t:'join',name,key}));
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)return alert(d.error);S=d;draw()};
- ws.onclose=()=>setTimeout(()=>connect(room,name),2000)}
+ ws.onclose=()=>setTimeout(()=>connect(name),2000)}
 const btn=(t,l,x='',off)=>`<button data-t="${t}" data-v="${x}" ${off?'disabled':''}>${l}</button>`;
 const xy=i=>i<8?[8,8-i]:i<15?[15-i,1]:i<22?[1,i-13]:[i-20,8];
 function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn===you;
- if(phase==='lobby'){$.innerHTML=`<h1>เลือกตัวละคร</h1><div class="chars">${CH.map((c,k)=>{const w=P.find(p=>p.ch===k);return `<button data-t="pick" data-v="${k}" class="${me.ch===k?'on':''}"><b>${c[1]} ${c[0]}</b><span>${c[2]}</span><i>${w?esc(w.name):''}</i></button>`}).join('')}</div><p>${P.map(p=>esc(p.name)).join(', ')} (${P.length}/7)</p>${you===0?btn('start','เริ่มเกม','',P.length<2||P.some(p=>p.ch==null)):'<p>รอหัวห้องเริ่มเกม</p>'}`;return}
+ if(phase==='lobby'){$.innerHTML=`<h1>รอผู้เล่น (${P.length}/7)</h1><p>${P.map(p=>esc(p.name)).join(', ')}</p><p>ตัวละครจะถูกสุ่มเมื่อเริ่มเกม ไม่ซ้ำกัน</p><ul>${CH.map(c=>`<li>${c[1]} <b>${c[0]}</b>: ${c[2]}</li>`).join('')}</ul>${you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวห้องเริ่มเกม</p>'}`;return}
  const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div class="c ${x.type}" style="grid-area:${r}/${c};${o?`--o:hsl(${o.p*51},65%,45%)`:''}"><small>${x.n}</small>${x.price?`<small>${o?.m?'จำนอง':x.price} 💎${x.gem}</small>`:''}<em>${P.filter(p=>!p.out&&p.pos===i).map(p=>CH[p.ch][1]).join('')}</em></div>`}).join('');
  let a='';const p=P[turn];
- if(phase==='over')a='จบเกม';
+ if(phase==='over')a='จบเกม '+btn('again','เล่นใหม่');
  else if(S.auc){const u=S.auc;a=`<b>ประมูล ${B[u.s].n}</b><p>ราคา ${u.bid} ${u.by!=null?esc(P[u.by].name):''}</p>`+(u.folded.includes(you)||u.by===you||me.out?'รอคนอื่น':btn('bid','เสนอ +500','',me.money<u.bid+500)+btn('fold','ถอนตัว'))}
  else if(!mine)a=`ตาของ ${esc(p.name)}`+(p.on?'':btn('skip','ข้ามตาคนที่หลุด'));
  else if(phase==='roll')a=btn('roll',me.jail===2?'จ่ายค่าปรับแล้วทอย':me.jail?'พัก 1 ตา':'ทอยลูกเต๋า');
