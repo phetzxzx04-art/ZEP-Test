@@ -1,6 +1,6 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
 const {DISCORD_CLIENT_ID:CID='',DISCORD_CLIENT_SECRET:SEC='',PORT=3000}=process.env;
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png'};
 const json=(res,o,code=200)=>{res.writeHead(code,{'content-type':'application/json'});res.end(JSON.stringify(o))};
 
 const server=http.createServer((req,res)=>{
@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
     }catch{json(res,{},400)}});
     return;
   }
-  const file={'/':'index.html','/app.js':'app.js'}[url];
+  const file={'/':'index.html','/app.js':'app.js','/logo.png':'logo.png'}[url];
   if(!file){res.writeHead(404);return res.end()}
   fs.readFile(path.join(__dirname,'public',file),(e,d)=>{
     if(e){res.writeHead(500);return res.end('run: npm run build')}
@@ -24,6 +24,7 @@ const server=http.createServer((req,res)=>{
 });
 
 const rooms=new Map();
+const look=a=>[0,1,2].map(i=>Math.abs(parseInt(a?.[i])||0)%5);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const byId=(r,id)=>r.players.find(p=>p.id===id);
 const online=r=>r.players.filter(p=>p.ws);
@@ -87,7 +88,7 @@ function send(r){
   for(const p of online(r))p.ws.send(JSON.stringify({
     code:r.code,phase:r.phase,result:r.result,
     you:{id:p.id,host:p===host,role:p.role,hours:p.hours,log:p.log,done:p.done,vote:p.vote},
-    players:r.players.map(o=>({id:o.id,name:o.name,score:o.score,on:!!o.ws,done:r.phase==='vote'?!!o.vote:!!o.done}))
+    players:r.players.map(o=>({id:o.id,name:o.name,av:o.av,score:o.score,on:!!o.ws,done:r.phase==='vote'?!!o.vote:!!o.done}))
   }));
 }
 
@@ -107,10 +108,11 @@ new WebSocketServer({server,maxPayload:2000}).on('connection',ws=>{
         if(r.phase!=='lobby'||r.players.length>=8)return ws.send(JSON.stringify({error:'ห้องนี้เต็มหรือเริ่มเกมไปแล้ว'}));
         found={id:String(nextId++),key,score:0,name:String(m.name||'หนู').slice(0,20)};r.players.push(found);
       }
-      p=found;const old=p.ws;p.ws=ws;old?.close(4000);
+      if(r.phase==='lobby')found.av=look(m.av);p=found;const old=p.ws;p.ws=ws;old?.close(4000);
     }else if(!p)return;
     else{
       const host=online(r)[0]===p;
+      if(m.t==='av'&&r.phase==='lobby')p.av=look(m.av);
       if(m.t==='start'&&host&&r.phase==='lobby'&&r.players.length>=4)start(r);
       if(m.t==='night'&&r.phase==='night')night(r,p,m.pick);
       if(m.t==='voteStart'&&host&&r.phase==='day')r.phase='vote';

@@ -1,79 +1,108 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
-const ROLES={thief:['หนูตัวจี้ด','ขโมยชีสตอนตื่น ถ้าเล่น 5 คนขึ้นไปเลือกเพื่อนเป็นพวกได้ 1 คน (เล่น 4 คนไม่มีพวก)'],knight:['หนูอัศวิน','ไม่ถูกทำให้เป็นพวกของหัวขโมย'],
-king:['หนูราชา','ตอนโหวตมี 2 เสียง'],sheriff:['หนูนายอำเภอ','ตื่นได้อีกครั้งหลังจากเวลาเดิม 3 ชั่วโมง'],
-mad:['หนูบ้า','ทำยังไงก็ได้ให้โดนโหวตออก แล้วจะชนะ'],seer:['หนูพยากรณ์','ดูเวลาตื่นของคนอื่นได้ 2 คน'],villager:['หนูชาวบ้าน','ไม่มีความสามารถ']};
-const app=document.getElementById('app');
+const ROLES={thief:['หนูตัวจี้ด','ขโมยชีสตอนตื่น เล่น 5 คนขึ้นไปเลือกพวกได้ 1 คน'],knight:['หนูอัศวิน','ไม่ถูกทำให้เป็นพวกของหัวขโมย'],
+king:['หนูราชา','โหวตได้ 2 เสียง'],sheriff:['หนูนายอำเภอ','ตื่นได้อีกครั้งหลังเวลาเดิม 3 ชั่วโมง'],
+mad:['หนูบ้า','ทำให้ตัวเองโดนโหวตออกแล้วจะชนะ'],seer:['หนูพยากรณ์','ดูเวลาตื่นของคนอื่นได้ 2 คน'],villager:['หนูชาวบ้าน','ไม่มีความสามารถ ช่วยกันจับหัวขโมย']};
+const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const rand=()=>Math.random().toString(36).slice(2);
-let ws,S,sel=[],phase,me={},guide=false;
-const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
+let ws,S,sel=[],phase,me={},dress=false,guide=false,av=[0,0,0],name=store.get('name')||'';
+try{av=JSON.parse(store.get('av'))||av}catch{}
+
+let ac,mute=false;
+function tone(f,at=0,d=.09,type='square'){
+  if(mute||!ac)return;
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+const tune=n=>n.forEach((f,i)=>tone(f,i*.18,.2,'triangle'));
+
+const FUR=['#b9b4c7','#c98f5a','#f3eee8','#6d6a75','#f2a7b5'],OPT=[['สีขน',['เทา','น้ำตาล','ขาว','ดำ','ชมพู']],['หมวก',['ไม่ใส่','แก๊ป','มงกุฎ','หมวกสูง','โบว์']],['หน้า',['ปกติ','แว่น','แว่นดำ','หน้ากากโจร','หนวด']]];
+function mouse(a=[0,0,0]){
+  const f=FUR[a[0]];
+  const hat=['','<path d="M28 30Q50 6 72 30H90V35H28Z" fill="#c22"/>','<path d="M30 30V8L40 19L50 5L60 19L70 8V30Z" fill="#fc3"/>','<path d="M36 28V2H64V28H76V34H24V28Z" fill="#111" stroke="#fc3"/>','<path d="M50 24L28 12V36ZM50 24L72 12V36Z" fill="#e3356b"/>'][a[1]];
+  const face=['','<g fill="none" stroke="#222" stroke-width="3"><circle cx="38" cy="52" r="9"/><circle cx="62" cy="52" r="9"/><path d="M47 52H53"/></g>','<path d="M26 46H74L70 60H55L50 52L45 60H30Z" fill="#000"/>','<path d="M22 43H78V60H22Z" fill="#111"/><g fill="#fff"><circle cx="38" cy="52" r="4"/><circle cx="62" cy="52" r="4"/></g>','<path d="M50 68Q35 60 24 72Q40 80 50 70Q60 80 76 72Q65 60 50 68Z" fill="#321"/>'][a[2]];
+  return `<svg viewBox="0 0 100 100"><g fill="${f}"><circle cx="22" cy="30" r="18"/><circle cx="78" cy="30" r="18"/><ellipse cx="50" cy="57" rx="34" ry="33"/></g><g fill="#e88"><circle cx="22" cy="30" r="9"/><circle cx="78" cy="30" r="9"/><circle cx="50" cy="68" r="5"/></g><g fill="#111"><circle cx="38" cy="52" r="4"/><circle cx="62" cy="52" r="4"/></g>${face}${hat}</svg>`;
+}
+const btn=(a,l,off,c='go')=>`<button data-a="${a}" class="${c}" ${off?'disabled':''}>${l}</button>`;
+const closet=()=>`<div class="card">${mouse(av)}<div class="grid" style="grid-template-columns:repeat(3,1fr)">`+OPT.map(([t,n],i)=>btn('av:'+i,`${t}: ${n[av[i]]} ›`,false,'')).join('')+'</div></div>';
+const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
 
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  ws.onopen=()=>send({t:'join',...me});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}S=m;if(S.phase!==phase){phase=S.phase;sel=[]}render()};
+  ws.onopen=()=>send({t:'join',...me,av});
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}
+    S=m;if(S.phase!==phase){if(phase)tune([392,523,659]);phase=S.phase;sel=[]}render()};
   ws.onclose=e=>{if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
 }
 
-const btn=(act,label,off,cls='')=>`<button data-a="${act}" class="${cls}" ${off?'disabled':''}>${label}</button>`;
-const picks=()=>S.players.filter(p=>p.id!==S.you.id).map(p=>btn('p:'+p.id,esc(p.name),false,'pick'+(sel.includes(p.id)?' sel':''))).join('');
-
 function render(){
-  const y=S.you,ph=S.phase;let h='';
-  if(ph==='lobby'){
-    h=`<div class="card">ห้องรวม<br><small>ต้องมี 4–8 คน${me.discord?'':' · ส่งลิงก์หน้านี้ให้เพื่อน'}</small></div>`;
-    h+=y.host?btn('start','เริ่มเกม',S.players.length<4):'<p>รอหัวห้องเริ่มเกม</p>';
-  }else if(ph!=='result'){
-    const [name,desc]=ROLES[y.role]||['ผู้ชม',''];
-    h=`<div class="card role"><b>${name}</b>${desc}<br>ตื่นตี ${(y.hours||[]).join(' และ ตี ')}</div>
-      <div class="card">${(y.log||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
-    if(ph==='night'){
-      const need=y.role==='thief'&&S.players.length>4?1:y.role==='seer'?2:0;
-      if(y.done)h+='<p>รอเพื่อนคนอื่น…</p>';
-      else h+=(need?`<p>เลือก ${need} คน</p>`+picks():'<p>อ่านข้อมูลของคุณแล้วกดหลับต่อ</p>')+btn('night',need?'ยืนยัน':'หลับต่อ',sel.length!==need);
-    }
-    if(ph==='day')h+='<p>เช้าแล้ว! คุยกันว่าใครขโมยชีส จะพูดจริงหรือโกหกก็ได้</p>'+(y.host?btn('voteStart','เริ่มโหวต'):'');
-    if(ph==='vote')h+=y.vote?'<p>โหวตแล้ว รอเพื่อน…</p>':'<p>ใครคือหัวขโมย?</p>'+picks()+btn('vote','โหวต',!sel.length);
-  }else{
-    const r=S.result,title={good:'จับหัวขโมยได้! ฝ่ายดีชนะ',thief:'หัวขโมยรอดไปได้!',mad:'หนูบ้าชนะ!'}[r.win];
-    h=`<div class="card role"><b>${title}</b>${r.out?'โดนโหวตออก: '+esc(r.out):'คะแนนเสมอ ไม่มีใครออก'}</div><div class="card">`+
-      r.list.map(p=>`<div>${esc(p.name)}: ${ROLES[p.role][0]}${p.acc?' (พวกหัวขโมย)':''} <small>ตี ${p.time}, ${p.votes} เสียง</small></div>`).join('')+'</div>'+
-      (y.host?btn('again','เล่นอีกรอบ'):'');
+  if(!S){
+    app.innerHTML=closet()+`<input id="n" maxlength="20" placeholder="ตั้งชื่อหนูของคุณ" value="${esc(name)}">`+btn('join','เข้าเล่น');
+    $('#n').oninput=e=>name=e.target.value;return;
   }
-  h+='<div class="card">'+S.players.map(p=>`<div>${p.on?'🐭':'💤'} ${esc(p.name)}${p.id===y.id?' (คุณ)':''}${ph==='vote'&&p.done?' ✓':''} <small>${p.score} คะแนน</small></div>`).join('')+'</div>';
-  h+=`<details class="card" ${guide?'open':''}><summary>ตัวละครทำอะไรได้บ้าง</summary>`+Object.values(ROLES).map(([n,d])=>`<p><b>${n}</b><br>${d}</p>`).join('')+'</details>';
+  const y=S.you,ph=S.phase,n=S.players.length;
+  const need=ph==='night'&&!y.done?(y.role==='thief'&&n>4?1:y.role==='seer'?2:0):ph==='vote'&&!y.vote?1:0;
+  const step=['night','day','vote','result'].indexOf(ph);
+  let h=step<0?'':'<div class="steps">'+['กลางคืน','คุยกัน','โหวต','เฉลย'].map((t,i)=>`<span class="${i===step?'on':''}">${t}</span>`).join('')+'</div>';
+  const say=ph==='lobby'?(n<4?`รอเพื่อนอีก ${4-n} คน`:y.host?'ครบแล้ว กดเริ่มได้เลย':'รอหัวห้องเริ่มเกม')
+    :ph==='night'?(y.done?'หลับแล้ว รอเพื่อน…':need?`แตะเลือกหนู ${need} ตัว`:'อ่านการ์ด แล้วกดหลับต่อ')
+    :ph==='day'?'เช้าแล้ว! คุยกันหาคนขโมยชีส (โกหกได้)':ph==='vote'?(need?'แตะตัวที่คิดว่าเป็นหัวขโมย':'โหวตแล้ว รอเพื่อน…')
+    :{good:'จับได้แล้ว! ฝ่ายดีชนะ 🎉',thief:'หัวขโมยรอด! 🧀',mad:'หนูบ้าชนะ! 🤪'}[S.result.win];
+  h+=`<div class="card big">${say}</div>`;
+  if(step>=0&&step<3){
+    const [t,d]=ROLES[y.role]||['ผู้ชม',''];
+    h+=`<div class="card"><div class="big">${t}</div>${d}<p>⏰ คุณตื่นตี ${(y.hours||[]).join(' และ ตี ')}</p>${(y.log||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
+  }
+  if(ph==='result')h+='<div class="card">'+S.result.list.map(p=>`<div>${esc(p.name)}: <b>${ROLES[p.role][0]}</b>${p.acc?' (พวกหัวขโมย)':''} · ตี ${p.time} · ${p.votes} เสียง</div>`).join('')+'</div>';
+  h+='<div class="grid">'+S.players.map(p=>{
+    const can=need&&p.id!==y.id;
+    return `<button data-a="${can?'p:'+p.id:''}" class="${sel.includes(p.id)?'sel':''}">${mouse(p.av)}${esc(p.name)}${p.id===y.id?' (คุณ)':''}<br>${p.on?'':'💤 '}${ph==='vote'&&p.done?'✓ ':''}${p.score} แต้ม</button>`}).join('')+'</div>';
+  if(ph==='lobby')h+=(y.host?btn('start','เริ่มเกม',n<4):'')+btn('dress','👒 แต่งตัว',false,'')+(dress?closet():'');
+  if(ph==='night'&&!y.done)h+=btn('night',need?'ยืนยัน':'😴 หลับต่อ',sel.length!==need);
+  if(ph==='day'&&y.host)h+=btn('voteStart','🗳️ เริ่มโหวต');
+  if(need&&ph==='vote')h+=btn('vote','โหวตเลย',!sel.length);
+  if(ph==='result'&&y.host)h+=btn('again','🔁 เล่นอีกรอบ');
+  h+=`<details class="card" ${guide?'open':''}><summary>ตัวละครทำอะไรได้บ้าง</summary>`+Object.values(ROLES).map(([t,d])=>`<p><b>${t}</b><br>${d}</p>`).join('')+'</details>';
   app.innerHTML=h;
   const g=app.querySelector('details');g.ontoggle=()=>guide=g.open;
 }
 
-app.onclick=e=>{
-  const a=e.target.dataset.a;if(!a)return;
-  if(a.startsWith('p:')){
-    const id=a.slice(2),max=S.phase==='night'&&S.you.role==='seer'?2:1;
-    sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-max);render();
-  }else if(a==='night')send({t:'night',pick:sel});
+document.onclick=e=>{
+  const el=e.target.closest('[data-a]'),a=el?.dataset.a;if(!a)return;
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();tone(660);
+  if(a==='open'){
+    el.outerHTML='<div id="bar"><b></b></div><p>หนูกำลังแอบเข้าครัว…</p>';
+    tune([262,330,392,523,392,523,659,784,659,784,1047]);
+    setTimeout(()=>$('#bar b').style.width='100%',30);setTimeout(()=>$('#gate').remove(),2300);
+  }else if(a==='mute'){mute=!mute;el.textContent=mute?'🔇':'🔊'}
+  else if(a.startsWith('av:')){const i=+a.slice(3);av[i]=(av[i]+1)%5;store.set('av',JSON.stringify(av));send({t:'av',av});render()}
+  else if(a==='dress'){dress=!dress;render()}
+  else if(a==='join'){name=name.trim();if(!name)return $('#n').focus();store.set('name',name);me.name=name;app.textContent='กำลังเข้าห้อง…';connect()}
+  else if(a.startsWith('p:')){const id=a.slice(2),max=S.phase==='night'&&S.you.role==='seer'?2:1;sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-max);render()}
+  else if(a==='night')send({t:'night',pick:sel});
   else if(a==='vote')send({t:'vote',id:sel[0]});
   else send({t:a});
 };
 
+for(let i=0;i<14;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*100}%;animation-duration:${10+Math.random()*14}s;animation-delay:-${Math.random()*20}s`;$('#bg').append(c)}
+
 async function init(){
-  const q=new URLSearchParams(location.search);
-  if(q.has('frame_id')){
+  if(new URLSearchParams(location.search).has('frame_id')){
     const {clientId}=await (await fetch('/config')).json();
     const sdk=new DiscordSDK(clientId);await sdk.ready();
     const {code}=await sdk.commands.authorize({client_id:clientId,response_type:'code',state:'',prompt:'none',scope:['identify']});
     const {access_token}=await (await fetch('/api/token',{method:'POST',body:JSON.stringify({code})})).json();
     const {user}=await sdk.commands.authenticate({access_token});
-   
-    let key=store.get('key')||rand()+rand();store.set('key',key);
-    me={discord:true,room:'main',key:user.id+':'+key,name:user.global_name||user.username};
-    return connect();
+    const key=store.get('key')||rand()+rand();store.set('key',key);
+    me={room:'main',key:user.id+':'+key};name=name||user.global_name||user.username;
+  }else{
+    history.replaceState(null,'',location.pathname);
+    let key;try{key=sessionStorage.getItem('key')}catch{}
+    key=key||rand()+rand();try{sessionStorage.setItem('key',key)}catch{}
+    me={room:'main',key};
   }
-  history.replaceState(null,'',location.pathname);
-  let key=sessionStorage.getItem('key')||rand()+rand();sessionStorage.setItem('key',key);
-  app.innerHTML='<input id="n" maxlength="20" placeholder="ชื่อของคุณ"><button id="j">เข้าห้อง</button>';
-  document.getElementById('n').value=store.get('name')||'';
-  document.getElementById('j').onclick=ev=>{ev.stopPropagation();const name=document.getElementById('n').value.trim();if(!name)return;store.set('name',name);me={room:'main',key,name};app.textContent='กำลังเข้าห้อง…';connect()};
+  render();
 }
 init().catch(e=>app.textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'ลองใหม่อีกครั้ง'));
