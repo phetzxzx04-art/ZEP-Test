@@ -1,4 +1,5 @@
 import http from 'http'; import fs from 'fs'; import {WebSocketServer} from 'ws';
+import {relayVoice} from './voice-server.js';
 const CH=[['พ่อค้า','bag','ซื้อที่ดินถูกลง 20%'],['เจ้าสัว','coin','เก็บค่าเช่าได้เพิ่ม 25%'],['นักเดินทาง','compass','ผ่านจุดเริ่มต้นรับ 3,000 (ปกติ 2,000)'],['โจร','thief','ขโมยเงินคนอื่น 20% ได้ 2 ครั้ง (ห้ามซ้ำคน)'],['นักปราชญ์','book','คำถามถูกตัดตัวเลือกผิดออก 1 ข้อ'],['หมอดู','orb','ไม่โดนการ์ดเสียเงินและการ์ดล้มละลาย'],['นักต่อรอง','deal','จ่ายค่าเช่าถูกลง 25%']];
 // ประเทศ, 2 เมือง, คำถาม, ตัวเลือก (ข้อแรกถูก)
 const C=[['บรูไน','บันดาร์เสรีเบกาวัน','เซเรีย','สกุลเงินของบรูไนคือ','ดอลลาร์','ริงกิต','เปโซ'],
@@ -144,7 +145,7 @@ setInterval(()=>wss.clients.forEach(c=>{if(!c.alive)return c.terminate();c.alive
 let vid=0;
 wss.on('connection',ws=>{let r,key;ws.vid=++vid;ws.alive=true;ws.on('pong',()=>ws.alive=true);
  ws.on('message',(raw,bin)=>{try{
-  if(bin){if(r&&raw.length<=16384){const h=Buffer.alloc(2);h.writeUInt16LE(ws.vid%65536);const d=Buffer.concat([h,raw]);for(const w of r.socks.values())if(w!==ws&&w.bufferedAmount<65536)w.send(d)}return}
+   if(bin){if(r)relayVoice(ws,raw,r.socks.values());return}
   const m=JSON.parse(raw);
   if(m.t==='join'&&!r){key=String(m.key);r=R;
    if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>60e3))reset(r,[]);

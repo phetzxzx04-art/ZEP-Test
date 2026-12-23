@@ -1,4 +1,6 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
+import {createVoice} from './voice.js';
+const voice=createVoice(()=>ws);
 import '@fontsource/mitr/400.css';import '@fontsource/mitr/600.css';
 const $=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 let key,S,ws,ac,look=[0,0,0,0],prev={pos:[]};
@@ -50,7 +52,7 @@ function connect(name){const sock=ws=new WebSocket(location.origin.replace('http
  // ต่อไม่ติดใน 10 วินาที ให้ตัดแล้วลองใหม่
  const slow=setTimeout(()=>{if(sock.readyState===0)sock.close()},10000);
  sock.onopen=()=>{sock.binaryType='arraybuffer';clearTimeout(slow);sock.send(JSON.stringify({t:'join',name,key,look}))};
- sock.onmessage=e=>{if(typeof e.data!=='string')return hear(e.data);const d=JSON.parse(e.data);if(d.error){why=d.error;clearTok();scene('');return note(why+'<br>ระบบจะลองเข้าใหม่ให้อัตโนมัติ')}S=d;draw()};
+ sock.onmessage=e=>{if(typeof e.data!=='string')return voice.hear(e.data);const d=JSON.parse(e.data);if(d.error){why=d.error;clearTok();scene('');return note(why+'<br>ระบบจะลองเข้าใหม่ให้อัตโนมัติ')}S=d;draw()};
  sock.onclose=e=>{clearTimeout(slow);if(ws!==sock)return;if(e.code===4000){clearTok();scene('');return note('เปิดเกมนี้ในแท็บอื่นแล้ว รีเฟรชหน้านี้ถ้าจะกลับมาเล่นที่แท็บนี้')}if(!why){clearTok();scene('');note('กำลังเชื่อมต่อเซิร์ฟเวอร์…')}setTimeout(()=>connect(name),why?5000:1500)}}
 const xy=i=>i<10?[10,10-i]:i<19?[19-i,1]:i<28?[1,i-17]:[i-26,10];
 // ตัวละครเดินบนเลเยอร์แยก ไม่ถูกล้างเมื่อวาดจอใหม่
@@ -123,12 +125,12 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  if(mine&&me.ch===3&&!me.out&&!S.trade&&['roll','offer','upgrade','choose','end'].includes(phase)){const done=me.stolen||[],t=P.map((q,k)=>k).filter(k=>k!==you&&!P[k].out&&!done.includes(k));
   if(done.length<2&&t.length)a+=`<div><small>ขโมย 20% (เหลือ ${2-done.length} ครั้ง)</small><br>${t.map(k=>btn('steal',ic('thief')+' '+esc(P[k].name),k)).join('')}</div>`}
  const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n} ${'★'.repeat(o.lv||0)}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>${o.m?'ติดจำนอง · ':''}ค่าเช่า ${Math.round(x.price*.03*(1+(o.lv||0)))*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):''}</div>`}).join('');
- const sc=$.querySelector('.hist div')?.scrollTop||0;
+ const sc=$.querySelector('.hist div')?.scrollTop||0,dsc=$.querySelector('.deeds')?.scrollTop||0;
  const hist=`<section class="hist"><h3>ประวัติเหตุการณ์</h3><div>${S.log.map((l,j)=>{const k=P.findIndex(p=>l.startsWith(p.name+' '));return `<p style="border-color:${k<0?'#d9a832':`hsl(${k*51},75%,45%)`}"><b>${S.n-j}</b><span>${esc(l)}</span></p>`}).join('')}</div></section>`;
  $.innerHTML=`<div class="game">${skills}${hist}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="act ${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
  <aside><section>${you===0?btn('tolobby',draw.ask?'แตะอีกครั้งเพื่อยืนยัน':'กลับห้องรอ'):''}${P.map((p,i)=>`<div class="pl ${i===turn?'now':''} ${p.out?'out':''}" style="border-color:hsl(${i*51},75%,45%)">${av(p.look)}<div><b>${esc(p.name)}</b> ${CH[p.ch][0]}<br>${p.out?'แพ้แล้ว':p.money.toLocaleString()+' บาท '+ic('gem')+p.gems}</div></div>`).join('')}<div class="clock">${you===0?btn('time','−10',-10):''}<span id="left">${left()}</span>${you===0?btn('time','+10',10):''}</div></section>
  <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds ${Object.values(own).filter(o=>o.p===you).length>4?'many':''}">${deeds||'ยังไม่มีโฉนด'}</div></section></aside></div>`;
- fit();$.querySelector('.hist div').scrollTop=sc;const ms=walk();effects(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
+ fit();$.querySelector('.hist div').scrollTop=sc;$.querySelector('.deeds').scrollTop=dsc;const ms=walk();effects(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
 $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.dataset.t==='boot')return;sfx.tap();const t=b.dataset.t,v=+b.dataset.v;
  if(t==='tolobby'&&!draw.ask){draw.ask=1;b.textContent='แตะอีกครั้งเพื่อยืนยัน';setTimeout(()=>{draw.ask=0;if(S.phase!=='lobby')draw()},3000);return}
  draw.ask=0;
@@ -140,30 +142,3 @@ $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.
  if(t==='look'){look=[...S.players[S.you].look];look[+b.dataset.k]=v;try{localStorage.look=JSON.stringify(look)}catch{};S.players[S.you].look=look;draw()}
  ws.send(JSON.stringify({t,c:v,i:v,s:v,look,price}))};
 main().catch(e=>$.textContent='เปิดไม่สำเร็จ: '+e.message);
-
-// ไมค์คุยกันในเว็บ: ส่งเสียง PCM 16kHz ผ่าน WebSocket ให้ทุกคนในห้อง (คนฟังไม่ต้องเปิดไมค์)
-let mic=null,muted=false;const nextAt=new Map(),mb=document.createElement('button');
-mb.id='mic';mb.textContent='เปิดไมค์';document.body.append(mb);
-addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()});
-let heardT;
-function hear(buf){if(!ac)return;if(ac.state!=='running')ac.resume();mb.classList.add('rx');clearTimeout(heardT);heardT=setTimeout(()=>mb.classList.remove('rx'),400);const id=new Uint16Array(buf,0,1)[0],pcm=new Int16Array(buf,2);if(!pcm.length)return;
- const b=ac.createBuffer(1,pcm.length,16000),d=b.getChannelData(0);pcm.forEach((v,i)=>d[i]=v/32768);
- let at=nextAt.get(id)||0;if(at<ac.currentTime||at>ac.currentTime+1)at=ac.currentTime+.12;
- const src=ac.createBufferSource();src.buffer=b;src.connect(out());src.start(at);nextAt.set(id,at+b.duration)}
-// เล่นผ่าน <audio> เพื่อให้มือถือ (โดยเฉพาะ iPhone ที่ปิดเสียงเรียกเข้า) ได้ยิน
-let sink,player;function out(){if(!sink){if(!/iPhone|iPad|Android/i.test(navigator.userAgent))return sink=ac.destination;
-  sink=ac.createMediaStreamDestination();player=new Audio();player.srcObject=sink.stream;player.play().catch(()=>{sink=ac.destination})}return sink}
-function unlock(){if(!ac)return;if(navigator.audioSession)navigator.audioSession.type=mic?'play-and-record':'playback';if(ac.state!=='running')ac.resume();out();player?.play().catch(()=>{})}
-for(const ev of['click','touchend','keydown'])addEventListener(ev,unlock,true);
-function capture(){const src=ac.createMediaStreamSource(mic),node=ac.createScriptProcessor(2048,1,1);let hang=0;
- node.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0);if(muted||ws?.readyState!==1||ws.bufferedAmount>65536)return;
-  const peak=x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);mb.style.setProperty('--lv',Math.min(100,peak*400)+'%');
-  if(peak>.003)hang=12;else if(!hang)return;else hang--;
-  const step=ac.sampleRate/16000,out=new Int16Array(Math.floor(x.length/step));
-  for(let i=0;i<out.length;i++){const a=Math.floor(i*step),z=Math.floor((i+1)*step);let t=0;for(let j=a;j<z;j++)t+=x[j];out[i]=Math.max(-1,Math.min(1,t/(z-a)))*32767}
-  ws.send(out)};
- src.connect(node);node.connect(ac.destination);mb._n=[src,node]}
-mb.onclick=async()=>{if(!ac)ac=new AudioContext();unlock();await ac.resume();
- if(mic){muted=!muted;mic.getTracks().forEach(t=>t.enabled=!muted)}
- else{try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{mb.textContent='เปิดไมค์ไม่ได้ (ตรวจสิทธิ์)';return}if(navigator.audioSession)navigator.audioSession.type='play-and-record';capture()}
- mb.textContent=muted?'ปิดไมค์อยู่':'ไมค์เปิดอยู่';mb.classList.toggle('on',!muted)};
