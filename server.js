@@ -146,7 +146,15 @@ io.on('connection', s => {
   on('look', l => { const p = me(); if (p) p.look = fix(l); });
   on('bot', () => { if (host() && G.phase === 'lobby') add(`บอท ${G.players.length + 1}`, 'bot' + Math.random(), true); });
   on('start', () => { if (host() && G.phase === 'lobby' && G.players.length >= 6) newRound(); });
-  on('reset', () => { if (host()) reset(); });
+  on('lobby', () => {
+    if (!host()) return;
+    const keep = G.players; reset(); votes = {}; targets = []; queue = []; struck = [];
+    G.players = keep.map(p => ({ ...p, alive: true, gold: [], vote: null, show: null, choices: [] }));
+  });
+  s.broadcast.emit('peer', s.id);
+  s.on('peers', ack => typeof ack === 'function' && ack([...io.sockets.sockets.keys()].filter(i => i !== s.id)));
+  s.on('rtc', ({ to, description, candidate } = {}) => io.sockets.sockets.get(to)?.emit('rtc', { from: s.id, description, candidate }));
+  s.on('disconnect', () => io.emit('left', s.id));
   on('vote', v => {
     const p = me();
     if (G.phase !== 'vote' || !p?.alive) return;
@@ -157,7 +165,7 @@ io.on('connection', s => {
   s.on('chat', ({ to, text } = {}) => {
     const p = me(); text = String(text || '').slice(0, 200);
     if (!p || !text) return;
-    const t = byId(to), msg = { from: p.name, to: t?.name, text };
+    const t = byId(to), msg = { id: p.id, from: p.name, to: t?.name, text };
     if (!t) return io.emit('chat', msg);
     for (const k of io.sockets.sockets.values()) if ([t.token, p.token].includes(k.data.token)) k.emit('chat', msg);
   });
