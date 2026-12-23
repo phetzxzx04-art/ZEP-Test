@@ -11,7 +11,8 @@ const C=[['บรูไน','บันดาร์เสรีเบกาวั
 ['ฟิลิปปินส์','มะนิลา','เซบู','สกุลเงินของฟิลิปปินส์คือ','เปโซ','บาท','ริงกิต'],
 ['สิงคโปร์','เซ็นโตซา','มารีนาเบย์','สัญลักษณ์ของสิงคโปร์คือ','เมอร์ไลออน','มังกร','ช้าง'],
 ['เวียดนาม','ฮานอย','โฮจิมินห์','สกุลเงินของเวียดนามคือ','ด่อง','เรียล','กีบ'],
-['ไทย','เชียงใหม่','กรุงเทพฯ','ดอกไม้ประจำชาติไทยคือ','ราชพฤกษ์','กล้วยไม้','บัว']];
+['ไทย','เชียงใหม่','กรุงเทพฯ','ดอกไม้ประจำชาติไทยคือ','ราชพฤกษ์','กล้วยไม้','บัว'],
+ ['จีน','ปักกิ่ง','เซี่ยงไฮ้'],['ญี่ปุ่น','โตเกียว','เกียวโต'],['สหรัฐอเมริกา','นิวยอร์ก','วอชิงตัน ดี.ซี.']];
 const QS=`สกุลเงินของบรูไนคือ|ดอลลาร์|ริงกิต|เปโซ;เมืองหลวงของบรูไนคือ|บันดาร์เสรีเบกาวัน|เซเรีย|กัวลาเบอไลต์;บรูไนตั้งอยู่บนเกาะใด|บอร์เนียว|สุมาตรา|ชวา;ประมุขของบรูไนเรียกว่า|สุลต่าน|ประธานาธิบดี|จักรพรรดิ;รายได้หลักของบรูไนมาจาก|น้ำมันและก๊าซ|ข้าว|ยางพารา;ภาษาราชการของบรูไนคือ|ภาษามลายู|ภาษาไทย|ภาษาตากาล็อก
 นครวัดอยู่ใกล้เมืองใด|เสียมราฐ|พระตะบอง|กำปอต;เมืองหลวงของกัมพูชาคือ|พนมเปญ|เสียมราฐ|พระตะบอง;สกุลเงินของกัมพูชาคือ|เรียล|กีบ|ด่อง;ทะเลสาบใหญ่ของกัมพูชาคือ|โตนเลสาบ|โทบา|อินเล;ภาษาราชการของกัมพูชาคือ|ภาษาเขมร|ภาษาลาว|ภาษาเวียดนาม;สิ่งใดปรากฏบนธงชาติกัมพูชา|นครวัด|ช้าง|ดวงอาทิตย์
 เมืองหลวงของติมอร์-เลสเตคือ|ดิลี|เบาเกา|ซูไอ;สกุลเงินที่ติมอร์-เลสเตใช้คือ|ดอลลาร์สหรัฐ|เปโซ|ริงกิต;ภาษาราชการของติมอร์-เลสเตคือ|เตตุมและโปรตุเกส|มลายูและอังกฤษ|สเปนและตากาล็อก;ติมอร์-เลสเตเคยเป็นอาณานิคมของ|โปรตุเกส|ฝรั่งเศส|สเปน;ติมอร์-เลสเตได้เอกราชคืนในปี ค.ศ.|2002|1975|2015;ประเทศที่มีพรมแดนทางบกกับติมอร์-เลสเตคือ|อินโดนีเซีย|มาเลเซีย|ฟิลิปปินส์
@@ -22,10 +23,15 @@ const QS=`สกุลเงินของบรูไนคือ|ดอลล
 สกุลเงินของฟิลิปปินส์คือ|เปโซ|บาท|ริงกิต;เมืองหลวงของฟิลิปปินส์คือ|มะนิลา|เซบู|ดาเวา;เกาะใหญ่ที่สุดของฟิลิปปินส์คือ|ลูซอน|มินดาเนา|ปาลาวัน;พาหนะสีสันสดใสของฟิลิปปินส์คือ|จีปนีย์|ตุ๊กตุ๊ก|ซิโคล;ช็อกโกแลตฮิลส์อยู่บนเกาะใด|โบโฮล|เซบู|โบราไคย์;ฟิลิปปินส์เคยเป็นอาณานิคมของสเปนนานราว|300 ปี|30 ปี|1,000 ปี
 สัญลักษณ์ของสิงคโปร์คือ|เมอร์ไลออน|มังกร|ช้าง;สกุลเงินของสิงคโปร์คือ|ดอลลาร์|ริงกิต|หยวน;ดอกไม้ประจำชาติสิงคโปร์คือ|กล้วยไม้แวนด้า|ชบา|บัว;สนามบินหลักของสิงคโปร์คือ|ชางงี|ดอนเมือง|โหน่ยบ่าย;สวนที่มีต้นไม้ยักษ์จำลองคือ|การ์เดนส์ บาย เดอะ เบย์|สวนลุมพินี|สวนโบกอร์;สิงคโปร์แยกตัวจากมาเลเซียในปี ค.ศ.|1965|1945|1985
 สกุลเงินของเวียดนามคือ|ด่อง|เรียล|กีบ;เมืองหลวงของเวียดนามคือ|ฮานอย|โฮจิมินห์|ดานัง;ชุดประจำชาติหญิงเวียดนามคือ|อ่าวหญ่าย|เกบายา|ซิ่น;อาหารเส้นขึ้นชื่อของเวียดนามคือ|เฝอ|ราเมง|ลักซา;โฮจิมินห์ซิตี้เคยมีชื่อว่า|ไซง่อน|เว้|ฮอยอัน;อ่าวที่มีเกาะหินปูนชื่อดังคือ|ฮาลอง|มะนิลา|พังงา
-ดอกไม้ประจำชาติไทยคือ|ราชพฤกษ์|กล้วยไม้|บัว;สัตว์ประจำชาติไทยคือ|ช้างไทย|เสือ|กระทิง;ยอดเขาสูงที่สุดของไทยคือ|ดอยอินทนนท์|ภูกระดึง|ดอยสุเทพ;จังหวัดใดมีพื้นที่มากที่สุดในไทย|นครราชสีมา|เชียงใหม่|กาญจนบุรี;กรุงสุโขทัยมีตัวอักษรไทยสมัยกษัตริย์พระองค์ใด|พ่อขุนรามคำแหง|พระนเรศวร|พระเจ้าตากสิน;วัดอรุณตั้งอยู่ริมแม่น้ำใด|เจ้าพระยา|ท่าจีน|แม่กลอง`.split('\n').map(l=>l.split(';').map(q=>q.split('|')));
-const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*300+j*100,gem:1+Math.floor(k/3)})));
+ดอกไม้ประจำชาติไทยคือ|ราชพฤกษ์|กล้วยไม้|บัว;สัตว์ประจำชาติไทยคือ|ช้างไทย|เสือ|กระทิง;ยอดเขาสูงที่สุดของไทยคือ|ดอยอินทนนท์|ภูกระดึง|ดอยสุเทพ;จังหวัดใดมีพื้นที่มากที่สุดในไทย|นครราชสีมา|เชียงใหม่|กาญจนบุรี;กรุงสุโขทัยมีตัวอักษรไทยสมัยกษัตริย์พระองค์ใด|พ่อขุนรามคำแหง|พระนเรศวร|พระเจ้าตากสิน;วัดอรุณตั้งอยู่ริมแม่น้ำใด|เจ้าพระยา|ท่าจีน|แม่กลอง
+กำแพงที่มีชื่อเสียงของจีนคือ|กำแพงเมืองจีน|กำแพงเบอร์ลิน|กำแพงฮาเดรียน|1;สัตว์ประจำชาติจีนคือ|แพนด้า|โคอาลา|จิงโจ้|1;สกุลเงินของจีนคือ|หยวน|เยน|วอน|2;เมืองหลวงของจีนคือ|ปักกิ่ง|เซี่ยงไฮ้|กว่างโจว|2;กองทัพทหารดินเผาอยู่ที่เมือง|ซีอาน|เฉิงตู|หนานจิง|3;แม่น้ำที่ยาวที่สุดของจีนคือ|แยงซี|หวงเหอ|จูเจียง|3
+ภูเขาที่เป็นสัญลักษณ์ของญี่ปุ่นคือ|ฟูจิ|เอเวอเรสต์|คินาบาลู|1;สกุลเงินของญี่ปุ่นคือ|เยน|หยวน|วอน|1;เมืองหลวงของญี่ปุ่นคือ|โตเกียว|เกียวโต|โอซากา|2;นกประจำชาติญี่ปุ่นคือ|ไก่ฟ้าเขียว|นกอินทรี|นกยูง|3;วัดทองคินคาคุจิอยู่ที่เมือง|เกียวโต|นารา|ซัปโปโร|2;ตัวอักษรใดไม่ได้ใช้เขียนภาษาญี่ปุ่น|ฮันกึล|คันจิ|ฮิรางานะ|3
+เทพีเสรีภาพตั้งอยู่ที่เมือง|นิวยอร์ก|บอสตัน|ชิคาโก|1;สกุลเงินของสหรัฐอเมริกาคือ|ดอลลาร์|ปอนด์|ยูโร|1;เมืองหลวงของสหรัฐอเมริกาคือ|วอชิงตัน ดี.ซี.|นิวยอร์ก|ลอสแอนเจลิส|2;นกประจำชาติสหรัฐอเมริกาคือ|อินทรีหัวขาว|เหยี่ยวเพเรกริน|นกฮูกหิมะ|2;แกรนด์แคนยอนอยู่ในรัฐใด|แอริโซนา|เนวาดา|ยูทาห์|3;รัฐที่มีพื้นที่มากที่สุดคือ|อะแลสกา|เท็กซัส|แคลิฟอร์เนีย|3`.split('\n').map(l=>l.split(';').map(q=>q.split('|')));
+'212231 112122 223233 212123 112123 112323 212223 112122 112333 111132 123231'.split(' ').forEach((l,k)=>QS[k].forEach((q,j)=>q[4]=l[j]));
+const HINT=['มัสยิดโดมทอง น้ำมัน เกาะบอร์เนียว','นครวัด โตนเลสาบ เงินเรียล','ประเทศเอกราชใหม่ เคยอยู่ใต้โปรตุเกส','หมู่เกาะ มังกรโคโมโด บุโรพุทโธ','ไม่ติดทะเล แม่น้ำโขง ดอกจำปา','ตึกแฝด ดอกชบา เงินริงกิต','เจดีย์ทอง แม่น้ำอิรวดี ทานาคา','หมู่เกาะ รถจี๊ปนีย์ เงินเปโซ','เมอร์ไลออน เกาะเมืองสะอาด','อ่าวฮาลอง เฝอ อ่าวหญ่าย','ช้างไทย ราชพฤกษ์ ต้มยำกุ้ง','แพนด้า กำแพงเมืองจีน เงินหยวน','ภูเขาฟูจิ ซากุระ ซูชิ','เทพีเสรีภาพ นกอินทรี แฮมเบอร์เกอร์'];
+const lands=C.flatMap((c,k)=>[0,1].map(j=>({n:c[j+1],c:k,price:1000+k*240+j*100,gem:1+Math.floor(k*4/C.length),hint:HINT[k]})));
 const B=[];let li=0;
-for(let i=0;i<28;i++){const x={0:['go','จุดเริ่มต้น'],7:['jail','คุก'],14:['rest','จุดพัก'],21:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],18:['card','เสี่ยงดวง']}[i];
+for(let i=0;i<36;i++){const x={0:['go','จุดเริ่มต้น'],9:['jail','คุก'],18:['rest','จุดพัก'],27:['gojail','ไปเข้าคุก'],4:['card','ดวงนำโชค'],13:['card','เสี่ยงดวง'],22:['card','ดวงนำโชค'],31:['card','เสี่ยงดวง']}[i];
  B.push(x?{type:x[0],n:x[1]}:{type:'land',...lands[li++]});}
 const CARDS=[['ถูกรางวัล รับ 2,000',2000],['ขายของดี รับ 1,000',1000],['ได้โบนัส รับ 500',500],['ค่าซ่อมบ้าน จ่าย 1,000',-1000],['ค่ารักษาพยาบาล จ่าย 500',-500],['ภาษีที่ดิน จ่าย 1,500',-1500],['กลับจุดเริ่มต้น',0,'go'],['ไปเข้าคุก',0,'jail'],['เดินหน้า 3 ช่อง',0,'fwd'],['ทำบุญ จ่าย 300',-300],['เงินปันผล รับ 800',800],['ล้มละลาย',0,'bust']];
 const rnd=n=>Math.random()*n|0, shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -50,7 +56,7 @@ function next(r){if(r.phase==='over')return;
  if(Date.now()>r.deadline){const a=r.players.map((p,i)=>[p,gems(r,i),p.money]).filter(x=>!x[0].out).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);return finish(r,a[0][0],'หมดเวลา เพชรมากสุด')}
  do r.turn=(r.turn+1)%r.players.length;while(cur(r).out);r.phase='roll';r.quiz=r.auc=r.trade=null}
 function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
- if(x.type==='gojail'){p.pos=7;p.jail=1;say(r,`${p.name} เข้าคุก`)}
+ if(x.type==='gojail'){p.pos=9;p.jail=1;say(r,`${p.name} เข้าคุก`)}
  else if(x.type==='land'){const o=r.own[s];
   if(!o)r.phase='offer';
   else if(o.p===i&&!o.m&&(o.lv||0)<2)r.phase='upgrade';
@@ -58,7 +64,7 @@ function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
  else if(x.type==='card'){const [t,v,k]=CARDS[rnd(CARDS.length)];say(r,`${p.name} เปิดการ์ด: ${t}`);
   if(p.ch===5&&(v<0||k==='bust'))say(r,'หมอดูปัดเคราะห์ได้');
   else if(k==='bust')bust(r,i);
-  else if(k==='jail'){p.pos=7;p.jail=1}
+  else if(k==='jail'){p.pos=9;p.jail=1}
   else if(k==='go'){p.pos=0;salary(r,p)}
   else if(k==='fwd'&&!depth){move(r,p,3);land(r,1)}
   else if(v<0)pay(r,i,-v);else p.money+=v}
@@ -66,10 +72,11 @@ function land(r,depth=0){const i=r.turn,p=cur(r),s=p.pos,x=B[s];r.phase='end';
 function salary(r,p){const pick=a=>a[rnd(a.length)],cash=[500,1000,1500,2000,3000];let v=pick([...cash,'X2']),x=1;
  if(v==='X2'){x=2;v=pick(cash)}
  p.money+=(p.ch===2?3000:2000)+v*x;say(r,`${p.name} ผ่านจุดเริ่มต้น การ์ดสุ่มเงิน${x>1?' X2':''} +${v*x}`)}
-const move=(r,p,n)=>{if(p.pos+n>=28)salary(r,p);p.pos=(p.pos+n)%28};
+const move=(r,p,n)=>{if(p.pos+n>=36)salary(r,p);p.pos=(p.pos+n)%36};
 const gems=(r,i)=>owned(r,i).reduce((t,s)=>t+B[s].gem,0);
 function ask(r,kind,s){const all=QS[B[s].c],used=r.used||=new Set();let left=all.filter(q=>!used.has(q[0]));if(!left.length){all.forEach(q=>used.delete(q[0]));left=all.filter(q=>q[0]!==r.lastQ)}
- const q=left[rnd(left.length)];used.add(r.lastQ=q[0]);let o=q.slice(1).map((t,k)=>({t,ok:k===0}));if(cur(r).ch===4)o.splice(1+rnd(2),1);r.quiz={kind,s,q:q[0],o:shuffle(o),back:r.phase,end:Date.now()+30e3};r.phase='quiz';
+ if(kind==='up'){const h=left.filter(q=>+q[4]===(r.own[s]?.lv?3:2));if(h.length)left=h}
+  const q=left[rnd(left.length)];used.add(r.lastQ=q[0]);let o=q.slice(1,4).map((t,k)=>({t,ok:k===0}));if(cur(r).ch===4)o.splice(1+rnd(2),1);r.quiz={kind,s,q:q[0],lv:+q[4],hint:B[s].hint,o:shuffle(o),back:r.phase,end:Date.now()+30e3};r.phase='quiz';
  const z=r.quiz;setTimeout(()=>{if(r.quiz===z){answer(r,false,true);send(r)}},30e3)}
 // ตอบคำถาม (หมดเวลา = ตอบผิด) แล้วผู้เล่นยังต้องกดจบตาเอง
 function answer(r,ok,late){const z=r.quiz,p=cur(r);r.quiz=null;r.phase=z.kind==='mort'?z.back:'end';stat(p)[ok?'ok':'no']++;say(r,late?`${p.name} หมดเวลา นับว่าตอบผิด`:`${p.name} ตอบ${ok?'ถูก':'ผิด'}`);
@@ -111,7 +118,7 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  if(m.t==='roll'&&r.phase==='roll'){
   if(p.jail===2){const fine=p.ch===3?0:500;p.jail=0;say(r,`${p.name} ออกจากคุก จ่าย ${fine}`);pay(r,i,fine);if(p.out)return next(r)}
   else if(p.jail===1){p.jail=2;say(r,`${p.name} หยุดพัก 1 ตา`);r.phase='end'}
-  else{r.dice=[1+rnd(6),1+rnd(6)];r.seq=(r.seq||0)+1;say(r,`${p.name} ทอยได้ ${r.dice[0]+r.dice[1]} เดินไป ${B[(p.pos+r.dice[0]+r.dice[1])%28].n}`);move(r,p,r.dice[0]+r.dice[1]);land(r)}}
+  else{r.dice=m.n===1?[1+rnd(6)]:[1+rnd(6),1+rnd(6)];const sum=r.dice.reduce((a,b)=>a+b);r.seq=(r.seq||0)+1;say(r,`${p.name} ทอยได้ ${sum} เดินไป ${B[(p.pos+sum)%36].n}`);move(r,p,sum);land(r)}}
  else if(m.t==='buy'&&r.phase==='offer')ask(r,'buy',p.pos);
  else if(m.t==='upgrade'&&r.phase==='upgrade'&&p.money>=B[p.pos].price*0.3)ask(r,'up',p.pos);
  else if(m.t==='mort'&&['roll','end'].includes(r.phase)&&r.own[m.s]?.p===i&&!r.own[m.s].m)ask(r,'mort',m.s);
@@ -122,16 +129,18 @@ function act(r,i,m){const p=r.players[i];if(!p)return;
  else if(m.t==='end'&&['end','offer','choose','upgrade'].includes(r.phase))next(r)}
 function send(r){for(const [key,ws] of r.socks){const you=r.players.findIndex(p=>p.key===key);
  ws.send(JSON.stringify({you,CH,B,phase:r.phase,turn:r.turn,own:r.own,log:r.log,n:r.n,trade:r.trade,minutes:r.minutes||90,dice:r.dice,seq:r.seq,auc:r.auc,deadline:r.deadline,
- rank:r.phase==='over'?r.rank:null,why:r.why,quiz:r.quiz&&{ms:r.quiz.end-Date.now(),q:r.quiz.q,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
+ rank:r.phase==='over'?r.rank:null,why:r.why,quiz:r.quiz&&{ms:r.quiz.end-Date.now(),q:r.quiz.q,lv:r.quiz.lv,hint:r.quiz.hint,o:r.quiz.o.map(o=>o.t)},players:r.players.map(({key,...p},i)=>({...p,gems:gems(r,i),on:r.socks.has(key)}))}))}}
 const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/javascript'],'/logo.png':['logo.png','image/png'],'/bundle.css':['bundle.css','text/css']};
 const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\.proxy/,'');
  if(u==='/config'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({id:process.env.DISCORD_CLIENT_ID||''}))}
  const f=types[u];if(!f){s.writeHead(404);return s.end()}s.setHeader('content-type',f[1]+';charset=utf-8');s.end(fs.readFileSync(new URL('./public/'+f[0],import.meta.url)))});
-const wss=new WebSocketServer({server,maxPayload:2048});
+const wss=new WebSocketServer({server,maxPayload:65536});
 // ตัดการเชื่อมต่อที่ตายแล้ว ไม่ให้ค้างเป็นหัวโต๊ะหรือค้างห้อง
 setInterval(()=>wss.clients.forEach(c=>{if(!c.alive)return c.terminate();c.alive=false;c.ping()}),15000);
-wss.on('connection',ws=>{let r,key;ws.alive=true;ws.on('pong',()=>ws.alive=true);
+let vid=0;
+wss.on('connection',ws=>{let r,key;ws.vid=++vid;ws.alive=true;ws.on('pong',()=>ws.alive=true);
  ws.on('message',raw=>{try{const m=JSON.parse(raw);
+   if(m.t==='rtc'){if(r)for(const w of r.socks.values())if(w!==ws&&(!m.to||w.vid===m.to))w.send(JSON.stringify({rtc:{from:ws.vid,d:m.d}}));return}
   if(m.t==='join'&&!r){key=String(m.key);r=R;
    if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>60e3))reset(r,[]);
    if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเกมกำลังเล่นอยู่'}));r=null;return ws.close()}
