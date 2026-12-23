@@ -1,21 +1,39 @@
-# ZEP Dead Last
-เกมโหวตหักหลัง 6–12 คน (ห้องเดียว) ใช้กลไกแบบ Dead Last ชื่อ ตัวละคร และหน้าตาทำขึ้นใหม่
+# เกมเศรษฐีอาเซียน
+บอร์ดเกมซื้อที่ดิน 2–7 คน เล่นบนเว็บและ Discord Activity (เซิร์ฟเวอร์เป็นนายธนาคาร)
 
-## รันในเครื่อง
-npm install && npm run build && npm start  → http://localhost:3000
+## ตัวละคร
+| ตัวละคร | ความสามารถ |
+|---|---|
+| 🧺 พ่อค้า | ซื้อที่ดินจากช่องที่เดินถึงถูกลง 20% (ไม่รวมประมูล) |
+| 💰 เจ้าสัว | เก็บค่าเช่าเพิ่ม 25% |
+| 🧭 นักเดินทาง | ผ่านจุดเริ่มต้นรับ 3,000 |
+| ⚖️ ทนาย | ออกคุกไม่เสียค่าปรับ 500 |
+| 📚 นักปราชญ์ | คำถามตัดตัวเลือกผิดออก 1 ข้อ |
+| 🔮 หมอดู | กันการ์ดเสียเงินและการ์ดล้มละลาย |
+| 🤝 นักต่อรอง | จ่ายค่าเช่าถูกลง 25% |
 
-## ขึ้น GitHub
-git init && git add . && git commit -m "first" && git branch -M main
-git remote add origin <URL ของ repo> && git push -u origin main
+## กติกา
+- เริ่มด้วย 15,000 บาท และโฉนดสุ่ม 3 ใบ ผ่านจุดเริ่มต้นรับ 2,000 และเปิดการ์ดสุ่มเงินอีก 500–3,000 (ได้ X2 คูณสอง)
+- ที่ดินแต่ละแปลงมีเพชร 1–4 เม็ด นับจากที่ดินที่ถืออยู่
+- ซื้อ ประมูล หรือจำนองได้เมื่อตอบคำถามประเทศนั้นถูก
+- ค่าเช่า 30% ของราคาที่ดิน / ติดคุกพัก 1 ตา แล้วจ่าย 500
+- เงินไม่พอจะจำนองอัตโนมัติ ถ้ายังไม่พอถือว่าแพ้ ได้การ์ดล้มละลายก็แพ้
+- ครบ 90 นาที (ตัดสินเมื่อจบตา) คนที่มีเพชรมากสุดชนะ (เท่ากันดูที่เงิน)
 
-## Render (dashboard.render.com)
-New > Web Service > เลือก repo
-Build: npm install && npm run build
-Start: npm start
-Environment: DISCORD_CLIENT_ID = Application ID ของดิส
+## ลองในเครื่อง
+    npm install && npm run build && npm start
+เปิด http://localhost:3000
+
+## ขึ้น GitHub และ Render
+1. สร้าง repo แล้วอัปโหลดไฟล์ทั้งหมด (ไม่ต้องมี node_modules)
+2. ที่ dashboard.render.com กด New > Web Service เลือก repo
+3. Build: `npm install && npm run build` / Start: `npm start`
+4. Environment: `DISCORD_CLIENT_ID` = Application ID
 
 ## Discord Activity
 1. discord.com/developers/applications > New Application
-2. Activities > Settings > Enable
-3. Activities > URL Mappings: Prefix "/" ชี้ไปที่ xxx.onrender.com (ไม่ต้องใส่ https://)
-4. เปิดจากปุ่มกิจกรรมในห้องเสียง (ระหว่างพัฒนาต้องเป็นสมาชิกทีมของแอป)
+2. Activities > Settings: เปิด Enable Activities
+3. Activities > URL Mappings: `/` ชี้ไปที่ `ชื่อแอป.onrender.com` (ไม่ใส่ https://)
+4. ติดตั้งแอปเข้าเซิร์ฟเวอร์ แล้วเปิดจากปุ่ม Activities ในห้องเสียง
+
+หมายเหตุ: ข้อมูลห้องอยู่ในหน่วยความจำ ถ้าเซิร์ฟเวอร์รีสตาร์ตหรือหลับ (แพ็กเกจฟรี) เกมจะหาย

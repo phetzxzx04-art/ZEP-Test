@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: khuen-baeng-thong
+    name: setthi-asean
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
