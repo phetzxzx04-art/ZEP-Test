@@ -19,19 +19,19 @@ function city(i,c){const r=n=>(i*37+n*53+i*n*11)%29;return `<svg class="city" vi
 function popup(x,i,title,lines,bad){document.querySelector('.fx')?.remove();const s=SP[x.type],col=s?s[1]:BAND[x.c],e=document.createElement('div');
  e.className='fx '+(x.type==='gojail'||bad?'gojail':'');e.style.setProperty('--c',bad?'#e0262e':col);
  e.innerHTML=[...Array(20)].map((_,k)=>`<i style="left:${k*5}%;animation-delay:${Math.random()*.7}s">${ic(bad||k%2?'coin':'gem')}</i>`).join('')+`<div>${s?ic(s[0],col):city(i,x.c)}<h2>${x.n}</h2>${x.c>=0?`<small>${CN[x.c].split('|')[0]}</small>`:''}<p>${title}</p>${lines.map(l=>`<p class="amt ${l[1]<0?'neg':''}">${esc(l[0])} ${l[1]>0?'+':''}${l[1].toLocaleString()}</p>`).join('')}</div>`;
- document.body.append(e);setTimeout(()=>e.remove(),2800);(bad?[300,220,150]:[523,659,784,1047]).forEach((h,k)=>tone(h,.22,.4+k*.11,bad?'sawtooth':'triangle',.08))}
-function effects(){const {B,players:P,own,log}=S;if(!prev.own)return;
+ document.body.append(e);setTimeout(()=>e.remove(),3500);(bad?[300,220,150]:[523,659,784,1047]).forEach((h,k)=>tone(h,.22,.4+k*.11,bad?'sawtooth':'triangle',.08))}
+function effects(ms=0){const {B,players:P,own,log}=S;if(!prev.own)return;
  const lines=P.map((p,k)=>[p.name,p.money-prev.cash[k]]).filter(l=>l[1]);
  let at,title,bad=lines.length&&lines.every(l=>l[1]<0);
  for(const s of new Set([...Object.keys(own),...Object.keys(prev.own)])){const a=prev.own[s],b=own[s],t=!a?'ได้โฉนดใหม่':!b?'เสียที่ดิน':b.m&&!a.m?'จำนองที่ดิน':a.m&&!b.m?'ไถ่ถอนที่ดิน':0;if(t){at=+s;title=t;break}}
  const k=S.seq!==prev.seq?P.findIndex((p,i)=>p.pos!==prev.pos[i]):-1;
  if(at===undefined){if(k>=0)at=P[k].pos;else if(lines.length)at=P[prev.turn].pos;else return}
- title||=log[0]||'';popup(B[at],at,esc(title),lines,bad)}
+ title||=log[0]||'';const x=B[at],h=esc(title);setTimeout(()=>popup(x,at,h,lines,bad),ms)}
 // ตัวละคร: หมวก เสื้อ เครื่องประดับ ผิว
 const SHIRT=['#a3161c','#1f5fa8','#1d7a46','#d9a832','#6b3fa0','#222'],SKIN=['#f6d2ad','#e0ac7e','#b9804f','#7a4e31'];
 const HAT=['','<path d="M16 17h32v5H16zM22 3h20v15H22z" fill="#111" stroke="#d9a832"/>','<path d="M18 21q14-22 28 0h10v4H18z" fill="#a3161c"/>','<path d="M18 20V7l8 7 6-11 6 11 8-7v13z" fill="#d9a832"/>','<path d="M8 23L32 6l24 17z" fill="#c9a25d"/>'];
 const ACC=['','<path d="M22 27h8v7h-8zM34 27h8v7h-8zM30 30h4" fill="none" stroke="#111" stroke-width="2"/>','<path d="M22 39q10-8 10 0 0-8 10 0-10 7-20 0z" fill="#3a2314"/>','<path d="M26 46l6 4 6-4v10l-6-4-6 4z" fill="#f3e6c4"/>'];
-const av=([h,s,a,k]=[0,0,0,0])=>`<svg class="av" viewBox="0 0 64 74"><ellipse cx="32" cy="70" rx="22" ry="4" opacity=".35"/><path d="M12 68q2-26 20-26t20 26z" fill="${SHIRT[s]}" stroke="#f3e6c4" stroke-width="2"/><circle cx="32" cy="30" r="14" fill="${SKIN[k]}"/><circle cx="27" cy="30" r="2"/><circle cx="37" cy="30" r="2"/><path d="M27 36q5 4 10 0" fill="none" stroke="#000"/>${ACC[a]}${HAT[h]}</svg>`;
+const av=([h,s,a,k]=[0,0,0,0])=>`<svg class="av" viewBox="0 0 64 74"><ellipse cx="32" cy="70" rx="22" ry="4" opacity=".35"/><path class="lg" d="M22 54h8v17h-11v-4h3z" fill="#241624"/><path class="rg" d="M34 54h8v13h3v4H34z" fill="#241624"/><path d="M12 60q2-18 20-18t20 18z" fill="${SHIRT[s]}" stroke="#f3e6c4" stroke-width="2"/><circle cx="32" cy="30" r="14" fill="${SKIN[k]}"/><circle cx="27" cy="30" r="2"/><circle cx="37" cy="30" r="2"/><path d="M27 36q5 4 10 0" fill="none" stroke="#000"/>${ACC[a]}${HAT[h]}</svg>`;
 const die=(n,roll)=>`<i class="die ${roll?'roll':''}">${[...Array(9)].map((_,i)=>`<b class="${[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][n-1].includes(i)?'on':''}"></b>`).join('')}</i>`;
 const btn=(t,l,v='',off)=>`<button data-t="${t}" data-v="${v}" ${off?'disabled':''}>${l}</button>`;
 const logo=`<div class="logo"><img src="logo.png" alt="ZEP"><h1>เศรษฐี</h1></div>`;
@@ -47,16 +47,52 @@ function connect(name){ws=new WebSocket(location.origin.replace('http','ws')+loc
  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)return $.innerHTML=`<div class="splash">${logo}<p>${d.error}</p></div>`;S=d;draw()};
  ws.onclose=()=>setTimeout(()=>connect(name),2000)}
 const xy=i=>i<8?[8,8-i]:i<15?[15-i,1]:i<22?[1,i-13]:[i-20,8];
+// ตัวละครเดินบนเลเยอร์แยก ไม่ถูกล้างเมื่อวาดจอใหม่
+const T=[],wait=ms=>new Promise(r=>setTimeout(r,ms)),cellsEl=()=>document.querySelectorAll('.board .c');
+function spot(k,i){const c=cellsEl()[i];if(!c)return;const r=c.getBoundingClientRect(),same=T.map((t,j)=>t&&t.at===i?j:-1).filter(j=>j>=0),n=same.length,j=Math.max(0,same.indexOf(k)),w=r.width*.74;
+ return {w,x:r.left+r.width/2-w/2+(n>1?(j/(n-1)-.5)*r.width*.7:0),y:r.bottom-w*1.16-2}}
+const css=p=>`translate(${p.x}px,${p.y}px)`;
+function arrange(){T.forEach((t,k)=>{if(!t||t.busy)return;const p=spot(k,t.at);if(p){t.el.style.width=p.w+'px';t.el.style.transform=css(p)}})}
+async function hop(k,i,fly){const t=T[k],a=t.el.style.transform;t.at=i;const p=spot(k,i);if(!p)return;const b=css(p),m=new DOMMatrix(a),d=fly?800:260;
+ t.el.style.transform=b;t.el.animate([{transform:a},{transform:css({x:(m.e+p.x)/2,y:Math.min(m.f,p.y)-p.w*(fly?2.5:.6)})},{transform:b}],{duration:d,easing:'ease-in-out'});
+ t.el.firstChild.animate([{scale:'1.1 .85'},{scale:'.92 1.12'},{scale:'1 1'}],{duration:d});await wait(d);tone(fly?700:240,.05,0,'triangle',.07)}
+function walk(){const {players:P,turn,dice,seq}=S;let total=0;
+ P.forEach((p,k)=>{let t=T[k];if(p.out){t?.el.remove();delete T[k];return}
+  if(!t){const el=document.createElement('div');el.className='tok';el.innerHTML=`<div>${av(p.look)}</div><span>${esc(p.name)}</span>`;el.style.setProperty('--p',`hsl(${k*51},80%,55%)`);document.body.append(el);t=T[k]={el,at:p.pos,to:p.pos,q:Promise.resolve(),busy:0}}
+  t.el.classList.toggle('turn',k===turn);if(t.to===p.pos)return;
+  const path=[];let at=t.to;const go=n=>{while(n--){at=(at+1)%28;path.push([at])}};
+  if(seq!==prev.seq&&prev.seq!==undefined&&dice.length){go(dice[0]+dice[1]);if((p.pos-at+28)%28===3)go(3)}
+  if(at!==p.pos)path.push([p.pos,1]);
+  t.to=p.pos;total=Math.max(total,path.reduce((n,s)=>n+(s[1]?800:265),0));
+  t.busy++;document.body.classList.add('moving');
+  t.q=t.q.then(async()=>{t.el.classList.add('walking');for(const [i,f] of path)await hop(k,i,f);t.el.classList.remove('walking');t.busy--;if(!T.some(t=>t?.busy))document.body.classList.remove('moving');arrange()})});
+ arrange();return total}
+function clearTok(){T.forEach(t=>t?.el.remove());T.length=0;document.body.classList.remove('moving')}
+// ฉากหลังตามเหตุการณ์ [สี1, สี2, ไอคอน, ป้าย]
+const SC={go:['#8a6a08','#2b1d00','coin','รับเงินรอบใหม่'],jail:['#3b4048','#08090b','scale','ในคุก'],card:['#5b1a78','#14021f','orb','เปิดการ์ดดวง'],rest:['#e0784a','#123a5c','compass','พักผ่อน'],quiz:['#14508f','#04132b','book','ตอบคำถาม'],auction:['#b85a10','#2a0f00','deal','ประมูลที่ดิน'],rent:['#a50f16','#1c0002','coin','จ่ายค่าเช่า'],buy:['#177a4b','#02200f','house','ได้ที่ดินใหม่'],win:['#c99a12','#4a0505','gem','จบเกม']};
+function scene(k,i){let e=document.getElementById('scene');if(!e){e=document.createElement('div');e.id='scene';document.body.append(e)}
+ const id=k+(k==='land'?i:'');if(e.dataset.id===id)return;e.dataset.id=id;if(!k){e.innerHTML='';return}
+ const x=S.B[i],s=k==='land'?[BAND[x.c],'#14060a','l'+x.c,CN[x.c].replace('|',' · ')]:SC[k],n=document.createElement('div');
+ n.className='sc '+k;n.style.cssText=`--a:${s[0]};--z:${s[1]}`;
+ n.innerHTML=(k==='land'?city(i,x.c):'')+[...Array(14)].map((_,j)=>`<i style="left:${j*7+2}%;animation-delay:-${j*1.7%9}s;font-size:${16+j*7%26}px">${ic(s[2])}</i>`).join('')+`<b>${s[3]}</b>`;
+ e.append(n);setTimeout(()=>{while(e.children.length>1&&e.lastChild===n)e.firstChild.remove()},900)}
+function mood(){const {phase,turn,players,B,log}=S;if(phase==='over')return scene('win');if(S.auc)return scene('auction');if(phase==='quiz')return scene('quiz');
+ const i=players[turn].pos,t=B[i].type;if(phase==='roll'&&document.getElementById('scene')?.dataset.id)return;
+ if(/จ่ายค่าเช่า/.test(log[0]))scene('rent');else if(/ ซื้อ |ประมูล .* ได้/.test(log[0]))scene('buy');else scene(t==='land'?'land':t==='gojail'?'jail':t,i)}
+// ย่อขยายทั้งหน้าให้พอดีจอ ไม่ต้องเลื่อน
+function fit(){const el=$.querySelector('.game,.lobby');if(!el)return;const W=innerWidth-12,H=innerHeight-12,z=()=>Math.min(W/el.offsetWidth,H/el.offsetHeight);
+ document.body.classList.remove('tall');const a=z();document.body.classList.add('tall');if(z()<=a)document.body.classList.remove('tall');el.style.transform=`translate(-50%,-50%) scale(${z()})`;arrange()}
+addEventListener('resize',fit);
 function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn===you;if(!me)return;
  if(S.seq&&S.seq!==prev.seq&&prev.seq!==undefined)sfx.dice();else if(prev.money!==undefined&&me.money!==prev.money)sfx.coin();
  const skills=`<div class="skills">${CH.map((c,k)=>`<div class="${me.ch===k?'mine':''}"><b>${c[0]}</b>${ic(c[1])}<small>${c[2]}</small></div>`).join('')}</div>`;
- if(phase==='lobby'){const names=[['ไม่สวม','หมวกสูง','หมวกแก๊ป','มงกุฎ','งอบ'],SHIRT,['ไม่ใส่','แว่น','หนวด','โบว์'],SKIN];
+ if(phase==='lobby'){clearTok();scene('');const names=[['ไม่สวม','หมวกสูง','หมวกแก๊ป','มงกุฎ','งอบ'],SHIRT,['ไม่ใส่','แว่น','หนวด','โบว์'],SKIN];
   if(!$.querySelector('.lobby'))$.innerHTML=`<div class="lobby">${skills}${logo}<section><h2>แต่งตัวละคร</h2><div class="big"></div>${['หมวก','เสื้อ','ของแต่ง','สีผิว'].map((t,k)=>`<p>${t} ${names[k].map((n,i)=>`<button class="sw" data-t="look" data-k="${k}" data-v="${i}" ${k%2?`style="background:${n}" aria-label="${t} ${i+1}"`:''}>${k%2?'':n}</button>`).join('')}</p>`).join('')}</section><section><h2 id="cnt"></h2><div class="seats"></div><div id="go"></div></section></div>`;
   const set=(q,h)=>{const e=$.querySelector(q);if(e._h!==h)e.innerHTML=e._h=h};
   set('.big',av(me.look));$.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',me.look[b.dataset.k]==b.dataset.v));
   set('#cnt',`ที่โต๊ะ ${P.length}/7`);set('.seats',P.map(p=>`<figure>${av(p.look)}<figcaption>${esc(p.name)}</figcaption></figure>`).join(''));
-  set('#go',you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>');prev={pos:[]};return}
- const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div class="c ${x.type}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?'<u></u>':''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}<em>${P.map((p,k)=>!p.out&&p.pos===i?`<span class="${prev.pos[k]!==i?'hop':''}">${av(p.look)}</span>`:'').join('')}</em></div>`}).join('');
+  set('#go',you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>');fit();prev={pos:[]};return}
+ const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div class="c ${x.type}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?'<u></u>':''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}</div>`}).join('');
  let a;const p=P[turn];
  if(phase==='over')a=`<h2>จบเกม</h2>${btn('again','เล่นใหม่')}`;
  else if(S.auc){const u=S.auc;a=`<b>ประมูล ${B[u.s].n}</b><p>${u.bid} บาท ${u.by!=null?esc(P[u.by].name):''}</p>`+(u.folded.includes(you)||u.by===you||me.out?'รอคนอื่น':btn('bid','เสนอ +500','',me.money<u.bid+500)+btn('fold','ถอนตัว'))}
@@ -67,10 +103,10 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  else if(phase==='choose')a=btn('take','ซื้อที่ดิน','',me.money<(me.ch===0?.8:1)*B[me.pos].price)+btn('auction','เปิดประมูล')+btn('end','จบตา');
  else a=btn('end','จบตา');
  const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>ค่าเช่า ${Math.round(x.price*.03)*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):o.m?'<small>ติดจำนอง</small>':''}</div>`}).join('');
- $.innerHTML=`<div class="game">${skills}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
+ $.innerHTML=`<div class="game">${skills}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="act ${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
  <aside><section>${P.map((p,i)=>`<div class="pl ${i===turn?'now':''} ${p.out?'out':''}" style="border-color:hsl(${i*51},75%,45%)">${av(p.look)}<div><b>${esc(p.name)}</b> ${CH[p.ch][0]}<br>${p.out?'แพ้แล้ว':p.money.toLocaleString()+' บาท '+ic('gem')+p.gems}</div></div>`).join('')}<small>เหลือ ${Math.max(0,Math.ceil((S.deadline-Date.now())/60000))} นาที</small></section>
- <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds">${deeds||'ยังไม่มีโฉนด'}</div></section><section class="box log"><h3>เหตุการณ์</h3><div>${S.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></section></aside></div>`;
- effects();prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
+ <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds ${Object.values(own).filter(o=>o.p===you).length>6?'many':''}">${deeds||'ยังไม่มีโฉนด'}</div></section><section class="box log"><h3>เหตุการณ์</h3><div>${S.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></section></aside></div>`;
+ fit();const ms=walk();effects(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
 $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!ws||b.dataset.t==='boot')return;sfx.tap();const t=b.dataset.t,v=+b.dataset.v;
  if(t==='look'){look=[...S.players[S.you].look];look[+b.dataset.k]=v;try{localStorage.look=JSON.stringify(look)}catch{};S.players[S.you].look=look;draw()}
  ws.send(JSON.stringify({t,c:v,i:v,s:v,look}))};

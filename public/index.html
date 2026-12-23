@@ -42,7 +42,7 @@ body,button,input{font-family:Mitr,sans-serif}
 .game{flex-wrap:wrap;align-content:flex-start;overflow:hidden;--s:min(100vw - 340px,100vh - 150px)}
 .c{font-size:calc(var(--s)/58);justify-content:flex-start;gap:2px;padding-top:2px;background:linear-gradient(160deg,#fffaf0,#ead9ad)}.c b{font-weight:600}.c>.ib{font-size:1.25em}.c:not(.land){background:linear-gradient(160deg,#f6d477,#b98314)}
 aside{max-height:calc(var(--s) + 36px)}
-.fx{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9;background:#0008;animation:out 2.8s forwards}
+.fx{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9;background:#0008;animation:out 3.5s forwards}
 .fx>div{text-align:center;padding:20px 40px;border:4px double #f3e6c4;border-radius:20px;background:radial-gradient(#360000,#000);box-shadow:0 0 60px var(--c);animation:card .7s}.fx>div>.ib{font-size:52px}.fx h2{margin:10px 0 0;font-size:34px}
 .fx i{position:absolute;top:-60px;animation:fall 1.8s ease-in forwards}.fx.gojail>div{animation:shake .5s 3}
 @keyframes card{from{transform:perspective(600px) rotateY(90deg) scale(.4)}}@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}@keyframes shake{25%{transform:translateX(-14px)}75%{transform:translateX(14px)}}@keyframes out{85%{opacity:1}to{opacity:0}}
@@ -58,4 +58,32 @@ aside section{width:100%;flex:none;animation:none;box-shadow:0 5px 0 #000}aside 
 .deeds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.deed{background:#fff6dd;color:#240000;border:2px solid #d9a832;border-radius:8px;padding:3px;text-align:center;display:flex;flex-direction:column;gap:2px}.deed b{background:var(--b);color:#fff;border-radius:4px}.deed .city{height:44px;flex:none}.deed button{font-size:11px;padding:3px}
 .fx>div{min-width:280px}.fx>div>.city{width:260px;height:178px;margin:auto;border:3px solid #d9a832;border-radius:10px}.amt{font-size:22px;color:#7dff9b;margin:2px}.amt.neg{color:#ff7373}
 @media(max-width:700px),(orientation:portrait){.skills{grid-template-columns:repeat(4,minmax(0,1fr))}.game{--s:min(100vw - 52px,52vh)}aside{width:100%;height:auto}.game>*{flex-shrink:0}}
+
+#app .game,#app .lobby{position:fixed;left:50%;top:50%;margin:0;overflow:hidden;--s:720px}
+#app .game{width:1086px;height:910px;display:flex;flex-wrap:wrap;flex-direction:row;gap:10px;align-content:flex-start;justify-content:center}
+#app .lobby{width:1086px;height:auto;padding-bottom:12px}
+#app .skills{grid-template-columns:repeat(7,minmax(0,1fr));height:130px}#app .skills b{font-size:14px}#app .skills small{font-size:11px}#app .skills>div>.ib{font-size:30px}
+#app .stage{width:756px;height:756px}
+#app aside{width:320px;height:756px;display:flex;flex-direction:column}
+#app aside section{overflow:hidden;min-height:0}#app aside .pl{margin-bottom:3px;padding:2px;font-size:12px}#app aside .pl .av{width:28px}
+#app aside .box{flex:none}#app aside .log{flex:1 1 0}
+#app .deeds.many{grid-template-columns:repeat(3,1fr);gap:3px;font-size:10px}.many .city,.many .deed br,.many .deed small{display:none}#app .many button{font-size:9px;margin:0;padding:1px}
+.tall #app .game,.tall #app .lobby{width:756px}.tall #app .game{height:1500px}
+.tall #app .skills{grid-template-columns:repeat(4,minmax(0,1fr));height:270px}
+.tall #app aside{width:756px;height:450px;display:grid;grid-template:auto minmax(0,1fr)/1fr 1fr;gap:8px}.tall #app aside .box:not(.log){grid-area:1/2/3/3}
+.tok{position:fixed;left:0;top:0;z-index:5;pointer-events:none;transform-origin:0 0}.tok>div{transform-origin:50% 100%;position:relative}
+.tok .av{display:block;width:100%;overflow:visible;filter:drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 -1.5px #fff) drop-shadow(0 0 6px var(--p));animation:breathe 1.6s ease-in-out infinite;transform-origin:50% 100%}
+.tok::before{content:"";position:absolute;left:5%;right:5%;bottom:-3px;height:28%;border-radius:50%;border:3px solid var(--p);background:#0006}
+.tok span{position:absolute;top:100%;left:50%;translate:-50% -4px;background:var(--p);color:#000;font-size:10px;line-height:1.4;padding:0 4px;border-radius:6px;max-width:80px;overflow:hidden;white-space:nowrap}
+.tok.turn{z-index:6}.tok.turn>div{scale:1.18}.tok.turn>div::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;border:8px solid transparent;border-top:11px solid #ffe14d;animation:point .5s infinite alternate}
+.tok .lg,.tok .rg{transform-origin:32px 54px}.walking .av{animation:sway .26s infinite alternate}.walking .lg{animation:leg .26s infinite alternate}.walking .rg{animation:leg .26s -.26s infinite alternate}
+@keyframes breathe{50%{transform:scaleY(1.05)}}@keyframes point{to{transform:translateY(-6px)}}@keyframes leg{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.moving #app .act{opacity:.25;pointer-events:none}
+#scene,.sc{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sc{background:radial-gradient(circle at 50% 40%,var(--a),var(--z) 85%);animation:fade .8s}.sc>.city{position:absolute;inset:0;width:100%;height:100%;opacity:.7}
+.sc.jail::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 70px,#000c 70px 78px,#888a 78px 84px,#000c 84px 90px)}
+.sc i{position:absolute;bottom:-60px;opacity:.55;animation:rise 9s linear infinite}.sc.rent i,.sc.win i{animation-direction:reverse}
+.sc b{position:absolute;left:14px;bottom:10px;z-index:1;font-size:22px;background:#000a;padding:4px 14px;border-radius:10px}
+@keyframes fade{from{opacity:0}}@keyframes rise{to{transform:translateY(-115vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sc i,.tok .av{animation:none}}
 </style><div id="app"></div><script src="bundle.js"></script></html>
