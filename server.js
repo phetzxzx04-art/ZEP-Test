@@ -23,7 +23,7 @@ function send() {
       phase: G.phase, round: G.round, pot: G.pot.length, log: G.log, ends: G.ends ? G.ends - Date.now() : 0,
       me: me && { id: me.id, gold: me.gold.reduce((a, b) => a + b, 0), bars: me.gold.length, vote: me.vote,
         show: me.show, choices: me.choices || [] },
-      players: G.players.map(p => ({ id: p.id, name: p.name, char: p.char, alive: p.alive, bot: p.bot,
+      players: G.players.map(p => ({ id: p.id, name: p.name, char: p.char, look: p.look, alive: p.alive, bot: p.bot,
         host: p === hostP(), bars: p.gold.length, done: p.vote !== null || !!p.show }))
     });
   }
@@ -124,11 +124,13 @@ function endRound() {
   G.phase = 'between';
   wait(8, newRound);
 }
-function add(name, token, bot) {
+const SIZES = [6, 6, 6, 5, 4];
+const fix = l => SIZES.map((n, i) => Number.isInteger(l?.[i]) && l[i] >= 0 && l[i] < n ? l[i] : Math.floor(Math.random() * n));
+function add(name, token, bot, look) {
   if (G.players.length >= CHARS) return;
   const used = G.players.map(p => p.char);
   const char = [...Array(CHARS).keys()].find(i => !used.includes(i));
-  G.players.push({ id: 'p' + char, char, name, token, bot, alive: true, gold: [], vote: null, show: null });
+  G.players.push({ id: 'p' + char, char, name, look: fix(look), token, bot, alive: true, gold: [], vote: null, show: null });
 }
 function checkDone() {
   if (G.phase === 'vote' && alive().every(p => p.vote)) reveal();
@@ -140,7 +142,8 @@ io.on('connection', s => {
   const me = () => G.players.find(p => p.token === s.data.token);
   const host = () => me() && me() === hostP();
   const on = (ev, fn) => s.on(ev, d => { fn(d); send(); });
-  on('join', n => { if (!me() && G.phase === 'lobby') add(String(n || 'ผู้เล่น').slice(0, 16), s.data.token); });
+  on('join', d => { if (!me() && G.phase === 'lobby') add(String(d?.name || 'ผู้เล่น').slice(0, 16), s.data.token, false, d?.look); });
+  on('look', l => { const p = me(); if (p) p.look = fix(l); });
   on('bot', () => { if (host() && G.phase === 'lobby') add(`บอท ${G.players.length + 1}`, 'bot' + Math.random(), true); });
   on('start', () => { if (host() && G.phase === 'lobby' && G.players.length >= 6) newRound(); });
   on('reset', () => { if (host()) reset(); });
