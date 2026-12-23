@@ -46,10 +46,58 @@ const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>send({t:'join',...me,av});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}
-    S=m;if(S.phase!==phase){if(phase)tune([392,523,659]);phase=S.phase;sel=[]}render()};
-  ws.onclose=e=>{if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.rtc)return signal(m.rtc).catch(()=>{});if(m.reset)return drop(m.reset);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}
+    S=m;if(S.phase!==phase){if(phase)tune([392,523,659]);phase=S.phase;sel=[]}render();chat();voice()};
+  ws.onclose=e=>{Object.keys(peers).forEach(drop);mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$('#mic').textContent='ไมค์: ปิด';if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
 }
+
+let mic=null,seen=0;const peers={};
+function chat(){
+  const c=S.chat,open=$('#chat').className==='show';
+  $('#ct').textContent=S.you.dead?'แชทวิญญาณ':S.phase==='night'?'กลางคืน ห้ามคุย':'แชทคนเป็น';
+  $('#log').innerHTML=c.map(m=>`<div>${m.d?'[ตาย] ':''}<b>${esc(m.n)}</b>: ${esc(m.text)}</div>`).join('');
+  $('#log').scrollTop=1e6;
+  const key=JSON.stringify(c);if(open){seen=key;$('#new').textContent=''}else if(c.length&&key!==seen)$('#new').textContent='●';
+}
+function drop(id){const x=peers[id];if(x){x.pc.close();x.audio.remove();delete peers[id]}}
+function peer(id){
+  if(peers[id])return peers[id];
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),audio=document.createElement('audio');
+  audio.autoplay=true;document.body.append(audio);
+  const x=peers[id]={pc,audio,making:false};
+  pc.onicecandidate=e=>e.candidate&&send({t:'rtc',to:id,data:{ice:e.candidate}});
+  pc.ontrack=e=>{audio.srcObject=e.streams[0];voice()};
+  pc.onnegotiationneeded=async()=>{try{x.making=true;await pc.setLocalDescription();send({t:'rtc',to:id,data:{sdp:pc.localDescription}})}finally{x.making=false}};
+  return x;
+}
+async function signal({from,data}){
+  const x=peer(from),pc=x.pc,polite=+S.you.id<+from;
+  if(data.sdp){
+    if(data.sdp.type==='offer'&&!polite&&(x.making||pc.signalingState!=='stable'))return;
+    await pc.setRemoteDescription(data.sdp);
+    if(data.sdp.type==='offer'){await pc.setLocalDescription();send({t:'rtc',to:from,data:{sdp:pc.localDescription}})}
+  }else await pc.addIceCandidate(data.ice).catch(()=>{});
+}
+function voice(){
+  const night=S.phase==='night';
+  if(mic)mic.getTracks().forEach(t=>t.enabled=!night||S.you.dead);
+  for(const p of S.players){
+    if(p.id===S.you.id)continue;
+    if(!p.on){drop(p.id);continue}
+    if(mic){const {pc}=peer(p.id);if(!pc.getSenders().some(s=>s.track))mic.getTracks().forEach(t=>pc.addTrack(t,mic))}
+    if(peers[p.id])peers[p.id].audio.muted=p.dead?!S.you.dead:night;
+  }
+}
+async function toggleMic(){
+  if(!S)return alertBox('เข้าเล่นก่อนแล้วค่อยเปิดไมค์');
+  if(me.discord)return alertBox('ใน Discord ให้คุยผ่านห้องเสียง');
+  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;Object.keys(peers).forEach(id=>peers[id].pc.getSenders().forEach(s=>s.track&&peers[id].pc.removeTrack(s)))}
+  else try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return alertBox('เปิดไมค์ไม่ได้ กรุณาอนุญาตการใช้ไมค์')}
+  $('#mic').textContent='ไมค์: '+(mic?'เปิด':'ปิด');send({t:'mic',on:!!mic});voice();
+}
+const alertBox=t=>{$('#mic').textContent=t};
+function say(){const i=$('#msg');send({t:'chat',text:i.value});i.value=''}
+$('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say()};
 
 function render(){
   if(!S){
@@ -72,10 +120,10 @@ function render(){
   if(ph==='result')h+='<div class="card">'+S.result.list.map(p=>`<div>${esc(p.name)}: <b>${ROLES[p.role][0]}</b>${p.acc?' (พวกหัวขโมย)':''} · ตี ${p.time} · ${p.votes} เสียง</div>`).join('')+'</div>';
   h+='<div class="grid">'+S.players.map(p=>{
     const can=need&&p.id!==y.id;
-    return `<button data-a="${can?'p:'+p.id:''}" class="${sel.includes(p.id)?'sel':''}">${mouse(p.av)}${esc(p.name)}${p.id===y.id?' (คุณ)':''}<br>${p.on?'':ic('moon')}${ph==='vote'&&p.done?'✓ ':''}${p.score} แต้ม</button>`}).join('')+'</div>';
+    return `<button data-a="${can?'p:'+p.id:''}" class="${sel.includes(p.id)?'sel':''}">${mouse(p.av)}${esc(p.name)}${p.id===y.id?' (คุณ)':''}<br>${p.on?'':ic('moon')}${ph==='vote'&&p.done?'✓ ':''}${p.dead?'(ตาย) ':''}${p.mic?'(ไมค์) ':''}${p.score} แต้ม</button>`}).join('')+'</div>';
   if(ph==='lobby')h+=(y.host?btn('start','เริ่มเกม',n<4):'')+btn('dress',ic('hat')+'แต่งตัว',false,'');
   if(ph==='night'&&!y.done)h+=btn('night',need?'ยืนยัน':ic('moon')+'หลับต่อ',sel.length!==need);
-  if(ph==='day'&&y.host)h+=btn('voteStart',ic('vote')+'เริ่มโหวต');
+  if(ph==='day')h+=btn('voteStart',ic('vote')+`${y.ready?'รอเพื่อน':'พร้อมโหวต'} (${S.players.filter(p=>p.on&&p.done).length}/${S.players.filter(p=>p.on).length})`,y.ready);
   if(need&&ph==='vote')h+=btn('vote','โหวตเลย',!sel.length);
   if(ph==='result'&&y.host)h+=btn('again',ic('replay')+'เล่นอีกรอบ');
   h+=btn('roles',ic('book')+'ตัวละครทำอะไรได้บ้าง',false,'');
@@ -96,6 +144,9 @@ document.onclick=e=>{
   else if(a==='close'){modal='';popup()}
   else if(a==='join'){name=name.trim();if(!name)return $('#n').focus();store.set('name',name);me.name=name;app.textContent='กำลังเข้าห้อง…';connect()}
   else if(a.startsWith('p:')){const id=a.slice(2),max=S.phase==='night'&&S.you.role==='seer'?2:1;sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-max);render()}
+  else if(a==='chat'){$('#chat').classList.toggle('show');if(S)chat()}
+  else if(a==='say')say();
+  else if(a==='mic')toggleMic();
   else if(a==='night')send({t:'night',pick:sel});
   else if(a==='vote')send({t:'vote',id:sel[0]});
   else send({t:a});
@@ -111,7 +162,7 @@ async function init(){
     const {access_token}=await (await fetch('/api/token',{method:'POST',body:JSON.stringify({code})})).json();
     const {user}=await sdk.commands.authenticate({access_token});
     const key=store.get('key')||rand()+rand();store.set('key',key);
-    me={room:'main',key:user.id+':'+key};name=name||user.global_name||user.username;
+    me={room:'main',key:user.id+':'+key,discord:true};name=name||user.global_name||user.username;
   }else{
     history.replaceState(null,'',location.pathname);
     let key;try{key=sessionStorage.getItem('key')}catch{}
