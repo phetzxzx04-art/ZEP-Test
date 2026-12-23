@@ -104,7 +104,7 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
   set('#go',`<p>ลูกเต๋า ${opt('ndice',[[1,'1 ลูก'],[2,'2 ลูก']],S.ndice)}</p><p>ความยาก ${opt('diff',[[1,'ง่าย'],[2,'ปานกลาง'],[3,'ยาก']],S.diff)}</p><p>เวลาเล่น ${you===0?[30,45,60,90,120].map(v=>`<button class="sw ${v===S.minutes?'on':''}" data-t="mins" data-v="${v}">${v}</button>`).join(''):S.minutes} นาที</p>`+(you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>'));fit();prev={pos:[]};return}
  if(phase==='over'&&S.rank){clearTok();clearTimeout(popup.t);document.querySelector('.fx')?.remove();scene('win');const n=v=>v.toLocaleString();
   $.innerHTML=`<div class="lobby over"><section class="score"><h2>สรุปอันดับ</h2><p>จบเกมเพราะ${S.why}</p><div class="podium">${[1,0,2].filter(i=>S.rank[i]).map(i=>{const p=S.rank[i];return `<div class="p${i}">${av(p.look)}<b>${esc(p.name)}</b><span>${i+1}</span></div>`}).join('')}</div><table><tr>${['อันดับ','ผู้เล่น','อาชีพ','เพชร','เงิน','โฉนด','อัปเกรด','มูลค่าที่ดิน','ค่าเช่าที่เก็บได้','ตอบถูก/ผิด'].map(t=>`<th>${t}</th>`).join('')}</tr>${S.rank.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}${p.out?' (ล้มละลาย)':''}</td><td>${CH[p.ch][0]}</td><td>${p.gems}</td><td>${n(p.money)}</td><td>${p.deeds}</td><td>${p.ups}</td><td>${n(p.value)}</td><td>${n(p.rent)}</td><td>${p.ok}/${p.no}</td></tr>`).join('')}</table>${btn('again','เล่นใหม่')}</section></div>`;fit();prev={pos:[]};return}
- const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div ${o&&o.p!==you?`data-t="pick" data-v="${i}"`:''} class="c ${x.type} ${o?'sold':''}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?`<u></u><mark>${'★'.repeat(o.lv||0)}${esc(P[o.p].name)}</mark>`:''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}</div>`}).join('');
+ const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div ${o&&o.p!==you?`data-t="pick" data-v="${i}"`:''} class="c ${x.type} ${o?'sold':''} ${o?.m?'mort':''}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?`<u></u><mark>${'★'.repeat(o.lv||0)}${esc(P[o.p].name)}</mark>`:''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}</div>`}).join('');
  let a;const p=P[turn];
  if(S.quiz)draw.qEnd=Date.now()+S.quiz.ms;
  const clock=S.quiz?`<div class="qt"><b id="qs">${Math.ceil(S.quiz.ms/1000)}</b> วินาที<s style="animation-delay:${S.quiz.ms-30000}ms"></s></div>`:'';
@@ -122,7 +122,7 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  else a=btn('end','จบตา');
  if(mine&&me.ch===3&&!me.out&&!S.trade&&['roll','offer','upgrade','choose','end'].includes(phase)){const done=me.stolen||[],t=P.map((q,k)=>k).filter(k=>k!==you&&!P[k].out&&!done.includes(k));
   if(done.length<2&&t.length)a+=`<div><small>ขโมย 20% (เหลือ ${2-done.length} ครั้ง)</small><br>${t.map(k=>btn('steal',ic('thief')+' '+esc(P[k].name),k)).join('')}</div>`}
- const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n} ${'★'.repeat(o.lv||0)}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>ค่าเช่า ${Math.round(x.price*.03*(1+(o.lv||0)))*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):o.m?'<small>ติดจำนอง</small>':''}</div>`}).join('');
+ const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n} ${'★'.repeat(o.lv||0)}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>${o.m?'ติดจำนอง · ':''}ค่าเช่า ${Math.round(x.price*.03*(1+(o.lv||0)))*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):''}</div>`}).join('');
  const sc=$.querySelector('.hist div')?.scrollTop||0;
  const hist=`<section class="hist"><h3>ประวัติเหตุการณ์</h3><div>${S.log.map((l,j)=>{const k=P.findIndex(p=>l.startsWith(p.name+' '));return `<p style="border-color:${k<0?'#d9a832':`hsl(${k*51},75%,45%)`}"><b>${S.n-j}</b><span>${esc(l)}</span></p>`}).join('')}</div></section>`;
  $.innerHTML=`<div class="game">${skills}${hist}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="act ${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
@@ -145,18 +145,25 @@ main().catch(e=>$.textContent='เปิดไม่สำเร็จ: '+e.mess
 let mic=null,muted=false;const nextAt=new Map(),mb=document.createElement('button');
 mb.id='mic';mb.textContent='เปิดไมค์';document.body.append(mb);
 addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume()});
-function hear(buf){if(!ac)return;const id=new Uint16Array(buf,0,1)[0],pcm=new Int16Array(buf,2);if(!pcm.length)return;
+let heardT;
+function hear(buf){if(!ac)return;if(ac.state!=='running')ac.resume();mb.classList.add('rx');clearTimeout(heardT);heardT=setTimeout(()=>mb.classList.remove('rx'),400);const id=new Uint16Array(buf,0,1)[0],pcm=new Int16Array(buf,2);if(!pcm.length)return;
  const b=ac.createBuffer(1,pcm.length,16000),d=b.getChannelData(0);pcm.forEach((v,i)=>d[i]=v/32768);
  let at=nextAt.get(id)||0;if(at<ac.currentTime||at>ac.currentTime+1)at=ac.currentTime+.12;
- const src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(at);nextAt.set(id,at+b.duration)}
+ const src=ac.createBufferSource();src.buffer=b;src.connect(out());src.start(at);nextAt.set(id,at+b.duration)}
+// เล่นผ่าน <audio> เพื่อให้มือถือ (โดยเฉพาะ iPhone ที่ปิดเสียงเรียกเข้า) ได้ยิน
+let sink,player;function out(){if(!sink){if(!/iPhone|iPad|Android/i.test(navigator.userAgent))return sink=ac.destination;
+  sink=ac.createMediaStreamDestination();player=new Audio();player.srcObject=sink.stream;player.play().catch(()=>{sink=ac.destination})}return sink}
+function unlock(){if(!ac)return;if(navigator.audioSession)navigator.audioSession.type=mic?'play-and-record':'playback';if(ac.state!=='running')ac.resume();out();player?.play().catch(()=>{})}
+for(const ev of['click','touchend','keydown'])addEventListener(ev,unlock,true);
 function capture(){const src=ac.createMediaStreamSource(mic),node=ac.createScriptProcessor(2048,1,1);let hang=0;
  node.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0);if(muted||ws?.readyState!==1||ws.bufferedAmount>65536)return;
-  if(x.some(v=>Math.abs(v)>.012))hang=8;else if(!hang)return;else hang--;
+  const peak=x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);mb.style.setProperty('--lv',Math.min(100,peak*400)+'%');
+  if(peak>.003)hang=12;else if(!hang)return;else hang--;
   const step=ac.sampleRate/16000,out=new Int16Array(Math.floor(x.length/step));
   for(let i=0;i<out.length;i++){const a=Math.floor(i*step),z=Math.floor((i+1)*step);let t=0;for(let j=a;j<z;j++)t+=x[j];out[i]=Math.max(-1,Math.min(1,t/(z-a)))*32767}
   ws.send(out)};
  src.connect(node);node.connect(ac.destination);mb._n=[src,node]}
-mb.onclick=async()=>{if(!ac)return;await ac.resume();
+mb.onclick=async()=>{if(!ac)ac=new AudioContext();unlock();await ac.resume();
  if(mic){muted=!muted;mic.getTracks().forEach(t=>t.enabled=!muted)}
- else{try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{mb.textContent='เปิดไมค์ไม่ได้ (ตรวจสิทธิ์)';return}capture()}
+ else{try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{mb.textContent='เปิดไมค์ไม่ได้ (ตรวจสิทธิ์)';return}if(navigator.audioSession)navigator.audioSession.type='play-and-record';capture()}
  mb.textContent=muted?'ปิดไมค์อยู่':'ไมค์เปิดอยู่';mb.classList.toggle('on',!muted)};
