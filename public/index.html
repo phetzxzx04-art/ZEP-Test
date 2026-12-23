@@ -91,4 +91,12 @@ aside section{width:100%;flex:none;animation:none;box-shadow:0 5px 0 #000}aside 
 .buyer{display:flex;flex-direction:column;align-items:center}.buyer .av{width:120px;filter:drop-shadow(0 0 12px var(--c));animation:jump .5s ease-in-out infinite alternate}.buyer strong{font-size:40px;color:var(--c);text-shadow:0 3px 0 #000}.buyer span{font-size:22px}
 .fx>div:has(.buyer){border-color:var(--c);border-width:8px}.fx>div:has(.buyer)>.city{height:100px}.fx>div:has(.buyer)>h2,.fx>div:has(.buyer)>p:not(.amt){display:none}
 #app aside button{font-size:12px;padding:3px 10px;margin:0 0 6px;width:100%}
+
+#app .game{width:1396px}
+#app .hist{width:300px;height:756px;display:flex;flex-direction:column;overflow:hidden;animation:none}
+#app .hist div{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.hist p{display:flex;gap:6px;margin:0 0 4px;padding:4px 6px;font-size:13px;background:#0007;border-left:6px solid}.hist p b{color:#f7d774;min-width:22px}.hist p:first-child{background:#6b4a0a;font-size:14px}
+#app aside .box{flex:1 1 0;min-height:0}.clock{display:flex;justify-content:center;align-items:center;gap:8px}#app aside .clock button{width:auto;margin:0}
+.c[data-t]{cursor:pointer}.c[data-t]:hover{filter:brightness(1.2)}
+.tall #app .game{width:756px;height:1710px}.tall #app .hist{order:3;width:756px;height:220px}.tall #app aside{height:420px;grid-template:minmax(0,1fr)/1fr 1fr}.tall #app aside .box:not(.log){grid-area:1/2}
 </style><div id="app"></div><script src="bundle.js"></script></html>

@@ -23,7 +23,7 @@ function popup(x,i,title,lines,bad){document.querySelector('.fx')?.remove();cons
 function effects(ms=0){const {B,players:P,own,log}=S;if(!prev.own)return;
  const lines=P.map((p,k)=>[p.name,p.money-prev.cash[k]]).filter(l=>l[1]);
  let at,title,bad=lines.length&&lines.every(l=>l[1]<0);
- for(const s of new Set([...Object.keys(own),...Object.keys(prev.own)])){const a=prev.own[s],b=own[s],t=!a?'ได้โฉนดใหม่':!b?'เสียที่ดิน':b.m&&!a.m?'จำนองที่ดิน':a.m&&!b.m?'ไถ่ถอนที่ดิน':0;if(t){at=+s;title=t;break}}
+ for(const s of new Set([...Object.keys(own),...Object.keys(prev.own)])){const a=prev.own[s],b=own[s],t=!a||b&&a.p!==b.p?'ได้โฉนดใหม่':b&&(b.lv||0)>(a.lv||0)?'อัปเกรดที่ดิน':!b?'เสียที่ดิน':b.m&&!a.m?'จำนองที่ดิน':a.m&&!b.m?'ไถ่ถอนที่ดิน':0;if(t){at=+s;title=t;break}}
  const k=S.seq!==prev.seq?P.findIndex((p,i)=>p.pos!==prev.pos[i]):-1;
  if(at===undefined){if(k>=0)at=P[k].pos;else if(lines.length)at=P[prev.turn].pos;else return}
  title||=log[0]||'';const x=B[at],h=esc(title);popup.t=setTimeout(()=>popup(x,at,h,lines,bad),ms)}
@@ -86,6 +86,8 @@ function mood(){const {phase,turn,players,B,log}=S;if(phase==='over')return scen
 function fit(){const el=$.querySelector('.game,.lobby');if(!el)return;const W=innerWidth-12,H=innerHeight-12,z=()=>Math.min(W/el.offsetWidth,H/el.offsetHeight);
  document.body.classList.remove('tall');const a=z();document.body.classList.add('tall');if(z()<=a)document.body.classList.remove('tall');el.style.transform=`translate(-50%,-50%) scale(${z()})`;arrange()}
 addEventListener('resize',fit);
+const left=()=>`เหลือ ${Math.max(0,Math.ceil((S.deadline-Date.now())/60000))} นาที`;
+setInterval(()=>{const e=document.getElementById('left');if(e)e.textContent=left()},5000);
 function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn===you;if(!me)return;
  if(S.seq&&S.seq!==prev.seq&&prev.seq!==undefined)sfx.dice();else if(prev.money!==undefined&&me.money!==prev.money)sfx.coin();
  const skills=`<div class="skills">${CH.map((c,k)=>`<div class="${me.ch===k?'mine':''}"><b>${c[0]}</b>${ic(c[1])}<small>${c[2]}</small></div>`).join('')}</div>`;
@@ -94,25 +96,36 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
   const set=(q,h)=>{const e=$.querySelector(q);if(e._h!==h)e.innerHTML=e._h=h};
   set('.big',av(me.look));$.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',me.look[b.dataset.k]==b.dataset.v));
   set('#cnt',`ที่โต๊ะ ${P.length}/7`);set('.seats',P.map(p=>`<figure>${av(p.look)}<figcaption>${esc(p.name)}</figcaption></figure>`).join(''));
-  set('#go',you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>');fit();prev={pos:[]};return}
- const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div class="c ${x.type} ${o?'sold':''}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?`<u></u><mark>${esc(P[o.p].name)}</mark>`:''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}</div>`}).join('');
+  set('#go',`<p>เวลาเล่น ${you===0?[30,45,60,90,120].map(v=>`<button class="sw ${v===S.minutes?'on':''}" data-t="mins" data-v="${v}">${v}</button>`).join(''):S.minutes} นาที</p>`+(you===0?btn('start','สุ่มตัวละครและเริ่มเกม','',P.length<2):'<p>รอหัวโต๊ะเริ่มเกม</p>'));fit();prev={pos:[]};return}
+ const cells=B.map((x,i)=>{const o=own[i],[r,c]=xy(i);return `<div ${o&&o.p!==you?`data-t="pick" data-v="${i}"`:''} class="c ${x.type} ${o?'sold':''}" style="grid-area:${r}/${c};--b:${BAND[x.c]||'#360000'};${o?`--o:hsl(${o.p*51},75%,45%)`:''}">${o?`<u></u><mark>${'★'.repeat(o.lv||0)}${esc(P[o.p].name)}</mark>`:''}<b>${x.n}</b>${x.price?city(i,x.c):''}${x.price?`<small>${o?.m?'จำนอง':x.price} ${ic('gem')}${x.gem}</small>`:ic(SP[x.type][0])}</div>`}).join('');
  let a;const p=P[turn];
  if(phase==='over')a=`<h2>จบเกม</h2>${btn('again','เล่นใหม่')}`;
+ else if(S.trade){const t=S.trade,s=own[t.s].p,x=B[t.s];if(draw.d?.s!==t.s||draw.d.base!==t.price)draw.d={s:t.s,price:t.price,base:t.price};
+  a=`<b>${esc(P[t.buyer].name)} ขอซื้อ ${x.n} จาก ${esc(P[s].name)}</b><p>ราคาเสนอ ${t.price.toLocaleString()} บาท</p>`+(t.wait===you?btn('accept','ตกลง','',P[t.buyer].money<t.price)+btn('reject','ปฏิเสธ')+`<div>${btn('step','−500',-500)} <b>${draw.d.price.toLocaleString()}</b> ${btn('step','+500',500)} ${btn('counter','ต่อรองราคานี้','',draw.d.price===t.price)}</div>`:you===s||you===t.buyer?'<p>รออีกฝ่ายตอบ</p>'+btn('reject','ยกเลิก'):'<p>กำลังต่อรอง</p>')}
+ else if(mine&&draw.d?.open&&['roll','end'].includes(phase)&&own[draw.d.s]){const d=draw.d;a=`<b>ขอซื้อ ${B[d.s].n} จาก ${esc(P[own[d.s].p].name)}</b><div>${btn('step','−500',-500)} <b>${d.price.toLocaleString()}</b> ${btn('step','+500',500)}</div>${btn('offerDeal','ส่งข้อเสนอ',d.s,me.money<d.price)}${btn('close','ยกเลิก')}`}
  else if(S.auc){const u=S.auc;a=`<b>ประมูล ${B[u.s].n}</b><p>${u.bid} บาท ${u.by!=null?esc(P[u.by].name):''}</p>`+(u.folded.includes(you)||u.by===you||me.out?'รอคนอื่น':btn('bid','เสนอ +500','',me.money<u.bid+500)+btn('fold','ถอนตัว'))}
  else if(!mine)a=`<p>ตาของ ${esc(p.name)}</p>`+(p.on?'':btn('skip','ข้ามคนที่หลุด'));
- else if(phase==='roll')a=btn('roll',ic('dice')+(me.jail===2?' จ่ายค่าปรับแล้วทอย':me.jail?' พัก 1 ตา':' ทอยลูกเต๋า'));
+ else if(phase==='roll')a=btn('roll',ic('dice')+(me.jail===2?' จ่ายค่าปรับแล้วทอย':me.jail?' พัก 1 ตา':' ทอยลูกเต๋า'))+'<p><small>แตะที่ดินของคนอื่นเพื่อต่อรองซื้อ</small></p>';
  else if(phase==='quiz')a=`<b>${S.quiz.q}</b><div>${S.quiz.o.map((o,i)=>btn('answer',o,i)).join('')}</div>`;
  else if(phase==='offer')a=btn('buy','ตอบคำถามเพื่อซื้อ')+btn('end','ไม่ซื้อ จบตา');
+ else if(phase==='upgrade')a=`<b>${B[me.pos].n} เป็นของคุณ</b><div>${btn('upgrade','ตอบคำถามเพื่ออัปเกรด (จ่าย '+B[me.pos].price*.3+')','',me.money<B[me.pos].price*.3)}${btn('end','ไม่อัปเกรด จบตา')}</div>`;
  else if(phase==='choose')a=btn('take','ซื้อที่ดิน','',me.money<(me.ch===0?.8:1)*B[me.pos].price)+btn('auction','เปิดประมูล')+btn('end','จบตา');
  else a=btn('end','จบตา');
- const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>ค่าเช่า ${Math.round(x.price*.03)*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):o.m?'<small>ติดจำนอง</small>':''}</div>`}).join('');
- $.innerHTML=`<div class="game">${skills}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="act ${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
- <aside><section>${you===0?btn('tolobby',draw.ask?'แตะอีกครั้งเพื่อยืนยัน':'กลับห้องรอ'):''}${P.map((p,i)=>`<div class="pl ${i===turn?'now':''} ${p.out?'out':''}" style="border-color:hsl(${i*51},75%,45%)">${av(p.look)}<div><b>${esc(p.name)}</b> ${CH[p.ch][0]}<br>${p.out?'แพ้แล้ว':p.money.toLocaleString()+' บาท '+ic('gem')+p.gems}</div></div>`).join('')}<small>เหลือ ${Math.max(0,Math.ceil((S.deadline-Date.now())/60000))} นาที</small></section>
- <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds ${Object.values(own).filter(o=>o.p===you).length>6?'many':''}">${deeds||'ยังไม่มีโฉนด'}</div></section><section class="box log"><h3>เหตุการณ์</h3><div>${S.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></section></aside></div>`;
- fit();const ms=walk();effects(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
+ const deeds=Object.entries(own).filter(([,o])=>o.p===you).map(([s,o])=>{const x=B[s];return `<div class="deed ${o.m?'out':''}" style="--b:${BAND[x.c]}"><b>${x.n} ${'★'.repeat(o.lv||0)}</b>${city(+s,x.c)}<small>ราคา ${x.price} ${ic('gem')}${x.gem}<br>ค่าเช่า ${Math.round(x.price*.03*(1+(o.lv||0)))*10}</small>${mine&&['roll','end'].includes(phase)?btn(o.m?'redeem':'mort',o.m?'ไถ่ถอน '+x.price*.6:'จำนอง +'+x.price/2,s):o.m?'<small>ติดจำนอง</small>':''}</div>`}).join('');
+ const sc=$.querySelector('.hist div')?.scrollTop||0;
+ const hist=`<section class="hist"><h3>ประวัติเหตุการณ์</h3><div>${S.log.map((l,j)=>{const k=P.findIndex(p=>l.startsWith(p.name+' '));return `<p style="border-color:${k<0?'#d9a832':`hsl(${k*51},75%,45%)`}"><b>${S.n-j}</b><span>${esc(l)}</span></p>`}).join('')}</div></section>`;
+ $.innerHTML=`<div class="game">${skills}${hist}<div class="stage"><div class="board">${cells}<div class="mid"><img src="logo.png" alt="ZEP"><div>${S.dice.map(n=>die(n,S.seq!==prev.seq)).join('')}</div><div class="act ${prev.phase!==phase+turn?'pop':''}">${a}</div><p>${esc(S.log[0]||'')}</p></div></div></div>
+ <aside><section>${you===0?btn('tolobby',draw.ask?'แตะอีกครั้งเพื่อยืนยัน':'กลับห้องรอ'):''}${P.map((p,i)=>`<div class="pl ${i===turn?'now':''} ${p.out?'out':''}" style="border-color:hsl(${i*51},75%,45%)">${av(p.look)}<div><b>${esc(p.name)}</b> ${CH[p.ch][0]}<br>${p.out?'แพ้แล้ว':p.money.toLocaleString()+' บาท '+ic('gem')+p.gems}</div></div>`).join('')}<div class="clock">${you===0?btn('time','−10',-10):''}<span id="left">${left()}</span>${you===0?btn('time','+10',10):''}</div></section>
+ <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds ${Object.values(own).filter(o=>o.p===you).length>4?'many':''}">${deeds||'ยังไม่มีโฉนด'}</div></section></aside></div>`;
+ fit();$.querySelector('.hist div').scrollTop=sc;const ms=walk();effects(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
 $.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.dataset.t==='boot')return;sfx.tap();const t=b.dataset.t,v=+b.dataset.v;
  if(t==='tolobby'&&!draw.ask){draw.ask=1;b.textContent='แตะอีกครั้งเพื่อยืนยัน';setTimeout(()=>{draw.ask=0;if(S.phase!=='lobby')draw()},3000);return}
  draw.ask=0;
+ if(t==='pick'){const p=S.players[S.you];if(S.turn===S.you&&!S.trade&&['roll','end'].includes(S.phase)){draw.d={s:v,price:S.B[v].price,open:1};draw()}return}
+ if(t==='step'){draw.d.price=Math.max(500,draw.d.price+v);return draw()}
+ if(t==='close'){draw.d=null;return draw()}
+ if(t==='roll'||t==='end')draw.d=null;
+ const price=draw.d?.price;if(t==='offerDeal')draw.d=null;
  if(t==='look'){look=[...S.players[S.you].look];look[+b.dataset.k]=v;try{localStorage.look=JSON.stringify(look)}catch{};S.players[S.you].look=look;draw()}
- ws.send(JSON.stringify({t,c:v,i:v,s:v,look}))};
+ ws.send(JSON.stringify({t,c:v,i:v,s:v,look,price}))};
 main().catch(e=>$.textContent='เปิดไม่สำเร็จ: '+e.message);
