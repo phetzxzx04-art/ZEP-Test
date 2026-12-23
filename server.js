@@ -106,13 +106,16 @@ const types={'/':['index.html','text/html'],'/bundle.js':['bundle.js','text/java
 const server=http.createServer((q,s)=>{const u=q.url.split('?')[0].replace(/^\/\.proxy/,'');
  if(u==='/config'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({id:process.env.DISCORD_CLIENT_ID||''}))}
  const f=types[u];if(!f){s.writeHead(404);return s.end()}s.setHeader('content-type',f[1]+';charset=utf-8');s.end(fs.readFileSync(new URL('./public/'+f[0],import.meta.url)))});
-new WebSocketServer({server,maxPayload:2048}).on('connection',ws=>{let r,key;
+const wss=new WebSocketServer({server,maxPayload:2048});
+// ตัดการเชื่อมต่อที่ตายแล้ว ไม่ให้ค้างเป็นหัวโต๊ะหรือค้างห้อง
+setInterval(()=>wss.clients.forEach(c=>{if(!c.alive)return c.terminate();c.alive=false;c.ping()}),15000);
+wss.on('connection',ws=>{let r,key;ws.alive=true;ws.on('pong',()=>ws.alive=true);
  ws.on('message',raw=>{try{const m=JSON.parse(raw);
   if(m.t==='join'&&!r){key=String(m.key);r=R;
-   if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>5*60e3))reset(r,[]);
-   if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเกมกำลังเล่นอยู่ รอเริ่มรอบใหม่แล้วรีเฟรช'}));r=null;return}
+   if(!r.socks.size&&(r.phase==='over'||Date.now()-emptyAt>60e3))reset(r,[]);
+   if(!r.players.some(p=>p.key===key)){if(r.phase!=='lobby'||r.players.length>=7){ws.send(JSON.stringify({error:'ห้องเต็มหรือเกมกำลังเล่นอยู่'}));r=null;return ws.close()}
     r.players.push({key,name:String(m.name).slice(0,20)||'ผู้เล่น',money:15000,pos:0,jail:0,ch:null,look:look(m.look)})}
-   r.socks.set(key,ws)}
+   const old=r.socks.get(key);r.socks.set(key,ws);if(old&&old!==ws)old.close(4000,'replaced')}
   else if(r)act(r,r.players.findIndex(p=>p.key===key),m);
   if(r)send(r)}catch(e){console.error(e)}});
  ws.on('close',()=>{if(r&&r.socks.get(key)===ws){r.socks.delete(key);if(r.phase==='lobby')r.players=r.players.filter(p=>p.key!==key);if(!r.socks.size)emptyAt=Date.now();send(r)}})});

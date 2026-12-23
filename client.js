@@ -41,11 +41,14 @@ async function main(){const inD=new URLSearchParams(location.search).has('frame_
  const ready=inD?fetch('config').then(r=>r.json()).then(c=>new DiscordSDK(c.id).ready()):0;
  await splash();await ready;
  $.innerHTML=`<form class="splash">${logo}<input id="n" placeholder="ชื่อของคุณ" required maxlength="20"><button>นั่งลงที่โต๊ะ</button></form>`;
- $.querySelector('form').onsubmit=e=>{e.preventDefault();sfx.tap();connect(document.getElementById('n').value)}}
-function connect(name){ws=new WebSocket(location.origin.replace('http','ws')+location.pathname);
- ws.onopen=()=>ws.send(JSON.stringify({t:'join',name,key,look}));
- ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)return $.innerHTML=`<div class="splash">${logo}<p>${d.error}</p></div>`;S=d;draw()};
- ws.onclose=()=>setTimeout(()=>connect(name),2000)}
+ $.querySelector('form').onsubmit=e=>{e.preventDefault();sfx.tap();const b=e.target.querySelector('button');if(b.disabled)return;b.disabled=true;b.textContent='กำลังเข้าโต๊ะ…';connect(document.getElementById('n').value)}}
+function connect(name){const sock=ws=new WebSocket(location.origin.replace('http','ws')+location.pathname);let why='';
+ const note=m=>$.innerHTML=`<div class="splash">${logo}<p>${m}</p></div>`;
+ // ต่อไม่ติดใน 10 วินาที ให้ตัดแล้วลองใหม่
+ const slow=setTimeout(()=>{if(sock.readyState===0)sock.close()},10000);
+ sock.onopen=()=>{clearTimeout(slow);sock.send(JSON.stringify({t:'join',name,key,look}))};
+ sock.onmessage=e=>{const d=JSON.parse(e.data);if(d.error){why=d.error;clearTok();scene('');return note(why+'<br>ระบบจะลองเข้าใหม่ให้อัตโนมัติ')}S=d;draw()};
+ sock.onclose=e=>{clearTimeout(slow);if(ws!==sock)return;if(e.code===4000){clearTok();scene('');return note('เปิดเกมนี้ในแท็บอื่นแล้ว รีเฟรชหน้านี้ถ้าจะกลับมาเล่นที่แท็บนี้')}if(!why){clearTok();scene('');note('กำลังเชื่อมต่อเซิร์ฟเวอร์…')}setTimeout(()=>connect(name),why?5000:1500)}}
 const xy=i=>i<8?[8,8-i]:i<15?[15-i,1]:i<22?[1,i-13]:[i-20,8];
 // ตัวละครเดินบนเลเยอร์แยก ไม่ถูกล้างเมื่อวาดจอใหม่
 const T=[],wait=ms=>new Promise(r=>setTimeout(r,ms)),cellsEl=()=>document.querySelectorAll('.board .c');
@@ -107,7 +110,7 @@ function draw(){const {B,CH,players:P,you,phase,own,turn}=S,me=P[you],mine=turn=
  <aside><section>${you===0?btn('tolobby',draw.ask?'แตะอีกครั้งเพื่อยืนยัน':'กลับห้องรอ'):''}${P.map((p,i)=>`<div class="pl ${i===turn?'now':''} ${p.out?'out':''}" style="border-color:hsl(${i*51},75%,45%)">${av(p.look)}<div><b>${esc(p.name)}</b> ${CH[p.ch][0]}<br>${p.out?'แพ้แล้ว':p.money.toLocaleString()+' บาท '+ic('gem')+p.gems}</div></div>`).join('')}<small>เหลือ ${Math.max(0,Math.ceil((S.deadline-Date.now())/60000))} นาที</small></section>
  <section class="box"><h3>โฉนดของฉัน</h3><div class="deeds ${Object.values(own).filter(o=>o.p===you).length>6?'many':''}">${deeds||'ยังไม่มีโฉนด'}</div></section><section class="box log"><h3>เหตุการณ์</h3><div>${S.log.map(l=>`<p>${esc(l)}</p>`).join('')}</div></section></aside></div>`;
  fit();const ms=walk();effects(ms);clearTimeout(draw.m);draw.m=setTimeout(mood,ms);prev={seq:S.seq||0,money:me.money,phase:phase+turn,turn,pos:P.map(p=>p.pos),cash:P.map(p=>p.money),own:structuredClone(own)}}
-$.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!ws||b.dataset.t==='boot')return;sfx.tap();const t=b.dataset.t,v=+b.dataset.v;
+$.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||ws?.readyState!==1||b.dataset.t==='boot')return;sfx.tap();const t=b.dataset.t,v=+b.dataset.v;
  if(t==='tolobby'&&!draw.ask){draw.ask=1;b.textContent='แตะอีกครั้งเพื่อยืนยัน';setTimeout(()=>{draw.ask=0;if(S.phase!=='lobby')draw()},3000);return}
  draw.ask=0;
  if(t==='look'){look=[...S.players[S.you].look];look[+b.dataset.k]=v;try{localStorage.look=JSON.stringify(look)}catch{};S.players[S.you].look=look;draw()}
