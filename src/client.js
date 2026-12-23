@@ -12,7 +12,7 @@ const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>send({t:'join',...me});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.error){app.textContent=m.error;return}S=m;if(S.phase!==phase){phase=S.phase;sel=[]}render()};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}S=m;if(S.phase!==phase){phase=S.phase;sel=[]}render()};
   ws.onclose=e=>{if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
 }
 
@@ -22,7 +22,7 @@ const picks=()=>S.players.filter(p=>p.id!==S.you.id).map(p=>btn('p:'+p.id,esc(p.
 function render(){
   const y=S.you,ph=S.phase;let h='';
   if(ph==='lobby'){
-    h=`<div class="card">ห้อง <b>${me.discord?'Discord Activity':esc(S.code)}</b><br><small>ต้องมี 4–8 คน${me.discord?'':' · ส่งลิงก์หน้านี้ให้เพื่อน'}</small></div>`;
+    h=`<div class="card">ห้องรวม<br><small>ต้องมี 4–8 คน${me.discord?'':' · ส่งลิงก์หน้านี้ให้เพื่อน'}</small></div>`;
     h+=y.host?btn('start','เริ่มเกม',S.players.length<4):'<p>รอหัวห้องเริ่มเกม</p>';
   }else if(ph!=='result'){
     const [name,desc]=ROLES[y.role]||['ผู้ชม',''];
@@ -65,14 +65,13 @@ async function init(){
     const {user}=await sdk.commands.authenticate({access_token});
    
     let key=store.get('key')||rand()+rand();store.set('key',key);
-    me={discord:true,room:'d-'+sdk.instanceId,key:user.id+':'+key,name:user.global_name||user.username};
+    me={discord:true,room:'main',key:user.id+':'+key,name:user.global_name||user.username};
     return connect();
   }
-  let room=q.get('room');
-  if(!room){room=rand().slice(0,5).toUpperCase();history.replaceState(null,'','?room='+room)}
+  history.replaceState(null,'',location.pathname);
   let key=sessionStorage.getItem('key')||rand()+rand();sessionStorage.setItem('key',key);
   app.innerHTML='<input id="n" maxlength="20" placeholder="ชื่อของคุณ"><button id="j">เข้าห้อง</button>';
   document.getElementById('n').value=store.get('name')||'';
-  document.getElementById('j').onclick=ev=>{ev.stopPropagation();const name=document.getElementById('n').value.trim();if(!name)return;store.set('name',name);me={room,key,name};app.textContent='กำลังเข้าห้อง…';connect()};
+  document.getElementById('j').onclick=ev=>{ev.stopPropagation();const name=document.getElementById('n').value.trim();if(!name)return;store.set('name',name);me={room:'main',key,name};app.textContent='กำลังเข้าห้อง…';connect()};
 }
 init().catch(e=>app.textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'ลองใหม่อีกครั้ง'));

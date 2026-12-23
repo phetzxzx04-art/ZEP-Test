@@ -123,7 +123,7 @@ new WebSocketServer({server,maxPayload:2000}).on('connection',ws=>{
     if(!p||p.ws!==ws)return;
     p.ws=null;
     if(r.phase==='lobby')r.players=r.players.filter(o=>o!==p);
-    if(!online(r).length){const room=r;setTimeout(()=>{if(!online(room).length&&rooms.get(room.code)===room)rooms.delete(room.code)},600000)}
+    if(!online(r).length){const room=r;setTimeout(()=>{if(!online(room).length&&rooms.get(room.code)===room)rooms.delete(room.code)},60000)}
     else{advance(r);send(r)}
   });
 });
