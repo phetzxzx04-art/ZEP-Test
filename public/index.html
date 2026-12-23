@@ -45,6 +45,35 @@ dialog{margin:auto;max-width:min(92vw,420px);background:var(--red);color:var(--b
 #pv{width:150px}.row{display:flex;gap:6px;margin:6px 0}.row button{flex:1}
 body.hit{animation:shake .4s 2}
 @media(max-width:720px){#app{grid-template:auto minmax(0,1fr) auto 26dvh/100%}header,#act{grid-column:1}aside{grid-row:4}header{flex-wrap:wrap;gap:6px}header h1{display:none}header button{padding:6px 8px}}
+
+body{perspective:1200px}
+#table{transform-style:preserve-3d;transition:transform .25s ease-out}
+#felt{box-shadow:0 0 0 3px var(--gold),0 8px 0 3px #4a2a08,0 16px 0 3px #1c0d06,0 40px 60px #000;animation:glow 4s ease-in-out infinite}
+.seat svg{filter:drop-shadow(0 10px 6px #000a);animation:bob 3s ease-in-out infinite;transform-origin:50% 100%}
+.seat:nth-child(2n) svg{animation-delay:-1.5s}.seat:nth-child(3n) svg{animation-delay:-.7s}
+.seat b{box-shadow:0 4px 0 #000a}.seat.can:hover svg{animation:hop .5s infinite alternate}
+.seat.dead svg{animation:fall .8s cubic-bezier(.5,0,.8,.5) both}
+#time{text-shadow:0 2px 0 #a86b00,0 4px 0 #7a4a00,0 6px 0 #3a2000,0 12px 14px #000}#do{text-shadow:0 3px 0 #000}
+#pot .g{animation:flip 2.8s linear infinite}#pot .g:nth-child(2n){animation-delay:-.7s}#pot .g:nth-child(3n){animation-delay:-1.4s}
+button{transition:translate .15s,rotate .15s,box-shadow .15s,filter .15s}button:hover{translate:0 -3px;box-shadow:0 7px 0 #7a5200;filter:brightness(1.15)}button:active{translate:0 2px;box-shadow:0 0 0 #7a5200}
+#tabs button:hover{box-shadow:0 4px 0 #000}
+#act button{animation:deal .45s cubic-bezier(.2,1.4,.4,1) backwards}#act button:nth-child(2){animation-delay:.08s}#act button:nth-child(3){animation-delay:.16s}#act button:hover{rotate:x 18deg}
+header .logo{animation:coin 6s ease-in-out infinite}header h1{animation:float 3.5s ease-in-out infinite}
+#load .logo{animation:coin 2.4s ease-in-out infinite}#load h1{animation:deal .9s .3s backwards,float 3s 1.2s infinite}
+.msg{animation:slide .35s cubic-bezier(.2,1.4,.4,1)}.box:not([hidden]),#send:not([hidden]){animation:swing .4s}
+dialog[open]{animation:swing .5s cubic-bezier(.2,1.4,.4,1)}#pv{animation:turn 4s ease-in-out infinite}
+.fly{position:fixed;z-index:7;pointer-events:none;width:44px}
+@keyframes glow{50%{filter:brightness(1.18)}}
+@keyframes bob{50%{transform:translateY(-5px) rotateY(14deg) scale(1.03)}}
+@keyframes hop{to{transform:translateY(-12px) rotateY(-18deg) scale(1.08)}}
+@keyframes fall{to{transform:translateY(8px) rotateX(65deg)}}
+@keyframes flip{to{transform:rotateY(1turn)}}
+@keyframes deal{from{opacity:0;transform:translateY(60px) rotateX(-90deg) rotateZ(8deg)}}
+@keyframes coin{0%,70%{transform:rotateY(-20deg)}85%{transform:rotateY(200deg)}100%{transform:rotateY(340deg)}}
+@keyframes float{50%{transform:translateY(-4px) rotateX(20deg)}}
+@keyframes slide{from{opacity:0;transform:translateX(50px) rotateY(-50deg)}}
+@keyframes swing{from{opacity:0;transform:perspective(600px) rotateY(-70deg) scale(.8)}}
+@keyframes turn{0%,100%{transform:rotateY(-28deg)}50%{transform:rotateY(28deg)}}
 </style></head><body><div id="bg"></div><div id="dust"></div>
 <div id="load"><div class="logo"></div><h1>DEAD LAST</h1><div id="bar"><i></i></div><button id="open">เปิดกล่องเกม</button></div>
 <div id="app"><header><div class="logo"></div><h1>ZEP DEAD LAST</h1><span id="info">กำลังเชื่อมต่อ…</span><button id="back" hidden></button><button id="mic" title="เปิดไมค์"></button><button id="dress" title="แต่งตัว"></button><button id="help" title="วิธีเล่น"></button><button id="mute" title="เสียง"></button></header>
@@ -127,4 +156,12 @@ let asking=false;$('mic').onclick=async()=>{if(asking)return;if(!mic){asking=tru
 for(const o of Object.values(peers))mic.getTracks().forEach(t=>o.c.addTrack(t,mic));sock.emit('peers',l=>l.forEach(peer))}
 micOn=!micOn;mic.getTracks().forEach(t=>t.enabled=micOn);micUI();toast(micOn?'เปิดไมค์แล้ว ทุกคนในห้องได้ยิน':'ปิดไมค์แล้ว')};
 $('send').onsubmit=e=>{e.preventDefault();sock.emit('chat',{to:$('to').value,text:$('msg').value});$('msg').value=''};
+
+const tilt=(x,y)=>$('table').style.transform=`rotateX(${-y*7}deg) rotateY(${x*7}deg)`;
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')tilt(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5)});
+document.documentElement.addEventListener('pointerleave',()=>tilt(0,0));
+new MutationObserver(()=>$('do').animate([{opacity:0,transform:'rotateX(-90deg) scale(1.4)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})).observe($('do'),{childList:true});
+let phase;sock.on('state',s=>{const won=phase&&phase!==s.phase&&(s.phase==='between'||s.phase==='end');phase=s.phase;if(!won)return;
+for(let i=0;i<24;i++){const d=document.createElement('div');d.className='fly';d.innerHTML=bar;d.style.left=Math.random()*innerWidth+'px';d.style.top='-50px';document.body.append(d);
+d.animate([{transform:'translateY(0) rotate3d(1,1,0,0deg)'},{transform:`translateY(${innerHeight+100}px) rotate3d(1,1,0,${720+Math.random()*720}deg)`}],{duration:1400+Math.random()*1400,delay:Math.random()*500,easing:'ease-in',fill:'backwards'}).onfinish=()=>d.remove()}});
 </script></body></html>
