@@ -1,14 +1,75 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ครัวป่วน ZEP Kitchen</title>
-<style>body{margin:0;background:#173f3a;color:#fff8e7;font:15px system-ui,sans-serif;text-align:center;touch-action:manipulation}
-canvas{width:100%;max-width:880px;max-height:70vh;object-fit:contain}
-button,select{font:inherit;margin:3px;padding:8px 12px;border:2px solid #ffc53d;border-radius:8px;background:#fff8e7;color:#173f3a}
-button.on{background:#ffc53d}#pad button{min-width:52px;user-select:none}p{margin:6px}</style>
-<div id="lobby"><h2>ครัวป่วน</h2><div id="chefs"></div><p id="info"></p>
-<select id="level"><option value="0">ด่าน 1 ครัวเปิด</option><option value="1">ด่าน 2 ครัวแยกสองฝั่ง</option><option value="2">ด่าน 3 ประตูเลื่อน</option></select>
-<label><input type="checkbox" id="chill"> โหมดชิล (ไม่ไหม้)</label> <button id="go">เริ่มเกม</button></div>
-<canvas id="c" width="880" height="660"></canvas>
-<div id="pad"><button data-k="KeyA">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button>
-<button data-k="Space">หยิบ/วาง</button><button data-k="KeyE">ค้าง: หั่น/ล้าง/ดับ</button><button data-k="KeyQ">โยน</button><button data-k="ShiftLeft">พุ่ง</button></div>
-<p>WASD เดิน, Space หยิบ/วาง/เสิร์ฟ, E ค้างเพื่อหั่น ล้าง ดับไฟ, Q โยนของดิบ, Shift พุ่ง</p>
-<script src="sdk.js"></script><script src="game.js"></script>
+<title>ประทัดแตก</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;500&display=swap" rel="stylesheet">
+<style>
+body{background:#1d1747;color:#fff6dc;font:300 16px Mitr,sans-serif;padding:12px;max-width:760px;margin:auto}
+h1{font-weight:500;color:#ffc738;margin:4px 0}
+button,input,select{font:inherit;border-radius:8px;border:0;padding:8px 14px;margin:3px}
+button{background:#ffc738;color:#1d1747;cursor:pointer}button:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.card{width:104px;min-height:130px;background:#fff6dc;border-radius:12px;border-top:10px solid #e8483f;font-size:13px;margin:0;padding:6px}
+.card b{font-size:34px;display:block}.card.sel{outline:4px solid #3fe0c5;transform:translateY(-6px)}
+.p{border:2px solid #574d99;border-radius:8px;padding:4px 10px}.p.on{border-color:#ffc738}
+#toast{color:#3fe0c5}small{opacity:.8}
+</style>
+<h1>🧨 ประทัดแตก</h1><div id="toast"></div>
+<div id="join"><input id="name" placeholder="ชื่อของคุณ" maxlength="20"><input id="room" placeholder="รหัสห้อง" maxlength="12"><button id="go">เข้าห้อง</button></div>
+<div id="game"></div>
+<details><summary>วิธีเล่นและตัวละคร</summary><p>ในตาของคุณ เล่นไพ่กี่ใบก็ได้ แล้วจั่ว 1 ใบเพื่อจบตา ใครเจอประทัดแล้วดับไม่ได้จะตกรอบ เหลือคนสุดท้ายชนะ<br>คอมโบ: ไพ่เหมือนกัน 2 ใบ = สุ่มขโมย 1 ใบ, 3 ใบ = ระบุไพ่ที่อยากได้</p><div id="help"></div></details>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+let ws,S,sel=[],room,token;
+try{token=localStorage.t;$('name').value=localStorage.n||''}catch{}
+token=token||Math.random().toString(36).slice(2)+Date.now();
+try{localStorage.t=token}catch{}
+const q=new URLSearchParams(location.search), inDiscord=q.has('frame_id');
+$('room').value=q.get('room')||'';
+if(inDiscord){$('room').hidden=true;$('go').disabled=true;
+  const s=document.createElement('script');s.src='discord.js';
+  s.onload=async()=>{try{const c=await(await fetch('config')).json();room='dc-'+await startDiscord(c.clientId);$('go').disabled=false}catch(e){$('toast').textContent='เชื่อม Discord ไม่ได้: '+e.message}};
+  document.body.append(s)}
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/[^/]*$/,'')+'ws');
+  ws.onopen=()=>send({type:'join',room,token,name:$('name').value});
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.type==='toast')return $('toast').textContent=m.text;
+    if(S&&S.hand.join()!==m.hand.join())sel=[];
+    S=m;$('join').hidden=true;render()};
+  ws.onclose=()=>setTimeout(connect,2000);
+}
+$('go').onclick=()=>{if(!inDiscord)room=$('room').value.trim().toUpperCase()||Math.random().toString(36).slice(2,7).toUpperCase();
+  try{localStorage.n=$('name').value}catch{} connect()};
+const send=m=>ws.send(JSON.stringify(m));
+function render(){
+  const C=S.cards, w=S.wait, me=S.players.find(p=>p.id===S.me), mine=S.turn===S.me, g=$('game');
+  $('help').innerHTML=Object.values(C).map(c=>`<p>${c[0]} <b>${c[1]}</b>: ${c[2]}</p>`).join('');
+  const card=(t,i)=>`<button class="card ${sel.includes(i)?'sel':''}" data-i="${i}"><b>${C[t][0]}</b>${C[t][1]}<br><small>${C[t][2]}</small></button>`;
+  let h=(inDiscord?'':`<small>รหัสห้อง <b>${esc(room)}</b> ส่งให้เพื่อนได้เลย</small>`)+'<div class="row">'+S.players.map(p=>`<span class="p ${S.started&&p.id===S.turn?'on':''}">${esc(p.name)} ${p.alive?'🂠'+p.n:'💀'}${p.online?'':' (หลุด)'}</span>`).join('')+'</div>';
+  if(!S.started){if(S.winner)h+=`<h2>🏆 ${esc(S.winner)} ชนะ</h2>`;
+    h+=S.host===S.me?`<button id="start" ${S.players.length<2?'disabled':''}>เริ่มเกม (2–8 คน)</button>`:'<p>รอหัวห้องกดเริ่ม</p>'}
+  else{
+    h+=`<p>กองจั่ว ${S.deck} ใบ, ${mine?'ตาคุณ':'ตาของ '+esc(S.players.find(p=>p.id===S.turn).name)} (เหลือ ${S.turns} ตา)${S.top?', ใบล่าสุด '+C[S.top][0]:''}</p>`;
+    if(w&&w.k==='nope')h+=`<p><b>${esc(w.label)}</b> ${w.nopes%2?'(ถูกห้ามอยู่)':''} รอ 5 วิ ใครมีป้าห่านกดใช้ได้</p>`;
+    if(w&&w.p===S.me){
+      if(w.k==='place')h+=`<p>ซ่อนประทัดเป็นใบที่ <input id="pos" type="number" min="1" max="${S.deck+1}" value="1"> จากบน <button id="place">ซ่อน</button></p>`;
+      if(w.k==='give')h+='<p><b>แตะไพ่ 1 ใบเพื่อให้เพื่อน</b></p>';
+      if(w.k==='order')h+=`<p>พิมพ์ลำดับใหม่จากบนลงล่าง<br>${w.cards.map((t,i)=>`${i+1}=${C[t][0]} ${C[t][1]}`).join(', ')}<br><input id="ord" value="${w.cards.map((_,i)=>i+1).join('')}" size="4"><button id="order">ยืนยัน</button></p>`;
+    }
+    if(me.alive)h+=`<div><select id="target">${S.players.filter(p=>p.alive&&p.id!==S.me).map(p=>`<option value="${p.id}">เป้าหมาย: ${esc(p.name)}</option>`).join('')}</select>
+      <select id="want">${Object.entries(C).filter(([t])=>t!=='bomb').map(([t,c])=>`<option value="${t}">ขอ (คอมโบ 3): ${c[1]}</option>`).join('')}</select><br>
+      <button id="play" ${sel.length?'':'disabled'}>เล่นไพ่ที่เลือก</button><button id="draw" ${mine&&!w?'':'disabled'}>จั่วและจบตา</button></div>`;
+    h+='<div class="row">'+S.hand.map(card).join('')+'</div>';
+  }
+  const keep=['target','want','pos','ord'].map(id=>[id,$(id)?.value]);
+  g.innerHTML=h+'<small>'+S.log.slice().reverse().map(esc).join('<br>')+'</small>';
+  keep.forEach(([id,v])=>{const el=$(id);if(v&&el&&(!el.options||[...el.options].some(o=>o.value===v)))el.value=v});
+  g.querySelectorAll('.card').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+    if(w&&w.k==='give'&&w.p===S.me)return send({type:'give',i});
+    sel=sel.includes(i)?sel.filter(x=>x!==i):[...sel,i];render()});
+  const on=(id,f)=>$(id)&&($(id).onclick=f);
+  on('start',()=>send({type:'start'}));on('draw',()=>send({type:'draw'}));
+  on('play',()=>{send({type:'play',cards:sel,target:+$('target').value,want:$('want').value});sel=[];render()});
+  on('place',()=>send({type:'place',pos:$('pos').value-1}));
+  on('order',()=>send({type:'order',order:[...$('ord').value].map(n=>n-1)}));
+}
+</script></html>

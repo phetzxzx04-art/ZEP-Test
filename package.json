@@ -1,3 +1,4 @@
-{"name":"zep-kitchen","version":"1.0.0","main":"server.js",
-"scripts":{"build":"esbuild sdk.js --bundle --minify --outfile=public/sdk.js","start":"node server.js"},
-"dependencies":{"ws":"^8.18.0","@discord/embedded-app-sdk":"^1.4.0","esbuild":"^0.24.0"}}
+{"name":"pratad-taek","version":"1.0.0","private":true,
+"scripts":{"build":"esbuild src/discord.js --bundle --minify --format=iife --outfile=public/discord.js","start":"node server.js"},
+"dependencies":{"@discord/embedded-app-sdk":"^1.9.0","esbuild":"^0.25.0","ws":"^8.18.0"},
+"engines":{"node":">=18"}}
