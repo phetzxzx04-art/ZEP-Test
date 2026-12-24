@@ -1,10 +1,7 @@
 services:
   - type: web
-    name: setthi-asean
+    name: zep-kitchen
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
     startCommand: npm start
-    envVars:
-      - key: DISCORD_CLIENT_ID
-        sync: false
