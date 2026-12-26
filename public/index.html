@@ -93,7 +93,7 @@ function add(){const m=MENU[orders.length||score?Math.random()*4|0:0];orders.pus
 const say=t=>$('msg').textContent=t;
 const label=i=>!i?'ว่าง':i.p?'จาน ('+(i.p.map(x=>N[x]).join(' + ')||'เปล่า')+')':N[i];
 let ready=i=>i==='cveg'||Object.values(COOK).includes(i);
-function move(dx,dy){if(over)return;const c=chefs[who];c.dx=dx;c.dy=dy;const x=c.x+dx,y=c.y+dy;if((MAP[y][x]==='.'||MAP[y][x]==='D'&&open)&&!chefs.some(o=>o.x===x&&o.y===y))c.px=c.x,c.py=c.y,c.t=Date.now(),c.x=x,c.y=y,beep(150,.06,'sine',.025),anim();draw()}
+function move(dx,dy){if(over)return;const c=chefs[who];c.dx=dx;c.dy=dy;const x=c.x+dx,y=c.y+dy;if(walk(MAP[y][x])&&!chefs.some(o=>o.x===x&&o.y===y))c.px=c.x,c.py=c.y,c.t=Date.now(),c.x=x,c.y=y,beep(150,.06,'sine',.025),anim();draw()}
 function use(){if(over)return;
 const c=chefs[who],x=c.x+c.dx,y=c.y+c.dy,t=MAP[y][x],k=x+','+y,s=cells[k],h=c.h;
 const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate',A:t==='A'&&ing(0),Z:t==='Z'&&ing(1),G:t==='G'&&ing(2),H:t==='H'&&ing(3)}[t];
@@ -135,6 +135,7 @@ o(x,y+2,16,13,'#0004');o(x,y,16,13,'#fff');o(x,y,12,9.5,'#d6e2ee');i.p.forEach((
 function target(){const c=chefs[who];return[c.x+c.dx,c.y+c.dy]}
 function hint(){const c=chefs[who],[x,y]=target(),t=MAP[y][x],s=cells[x+','+y],h=c.h;
 if(t==='K')return dirty?'ล้างจาน ('+wash+'/3) เหลือ '+dirty:'อ่างล้างจาน';
+if(t==='C')return'รถเข็นขวางทาง';
 if(t==='D')return open?'เดินผ่านประตูได้':'ประตูปิดอยู่';
 if(t==='P'&&!h&&!clean)return'จานหมด ไปล้างก่อน';
 if(t==='X')return h==='ext'?'เก็บถังดับเพลิง':h?'มือไม่ว่าง':'หยิบถังดับเพลิง';
@@ -143,7 +144,7 @@ const src={M:'เนื้อ',V:'ผัก',R:'ข้าว',F:'ปลา',E:'�
 if(src)return h?'มือไม่ว่าง':'หยิบ'+src;
 if(t==='T')return h?'ทิ้งของในมือ':'ถังขยะ';
 if(t==='W')return h&&h.p?'เสิร์ฟจาน':'ถือจานอาหารมาเสิร์ฟที่นี่';
-if(t==='.'||t==='#')return'เดินไปหันหน้าใส่เคาน์เตอร์';
+if('.#<>IO'.includes(t))return'เดินไปหันหน้าใส่เคาน์เตอร์';
 if(!s)return h?(t==='S'&&!COOK[h]?(['meat','fish'].includes(h)?'หั่นที่เขียงก่อน':'เตาไม่รับของนี้'):'วาง'+label(h)):'ช่องว่าง';
 if(h&&h.p&&ready(s.i))return'ตักใส่จาน';
 if(s.i.p&&ready(h))return'ใส่ลงจาน';
@@ -190,6 +191,8 @@ g.setTransform(3,0,0,3,0,0);
 MAP.forEach((row,j)=>[...row].forEach((t,i)=>{const x=i*32,y=j*32;
 if(window.floorDeco)floorDeco(x,y,i,j);else r(x,y,32,32,(i+j)%2?'#e9c99a':'#f3d9ad');
 if(t==='.')return;
+if('<>IO'.includes(t))return gfx(t,x,y);
+if(t==='C'){o(x+16,y+28,14,4,'#0005');r(x+3,y+8,26,16,'#b8c2cc',4);r(x+5,y+10,22,4,'#e8eef4',2);r(x+1,y+5,4,12,'#59636e',2);o(x+9,y+26,4,4,'#222');o(x+23,y+26,4,4,'#222');return}
 if(t==='D'){if(!open){r(x,y+4,32,24,'#8d6e63',3);[8,16,24].forEach(d=>r(x+d-1,y+6,2,20,'#4e342e'))}else{r(x,y,4,32,'#8d6e63');r(x+28,y,4,32,'#8d6e63')}return}
 if(t==='#'){if(window.wallDeco)return wallDeco(x,y,i,j);r(x,y,32,32,'#1c0303');[[0,0,19],[21,0,11],[0,11,9],[11,11,21],[0,22,19],[21,22,11]].forEach(([a,b,w])=>{r(x+a,y+b,w,10,'#6e1414',2);r(x+a+1,y+b+1,w-2,3,'#9c2a22',1);r(x+a+1,y+b+8,w-2,2,'#4a0808',1)});return}
 r(x+1,y+4,31,28,'#0005',6);r(x,y,32,31,'#3b1a0c',6);r(x+2,y+23,28,7,'#6b3418',2);r(x+11,y+25,10,3,'#e8c27a',2);
@@ -214,7 +217,7 @@ o(x,y0+13,11,4,'#0004');r(x-7+sw*c.dx*5,y0+9-Math.max(0,sw)*5,5,6,'#3a2a20',2);r
 dress(LOOKS[n],c,x,y,sw);
 if(c.h){o(x+c.dx*10,y+6,11,9,'#fff9');item(c.h,x+c.dx*10-16,y-10)}
 if(n===who){g.fillStyle='#ff3d6e';g.beginPath();g.moveTo(x-6,y-30);g.lineTo(x+6,y-30);g.lineTo(x,y-23);g.fill()}g.shadowBlur=0});
-if(rat&&cells[rat.k]){const[i,j]=rat.k.split(',').map(Number),x=i*32+16,y=j*32;const p=Math.min(1,(Date.now()-rat.s)/5000),d=i<MAP[0].length/2?1:-1,sx=d>0?-20:MAP[0].length*32+20,rx=sx+(x-d*9-sx)*p,ry=270+(y+14-270)*p,w=p<1?Math.sin(Date.now()/60)*3:0;
+if(rat&&cells[rat.k]){const[i,j]=rat.k.split(',').map(Number),x=i*32+16,y=j*32;const p=Math.min(1,(Date.now()-rat.s)/5000),d=i<MAP[0].length/2?1:-1,sx=d>0?-20:MAP[0].length*32+20,rx=sx+(x-d*9-sx)*p,ry=MAP.length*32-18+(y+32-MAP.length*32)*p,w=p<1?Math.sin(Date.now()/60)*3:0;
 g.strokeStyle='#e59a9a';g.lineWidth=2;g.beginPath();g.moveTo(rx-d*9,ry);g.quadraticCurveTo(rx-d*18,ry+w*2,rx-d*22,ry-5);g.stroke();o(rx,ry+7,11,3,'#0004');r(rx-6+w,ry+4,4,4,'#e59a9a',2);r(rx+3-w,ry+4,4,4,'#e59a9a',2);o(rx,ry,11,7,'#77727a');o(rx+d*9,ry-2,7,5,'#77727a');o(rx+d*7,ry-7,3.5,3.5,'#e59a9a');o(rx+d*11,ry-3,1.3,1.3,'#111');o(rx+d*16,ry-1,2,2,'#e59a9a')}
 $('tip').hidden=!tut;if(tut){const[a,b,t]=guide(),x=a*32+16,y=b*32-4+(Date.now()%600<300?0:4);g.fillStyle='#ff1744';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x-9,y-8);g.lineTo(x+9,y-8);g.lineTo(x,y+6);g.closePath();g.fill();g.stroke();$('tiptext').textContent='👉 '+(touch?t.replace('กดใช้ (E)','กดปุ่ม ✋').replace('กด Q','กดสลับเชฟ'):t)}
 fx=fx.filter(f=>Date.now()-f.t<900);fx.forEach(f=>{const p=(Date.now()-f.t)/900;g.font='700 16px Mali,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#3a2414';g.strokeText(f.s,MAP[0].length*16,144-p*40);g.fillStyle='#ffe14d';g.fillText(f.s,MAP[0].length*16,144-p*40);for(let i=0;i<8;i++)o(MAP[0].length*16+Math.cos(i*.8)*p*45,144+Math.sin(i*.8)*p*45,3*(1-p),3*(1-p),'#ffe14d')});
@@ -232,7 +235,7 @@ $('use').textContent=(touch?'✋ ':'E: ')+hint();
 }
 setInterval(()=>{if(over||lobby)return;if(tut)return draw();left--;next++;if(left===0)say('ปิดรับลูกค้าแล้ว เสิร์ฟออเดอร์ที่เหลือให้หมด');if(left<0){left=0;open=true}
 back=back.map(t=>t-1);dirty+=back.filter(t=>t<=0).length;back=back.filter(t=>t>0);
-if(left>0&&MAP[4].includes('D')&&left%10===0){open=!open;say(open?'🚪 ประตูเปิดแล้ว':'🚪 ประตูปิดแล้ว')}
+if(left>0&&MAP.some(r=>r.includes('D'))&&left%10===0){open=!open;say(open?'🚪 ประตูเปิดแล้ว':'🚪 ประตูปิดแล้ว')}
 for(const k in cells){const[i,j]=k.split(',').map(Number),s=cells[k];if(MAP[j][i]!=='S')continue;s.n++;
  if(COOK[s.i]&&s.n>=5-SV.stove){s.i=COOK[s.i];s.n=0}else if(s.i[0]==='k'&&s.n>=16)s.i='burnt';if(s.i[0]==='k'&&s.n>=10&&s.n<16)beep(990,.08);if(s.n===16&&s.by)s.by.st.burn++;if(s.i==='burnt'&&s.n>=24&&!s.fire){s.fire=true;s.f=0;beep(880,.4);say('🔥 ไฟไหม้เตา!')}if(s.fire){if(s.n%5===0)score-=5}}
 orders.forEach(o=>o.t--);if(orders.some(o=>o.t>0&&o.t<=15))beep(620,.1);if(orders.some(o=>o.t<=0)){combo=0;beep(100,.4);say(angry(orders.find(o=>o.t<=0)));score-=30;orders=orders.filter(o=>o.t>0)}

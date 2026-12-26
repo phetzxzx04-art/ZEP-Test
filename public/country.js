@@ -35,22 +35,60 @@ window.wallDeco=(x,y)=>{const[,,base,line,trim,,,kind]=S[country];r(x,y,32,32,ba
  else{r(x+7,y+8,18,24,line,[9,9,0,0])}
  r(x,y,32,3,trim)};
 window.counterCol=()=>S[country].slice(5,7);
-const d0=draw;draw=()=>{const c=$('c'),w=MAP[0].length*96;if(c.width!==w){c.width=w;c.style.setProperty('aspect-ratio',MAP[0].length+'/9','important')}
+const d0=draw;draw=()=>{const c=$('c'),w=MAP[0].length*96,h=MAP.length*96;if(c.width!==w||c.height!==h){c.width=w;c.height=h;c.style.setProperty('aspect-ratio',MAP[0].length+'/'+MAP.length,'important')}
  d0()};
 // ความกว้าง: 1 คน 13 ช่อง, 2 คน 15, 3 คน 17, 4 คน 19 (แทรกกลางครัว ทางเดินจึงยังต่อกัน)
 const width=()=>13+2*(Math.max(1,players)-1);
-const widen=map=>{let m=map;while(m[0].length<width()){const k=m[0].length-13;m=m.map((row,j)=>row.slice(0,6)+(j===0?'B#BKBP'[k]:j===8?'S#S#S#'[k]:row[6])+row.slice(6))}return m};
-let pick=-1,random=false;
+const height=()=>[9,11,11,13][Math.max(1,players)-1];
+// ขยายทั้งกว้างและสูง (ซ้ำแถว/คอลัมน์เดิม ทางเดินจึงยังต่อกัน) pts = ตำแหน่งที่ต้องเลื่อนตาม
+const widen=(map,pts=[])=>{let m=map;
+ while(m.length<height()){const k=m.length-9,at=k%2?m.length-3:3,row=m[k%2?at:at-1];m=[...m.slice(0,at),'BS##'[k]+row.slice(1,-1)+'S#B#'[k],...m.slice(at)];pts.forEach(p=>{if(p.y>=at)p.y++})}
+ while(m[0].length<width()){const k=m[0].length-13;m=m.map((row,j)=>row.slice(0,6)+(j===0?'B#BKBP'[k]:j===m.length-1?'S#S#S#'[k]:row[6])+row.slice(6));pts.forEach(p=>{if(p.x>=6)p.x++})}
+ return m};
+// เสากีดขวางแบบสุ่ม จำนวนตามคนเล่น โดยไม่ปิดทางเดิน
+const connected=g2=>{const all=[],gate=[];g2.forEach((r,y)=>r.forEach((t,x)=>{if('.<>IOD'.includes(t))all.push([x,y]);if(t==='O')gate.push([x,y])}));const seen=new Set([all[0]+'']),q=[all[0]];
+ while(q.length){const[x,y]=q.pop();const next=[[x+1,y],[x-1,y],[x,y+1],[x,y-1],...(g2[y][x]==='O'?gate:[])];for(const[X,Y]of next){const k=[X,Y]+'',t=g2[Y]?.[X];if(t&&'.<>IOD'.includes(t)&&!seen.has(k))seen.add(k),q.push([X,Y])}}return seen.size===all.length};
+const pillars=map=>{const g2=map.map(r=>[...r]),W=g2[0].length,H=g2.length;let n=1+2*Math.max(1,players);
+ for(let t=0;t<300&&n;t++){const x=2+(Math.random()*(W-4)|0),y=2+(Math.random()*(H-4)|0);
+  if(g2[y][x]!=='.'||CHEFS.some(c=>c[0]===x&&c[1]===y))continue;g2[y][x]='#';if(connected(g2))n--;else g2[y][x]='.'}
+ return g2.map(r=>r.join(''))};
+// รถเข็นวิ่งขวางทาง (เป็นช่อง 'C' ในแมพ เพื่อนจึงเห็นตรงกันผ่านการซิงก์)
+let carts=[];
+const free=(x,y)=>MAP[y]?.[x]==='.'&&!chefs.some(c=>c.x===x&&c.y===y);
+const put=(x,y,t)=>MAP[y]=MAP[y].slice(0,x)+t+MAP[y].slice(x+1);
+window.hazards=()=>{carts=[];const n=Math.max(1,players);for(let t=0;t<300&&carts.length<n;t++){const x=2+(Math.random()*(MAP[0].length-4)|0),y=1+(Math.random()*(MAP.length-2)|0);if(free(x,y)){put(x,y,'C');carts.push({d:Math.random()<.5?1:-1,v:0})}}};
+setInterval(()=>{if(over||lobby||tut)return;const at=[];MAP.forEach((r,y)=>[...r].forEach((t,x)=>t==='C'&&at.push([x,y])));
+ at.forEach(([x,y],i)=>{const c=carts[i]??={d:1,v:0};for(const[d,v]of[[c.d,c.v],[-c.d,c.v],[c.d,1-c.v],[-c.d,1-c.v]]){const X=x+(v?0:d),Y=y+(v?d:0);if(free(X,Y)){put(x,y,'.');put(X,Y,'C');c.d=d;c.v=v;break}}});
+ carts=at.map((p,i)=>({p,c:carts[i]})).map(o=>o.c);draw()},900);
+// ด่านลูกเล่น: > < สายพาน, I พื้นน้ำแข็ง, O ประตูวาร์ป, D ประตูกล
+const GIM=[
+['ครัวน้ำแข็ง',[F,'..IIIIIII..','..II=.=II..','..IIIIIII..','..II=.=II..','..IIIIIII..',F]],
+['สายพานนรก',[F,'.>>>>>>>>>.',F,'..===.===..',F,'.<<<<<<<<<.',F]],
+['ครัวแยกฝั่ง (วาร์ป)',['....=......','....=......','....=......','.O..=....O.','....=......','....=......','....=......']],
+['ครัวประตูกล',['....#......','....D......','....#......','....#......','....#......','....D......','....#......']],
+['โรงครัวอลเวง',['.O.........','..>>>>>>>..',F,'..=IIIII=..',F,'..<<<<<<<..','.........O.']]];
+const build=rows=>['##F#E##A#Z###',...rows.map((s,j)=>'MVR#SSP'[j]+s+'B###WKT'[j]),'#X#GS#HS###K#'];
+window.walk=t=>t==='D'?open:!!t&&'.<>IO'.includes(t);
+const clear=(c,x,y)=>walk(MAP[y]?.[x])&&!chefs.some(o=>o!==c&&o.x===x&&o.y===y);
+window.effects=c=>{if(MAP[c.y][c.x]==='O'){MAP.some((r,y)=>[...r].some((t,x)=>t==='O'&&(x!==c.x||y!==c.y)&&clear(c,x,y)&&(c.x=c.px=x,c.y=c.py=y,true)))}
+ else while(MAP[c.y][c.x]==='I'&&clear(c,c.x+c.dx,c.y+c.dy)){c.x+=c.dx;c.y+=c.dy}};
+const m0=move;move=(dx,dy)=>{const c=chefs[who],x=c.x,y=c.y;m0(dx,dy);if(x!==c.x||y!==c.y){effects(c);draw()}};
+setInterval(()=>{if(over||lobby||tut)return;let moved=false;chefs.forEach(c=>{const t=MAP[c.y][c.x],d=t==='>'?1:t==='<'?-1:0;if(d&&clear(c,c.x+d,c.y)){c.px=c.x;c.py=c.y;c.x+=d;c.t=Date.now();moved=true}});if(moved){anim();draw()}},700);
+window.gfx=(t,x,y)=>{if(t==='I'){r(x+1,y+1,30,30,'#bfe6f5cc',4);r(x+6,y+7,12,2,'#fff');r(x+16,y+22,9,2,'#fff')}
+ else if(t==='O'){o(x+16,y+16,14,14,'#4a1d8a');o(x+16,y+16,10,10,'#8e5cf0');o(x+16,y+16,5,5,'#e4d4ff')}
+ else{const d=t==='>'?1:-1;r(x,y+3,32,26,'#3d434c');r(x,y+3,32,3,'#8a939e');r(x,y+26,32,3,'#8a939e');g.strokeStyle='#ffd35c';g.lineWidth=3;g.beginPath();g.moveTo(x+16-5*d,y+10);g.lineTo(x+16+5*d,y+16);g.lineTo(x+16-5*d,y+22);g.stroke()}};
+let pick=-1,mode='g';
 window.pickCountry=()=>pick<0?(country+1+(Math.random()*(LAND.length-1)|0))%LAND.length:pick;
-window.kitchen=()=>widen(random?LEVELS[level][2]:['##F#E##A#Z###',...[F,...PLAN[country],F].map((s,j)=>'MVR#SSP'[j]+s+'B###WKT'[j]),'#X#GS#HS###K#']);
+window.kitchen=()=>pillars(widen(mode==='r'?LEVELS[level][2]:build(mode==='c'?[F,...PLAN[country],F]:GIM[mode==='g'?Math.random()*GIM.length|0:+mode][1])));
 window.settle=()=>{const used=new Set();chefs.forEach(c=>{const ok=(x,y)=>MAP[y][x]==='.'&&!used.has(x+','+y);
  if(!ok(c.x,c.y))MAP.some((row,y)=>[...row].some((t,x)=>ok(x,y)&&(c.x=x,c.y=y,true)));used.add(c.x+','+c.y);c.px=c.x;c.py=c.y})};
 // คนเข้าเพิ่ม: ในห้องรอปรับขนาดทันที ระหว่างเล่นขยายอย่างเดียว ของบนเคาน์เตอร์ไม่หาย
-const grow0=grow;grow=()=>{if(lobby){MAP=kitchen();settle()}else{const n=width()-MAP[0].length;if(n>0){MAP=widen(MAP);
- const sx=x=>x>=6?x+n:x,key=k=>{const[x,y]=k.split(',').map(Number);return sx(x)+','+y};
- cells=Object.fromEntries(Object.entries(cells).map(([k,v])=>[key(k),v]));chefs.forEach(c=>{c.x=c.px=sx(c.x)});if(rat)rat.k=key(rat.k);fly=null}}grow0()};
+const grow0=grow;grow=()=>{if(lobby){MAP=kitchen();settle()}else if(width()>MAP[0].length||height()>MAP.length){
+ const cs=Object.entries(cells).map(([k,v])=>{const[x,y]=k.split(',').map(Number);return{x,y,v,rat:rat&&rat.k===k}});
+ MAP=widen(MAP,[...cs,...chefs]);cells=Object.fromEntries(cs.map(p=>[p.x+','+p.y,p.v]));chefs.forEach(c=>{c.px=c.x;c.py=c.y});
+ const rc=cs.find(p=>p.rat);if(rc)rat.k=rc.x+','+rc.y;fly=null}grow0()};
 window.mapUI=()=>{const c=$('selc'),l=$('sell');c.add(new Option('สุ่มประเทศ',-1));LAND.forEach((x,i)=>c.add(new Option(x.n,i)));
- l.add(new Option('ผังประจำประเทศ',0));l.add(new Option('ผังสุ่มแบบเดิม',1));
- c.onchange=l.onchange=()=>{pick=+c.value;random=l.value==='1';if(pick>=0)country=pick;if(lobby){MAP=kitchen();cells={};settle();draw()}}};
+ [['g','ด่านลูกเล่น (สุ่ม)'],...GIM.map((m,i)=>[i,m[0]]),['c','ผังประจำประเทศ'],['r','ผังสุ่มแบบเดิม']].forEach(([v,n])=>l.add(new Option(n,v)));
+ c.onchange=l.onchange=()=>{pick=+c.value;mode=l.value;if(pick>=0)country=pick;if(lobby){MAP=kitchen();cells={};settle();draw()}}};
 MAP=kitchen();draw();
 })();

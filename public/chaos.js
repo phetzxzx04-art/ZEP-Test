@@ -3,7 +3,7 @@
 const rnd=n=>Math.random()*n|0,pick=a=>a[rnd(a.length)];
 let lastLv=-1,wait=14,prev=-1;
 const s0=start;
-start=(...a)=>{let i;do i=rnd(NEWL.length);while(i===lastLv);level=lastLv=i;wait=14;s0(...a)};
+start=(...a)=>{let i;do i=rnd(NEWL.length);while(i===lastLv);level=lastLv=i;wait=8;s0(...a)};
 const freeKeys=types=>MAP.flatMap((r,y)=>[...r].map((t,x)=>types.includes(t)&&!cells[x+','+y]?[x,y]:0).filter(Boolean));
 const EVENTS=[
  ['แผ่นดินไหว! สถานีย้ายที่',()=>{const at=freeKeys('MVRFEBSPWKTXAZGH'),g2=MAP.map(r=>[...r]),k=at.map(([x,y])=>g2[y][x]);for(let i=k.length-1;i>0;i--){const j=rnd(i+1);[k[i],k[j]]=[k[j],k[i]]}at.forEach(([x,y],i)=>g2[y][x]=k[i]);MAP=g2.map(r=>r.join(''));return true}],
@@ -15,7 +15,7 @@ const EVENTS=[
  ['จานหล่นแตกเลอะ! ต้องไปล้าง',()=>{if(clean<1)return;const n=Math.min(2,clean);clean-=n;dirty+=n;return true}]];
 setInterval(()=>{if(over||lobby||tut||left<=8||--wait>0)return;
  for(let tries=0;tries<10;tries++){const i=rnd(EVENTS.length);if(i===prev||!EVENTS[i][1]())continue;prev=i;say(EVENTS[i][0]);beep(880,.15,'square',.06);setTimeout(()=>beep(660,.25,'square',.06),170);draw();break}
- wait=13+rnd(8)},1000);
+ wait=7+rnd(5)},1000);
 // เอฟเฟกต์บนจอของทุกคน
 document.body.insertAdjacentHTML('beforeend','<div id="alarm" hidden></div>');
 const KEY=/^(แผ่นดินไหว|ไฟลุก|ไฟดับ|ลูกค้าแห่|ผีครัว|วาร์ป|จานหล่น)/;let seen='',hide,dark;

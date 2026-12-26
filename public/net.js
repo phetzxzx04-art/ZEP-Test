@@ -60,7 +60,7 @@ function act(m){if(m.a==='look'){LOOKS[m.seat]=clean_(m.look);draw();return snap
 setInterval(snap,50);
 let seq=Date.now(),pend=[];
 function predict(c,d){const[dx,dy]=DIR[d],x=c.x+dx,y=c.y+dy;c.dx=dx;c.dy=dy;
- if((MAP[y][x]==='.'||MAP[y][x]==='D'&&open)&&!chefs.some(o=>o!==c&&o.x===x&&o.y===y))c.x=x,c.y=y}
+ if(walk(MAP[y][x])&&!chefs.some(o=>o!==c&&o.x===x&&o.y===y))c.x=x,c.y=y,effects(c)}
 // ทำล่วงหน้าบนจอเพื่อน (เฉพาะภาพ ไม่แตะคะแนน/เงิน) ผลจริงมาจากหัวห้อง
 function guess(c,a,d){
  if(a==='move')return predict(c,d);
