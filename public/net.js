@@ -15,9 +15,11 @@ if(inDiscord){$('invite').hidden=true;
 // โถงรอ: เข้ามาแล้วเห็นตัวกันและเดินได้เลย ก่อนเปิดร้าน
 document.querySelector('.pad').insertAdjacentHTML('beforebegin','<div id="lobby" class="box" hidden style="grid-column:2;display:flex;gap:10px;align-items:center;justify-content:space-between"><span id="lobbyinfo"></span><span><button id="todress" style="font-size:14px;padding:4px 10px">👕 แต่งตัว</button> <button id="openshop" style="font-size:14px;padding:4px 10px">🍳 เปิดร้าน</button></span></div>');
 $('todress').onclick=()=>{$('menu').hidden=false;preview()};
-const bar=()=>{$('lobby').hidden=!lobby;$('lobby').style.display=lobby?'flex':'none';$('tolobby').hidden=lobby};
+const bar=()=>{document.querySelectorAll('#levels button').forEach(b=>b.classList.toggle('on',+b.dataset.l===level));$('lobby').hidden=!lobby;$('lobby').style.display=lobby?'flex':'none';$('tolobby').hidden=lobby};
 function enterLobby(){reset();chefs.length=players;orders=[];fly=null;lobby=true;tut=false;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
 $('openshop').onclick=()=>start();
+$('lobby').insertAdjacentHTML('afterbegin','<div id="levels">'+NEWL.map(([n,d],i)=>`<button data-l="${i}">${i+1}. ${n}<small>${d}</small></button>`).join('')+'</div>');
+document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{if(seat)return;level=+b.dataset.l;MAP=LEVELS[level][2];enterLobby();snap()});
 $('orders').insertAdjacentHTML('beforebegin','<button id="tolobby" class="backlobby" hidden style="grid-column:2;margin:6px;padding:8px;font-size:14px">🏠 กลับห้องรอเพื่อน</button>');
 function goLobby(){if(!$('sh').hidden)$('back').click();enterLobby()}
 let sure=0;
@@ -47,7 +49,7 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);
  else if(m.t==='s'&&seat)apply(m);};
 const acks=[0,0,0,0];let sent='';
 function snap(){if(seat||ws.readyState!==1||!chefs)return;orders.forEach(o=>o.id??=++nid);
- const s=JSON.stringify({t:'s',lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim],acks});
+ const s=JSON.stringify({t:'s',level,lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim],acks});
  if(s!==sent){sent=s;ws.send('{"now":'+Date.now()+','+s.slice(1))}}
 function act(m){if(m.a==='look'){LOOKS[m.seat]=clean_(m.look);draw();return snap()}if(m.n)acks[m.seat]=m.n;if(m.a==='lobby'){if(chefs[m.seat]&&!lobby)goLobby();return snap()}
  if(over||!chefs[m.seat])return snap();const w=who;who=m.seat;
@@ -80,7 +82,7 @@ function apply(s){const off=Date.now()-s.now,old=chefs||[];
 if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
  ({lobby,chefs,cells,score,left,fly,rat,open,clean,dirty,wash}=s);
  const k={};orders=s.orders.map(o=>k[o.id]=Object.assign(known[o.id]||{},o));known=k;
- SV.money=s.money;LOOKS=s.looks;if(my)LOOKS[seat]=my;MAP=LEVELS[0][2];aim.clear();s.aim.forEach(a=>aim.add(a));
+ SV.money=s.money;LOOKS=s.looks;if(my)LOOKS[seat]=my;level=s.level;MAP=LEVELS[level][2];aim.clear();s.aim.forEach(a=>aim.add(a));
  who=chefs[seat]?seat:0;
  live=!s.over;pend=pend.filter(p=>p.n>s.acks[seat]);if(live&&chefs[seat])pend.forEach(p=>guess(chefs[seat],p.a,p.d));
  chefs.forEach((c,i)=>{const o=old[i];if(!o){c.t=0;return}

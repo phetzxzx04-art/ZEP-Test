@@ -83,7 +83,7 @@ const MENU=[['สลัด',['cveg']],['สเต็ก',['kmeat']],['ข้า�
 const COOK={cmeat:'kmeat',rice:'krice',cfish:'kfish',egg:'kegg'};let players=1,combo=0,AC;
 function beep(f,d=.08,w='sine',vol=.07){try{AC??=new AudioContext();AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=w;o.frequency.value=f;v.gain.setValueAtTime(.001,AC.currentTime);v.gain.linearRampToValueAtTime(vol,AC.currentTime+.015);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function dash(){const c=chefs[who],t=Date.now();if(over||t<(c.cd||0))return;c.cd=t+1500;beep(300,.15,'sawtooth');const x=c.x,y=c.y;for(let i=0;i<3;i++)move(c.dx,c.dy);if(x!==c.x||y!==c.y)c.px=x,c.py=y}
-let chefs,who,cells,orders,score,left,next,over,online=false,lobby=false,live=false;
+let chefs,who,cells,orders,score,left,next,over,online=false,lobby=false,live=false,labels=()=>{};
 const CHEFS=[[3,2,'#3f8fd6','ฟ้า'],[3,6,'#d65ab0','ชมพู'],[5,2,'#4caf50','เขียว'],[5,6,'#f08c2e','ส้ม']];
 const chef=a=>({x:a[0],y:a[1],c:a[2],name:a[3],dx:0,dy:a[1]<4?-1:1,h:null,st:{serve:0,drop:0,burn:0}});
 // เพิ่มเชฟให้ครบจำนวนคนในห้อง (เข้ากลางเกมได้) ถ้าจุดเกิดมีคนยืนอยู่จะหาช่องว่างอื่น
@@ -207,7 +207,7 @@ if(t==='T'){r(x+8,y+8,16,18,'#8fa3ad',3);r(x+6,y+4,20,5,'#c4d2da',2);[12,16,20].
 }));
 for(const k in cells){const[i,j]=k.split(',').map(Number),s=cells[k],x=i*32,y=j*32,t=MAP[j][i];item(s.i,x,y-3);
 if(t==='B'&&s.n>0&&s.n<3){r(x+4,y,24,5,'#333',2);r(x+5,y+1,22*s.n/3,3,'#7ee05a')}
-if(t==='S'){const done=s.i[0]==='k'||s.i==='burnt';r(x+3,y-1,26,6,'#333',3);r(x+4,y,done?24:24*s.n/5,4,done?(s.n>6||s.i==='burnt'?'#ff4040':'#7ee05a'):'#ffc93c',2)}}
+if(t==='S'){const done=s.i[0]==='k'||s.i==='burnt';r(x+3,y-1,26,6,'#333',3);r(x+4,y,done?24:24*s.n/5,4,done?(s.n>9||s.i==='burnt'?'#ff4040':'#7ee05a'):'#ffc93c',2)}}
 for(const k in cells)if(cells[k].fire){const[i,j]=k.split(',').map(Number),x=i*32+16,y=j*32+14,w=left%2*3;o(x,y,11+w,13,'#ff5722');o(x-3,y+3,6,9+w,'#ffb300');o(x+3,y+5,4,6,'#fff176')}
 chefs.forEach((c,n)=>{const e=Date.now()-(c.t||0),p=Math.min(1,e/160),walk=e<200,sw=walk?Math.sin(e/200*Math.PI*2):0;g.shadowColor='#2a1408';g.shadowBlur=5;
 const x=((c.px??c.x)*(1-p)+c.x*p)*32+16,y0=c.y*32*p+(c.py??c.y)*32*(1-p)+16,y=y0-Math.abs(sw)*3;
@@ -215,18 +215,18 @@ o(x,y0+13,11,4,'#0004');r(x-7+sw*c.dx*5,y0+9-Math.max(0,sw)*5,5,6,'#3a2a20',2);r
 dress(LOOKS[n],c,x,y,sw);
 if(c.h){o(x+c.dx*10,y+6,11,9,'#fff9');item(c.h,x+c.dx*10-16,y-10)}
 if(n===who){g.fillStyle='#ff3d6e';g.beginPath();g.moveTo(x-6,y-30);g.lineTo(x+6,y-30);g.lineTo(x,y-23);g.fill()}g.shadowBlur=0});
-if(rat&&cells[rat.k]){const[i,j]=rat.k.split(',').map(Number),x=i*32+16,y=j*32;const p=Math.min(1,(Date.now()-rat.s)/5000),d=i<4.5?1:-1,sx=d>0?-20:308,rx=sx+(x-d*9-sx)*p,ry=270+(y+14-270)*p,w=p<1?Math.sin(Date.now()/60)*3:0;
+if(rat&&cells[rat.k]){const[i,j]=rat.k.split(',').map(Number),x=i*32+16,y=j*32;const p=Math.min(1,(Date.now()-rat.s)/5000),d=i<6.5?1:-1,sx=d>0?-20:436,rx=sx+(x-d*9-sx)*p,ry=270+(y+14-270)*p,w=p<1?Math.sin(Date.now()/60)*3:0;
 g.strokeStyle='#e59a9a';g.lineWidth=2;g.beginPath();g.moveTo(rx-d*9,ry);g.quadraticCurveTo(rx-d*18,ry+w*2,rx-d*22,ry-5);g.stroke();o(rx,ry+7,11,3,'#0004');r(rx-6+w,ry+4,4,4,'#e59a9a',2);r(rx+3-w,ry+4,4,4,'#e59a9a',2);o(rx,ry,11,7,'#77727a');o(rx+d*9,ry-2,7,5,'#77727a');o(rx+d*7,ry-7,3.5,3.5,'#e59a9a');o(rx+d*11,ry-3,1.3,1.3,'#111');o(rx+d*16,ry-1,2,2,'#e59a9a')}
 $('tip').hidden=!tut;if(tut){const[a,b,t]=guide(),x=a*32+16,y=b*32-4+(Date.now()%600<300?0:4);g.fillStyle='#ff1744';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x-9,y-8);g.lineTo(x+9,y-8);g.lineTo(x,y+6);g.closePath();g.fill();g.stroke();$('tiptext').textContent='👉 '+(touch?t.replace('กดใช้ (E)','กดปุ่ม ✋').replace('กด Q','กดสลับเชฟ'):t)}
-fx=fx.filter(f=>Date.now()-f.t<900);fx.forEach(f=>{const p=(Date.now()-f.t)/900;g.font='700 16px Mali,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#3a2414';g.strokeText(f.s,240,176-p*40);g.fillStyle='#ffe14d';g.fillText(f.s,240,176-p*40);for(let i=0;i<8;i++)o(240+Math.cos(i*.8)*p*45,176+Math.sin(i*.8)*p*45,3*(1-p),3*(1-p),'#ffe14d')});
+fx=fx.filter(f=>Date.now()-f.t<900);fx.forEach(f=>{const p=(Date.now()-f.t)/900;g.font='700 16px Mali,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#3a2414';g.strokeText(f.s,208,144-p*40);g.fillStyle='#ffe14d';g.fillText(f.s,208,144-p*40);for(let i=0;i<8;i++)o(208+Math.cos(i*.8)*p*45,144+Math.sin(i*.8)*p*45,3*(1-p),3*(1-p),'#ffe14d')});
 if(fly){const p=(Date.now()-fly.t)/220;if(p>=1)fly=null;else{const x=fly.a[0]+(fly.b[0]-fly.a[0])*p,y=fly.a[1]+(fly.b[1]-fly.a[1])*p;item(fly.i,x*32,y*32-Math.sin(p*Math.PI)*24)}}
 chefs.forEach((c,n)=>{if(!aim.has(players<2?0:n)||players<2&&n!==who||!c.h||c.h.p||c.h==='ext')return;const p=path(c),e=p.end||p.land;const t=e||[c.x+c.dx*2,c.y+c.dy*2],ax=c.x*32+16,ay=c.y*32+16,bx=t[0]*32+16,by=t[1]*32+16,col=e?'#35c46a':'#ff4d5e',q=Date.now()/1000;
 g.lineCap='round';g.setLineDash([1,9]);g.lineDashOffset=-q*30;for(const[w,k]of[[7,'#fff'],[4,col]]){g.lineWidth=w;g.strokeStyle=k;g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo((ax+bx)/2,(ay+by)/2-28,bx,by);g.stroke()}g.setLineDash([]);g.lineDashOffset=0;
 const rr=12+Math.sin(q*8)*2;g.fillStyle=col+'44';g.beginPath();g.arc(bx,by,rr,0,7);g.fill();for(const[w,k]of[[5,'#fff'],[2.5,col]]){g.lineWidth=w;g.strokeStyle=k;g.stroke()}o(bx,by,3,3,col)});
 g.lineWidth=3;g.setLineDash([7,4]);chefs.forEach((c,n)=>{if(players<2&&n!==who)return;g.strokeStyle=players<2?'#fff':c.c;g.strokeRect((c.x+c.dx)*32+1,(c.y+c.dy)*32+1,30,30)});g.setLineDash([]);
 g.font='700 10px Mali,sans-serif';g.textAlign='center';g.lineJoin='round';
-[['เนื้อ',16,62],['ผัก',16,94],['ข้าว',16,126],['เขียง',272,62],['เตา',17,190],['จาน',16,254],['เสิร์ฟ',272,190],['ถังขยะ',270,254],['ดับเพลิง',48,286],['ล้างจาน',270,222],['จาน×'+clean,16,240],['ปลา',80,30],['ไข่',144,30],['เตา',144,286],['ส่งของตรงนี้',208,158]].forEach(a=>{g.lineWidth=3;g.strokeStyle='#3a2414';g.strokeText(a[0],a[1],a[2]);g.fillStyle='#fff';g.fillText(a[0],a[1],a[2])});
-$('top').innerHTML=`<span>⭐ ${score}${combo>1?' x'+combo:''}</span><span>เชฟ${chefs[who].name} ถือ: ${label(chefs[who].h)}</span><span>🪙 ${SV.money}</span><span>⏱ ${left}</span>`;
+labels();
+$('top').innerHTML=`<span>⭐ ${score}${combo>1?' x'+combo:''}</span><span>เชฟ${chefs[who].name} ถือ: ${label(chefs[who].h)}</span><span>เงิน ฿${SV.money}</span><span>⏱ ${left}</span>`;
 const pic={cveg:'🥗',kmeat:'🥩',krice:'🍚',kfish:'🐟',kegg:'🍳'};
 $('orders').innerHTML=orders.map(q=>`<div>${q.need.map(x=>pic[x]).join('')} ${q.n}<div style="height:6px;background:#0003"><div style="height:6px;width:${q.t/(q.max||75)*100}%;background:${q.t>40?'#43a047':q.t>20?'#fb8c00':'#e53935'}"></div></div></div>`).join('');
 $('use').textContent=(touch?'✋ ':'E: ')+hint();
@@ -235,9 +235,9 @@ setInterval(()=>{if(over||lobby)return;if(tut)return draw();left--;next++;
 back=back.map(t=>t-1);dirty+=back.filter(t=>t<=0).length;back=back.filter(t=>t>0);
 if(MAP[4].includes('D')&&left%10===0){open=!open;say(open?'🚪 ประตูเปิดแล้ว':'🚪 ประตูปิดแล้ว')}
 for(const k in cells){const[i,j]=k.split(',').map(Number),s=cells[k];if(MAP[j][i]!=='S')continue;s.n++;
- if(COOK[s.i]&&s.n>=5-SV.stove){s.i=COOK[s.i];s.n=0}else if(s.i[0]==='k'&&s.n>=10)s.i='burnt';if(s.i[0]==='k'&&s.n>=7&&s.n<10)beep(990,.08);if(s.n===10&&s.by)s.by.st.burn++;if(s.i==='burnt'&&s.n>=16&&!s.fire){s.fire=true;s.f=0;beep(880,.4);say('🔥 ไฟไหม้เตา!')}if(s.fire){if(s.n%5===0)score-=5}}
+ if(COOK[s.i]&&s.n>=5-SV.stove){s.i=COOK[s.i];s.n=0}else if(s.i[0]==='k'&&s.n>=16)s.i='burnt';if(s.i[0]==='k'&&s.n>=10&&s.n<16)beep(990,.08);if(s.n===16&&s.by)s.by.st.burn++;if(s.i==='burnt'&&s.n>=24&&!s.fire){s.fire=true;s.f=0;beep(880,.4);say('🔥 ไฟไหม้เตา!')}if(s.fire){if(s.n%5===0)score-=5}}
 orders.forEach(o=>o.t--);if(orders.some(o=>o.t>0&&o.t<=15))beep(620,.1);if(orders.some(o=>o.t<=0)){combo=0;beep(100,.4);say('ลูกค้ารอไม่ไหว! -30');score-=30;orders=orders.filter(o=>o.t>0)}
-if(orders.length<3&&(next>=GAP||!orders.length)){add();next=0}
+if(orders.length<MAXO()&&(next>=GAP||!orders.length)){add();next=0}
 if(rat&&!cells[rat.k]){rat=null;say('เก็บทัน! หนูหนีไปแล้ว')}
 if(rat){if(--rat.t<=0){if(cells[rat.k].i.p)dirty++;delete cells[rat.k];rat=null;beep(150,.4);say('🐭 หนูเอาของไปแล้ว!')}}
 else if(left%25===5){const k=Object.keys(cells).find(k=>MAP[k.split(',')[1]][k.split(',')[0]]==='=');if(k){rat={k,t:5,s:Date.now()};beep(1500,.12,'sine');anim();say('🐭 หนูมาแล้ว! รีบเก็บของ')}}
@@ -302,8 +302,8 @@ const save=()=>{try{localStorage.setItem('shop',JSON.stringify(SV))}catch(e){}};
 $('l0').insertAdjacentHTML('beforebegin','<label class="vol">ระดับ <select id="diff"></select></label><p id="wallet"></p><div id="shop"></div>');
 DIFF.forEach((d,i)=>$('diff').add(new Option(d[0],i)));$('diff').value=SV.diff;$('diff').onchange=e=>{SV.diff=+e.target.value;save()};
 $('l1').hidden=$('l2').hidden=true;
-function shopUI(){$('wallet').textContent='🪙 เงิน '+SV.money+' · เมนู '+SV.menu+'/'+MENU.length;const box=$('shop');box.textContent='';
-UP.forEach(([k,name,max,cost])=>{const b=document.createElement('button'),v=SV[k],full=v>=max,c=cost(v);b.textContent=name+(k==='menu'&&!full?': '+MENU[v][0]:'')+(full?' (เต็มแล้ว)':' — '+c);b.disabled=full||SV.money<c;b.onclick=()=>{SV.money-=c;SV[k]++;save();[784,1046].forEach((f,n)=>setTimeout(()=>beep(f,.25),n*90));shopUI()};box.append(b)})}
+function shopUI(){$('wallet').textContent='เงิน ฿'+SV.money;const box=$('shop');box.textContent='';
+UP.forEach(([k,name,max,cost])=>{const b=document.createElement('button'),v=SV[k],full=v>=max,c=cost(v);b.textContent=name+(full?' (เต็มแล้ว)':' — '+c);b.disabled=full||SV.money<c;b.onclick=()=>{SV.money-=c;SV[k]++;save();[784,1046].forEach((f,n)=>setTimeout(()=>beep(f,.25),n*90));shopUI()};box.append(b)})}
 menu=function(msg){over=true;$('menu').hidden=false;$('res').textContent=msg||'';$('l0').disabled=false;$('l0').textContent='▶ เปิดร้าน วันที่ '+SV.day;shopUI()};
 add=function(){const m=MENU[orders.length||score?Math.random()*SV.menu|0:0],t=DIFF[SV.diff][1]+SV.calm*12;orders.push({n:m[0],need:m[1],t,max:t})};
 start=function(){earn=0;MAP=LEVELS[0][2];GAP=DIFF[SV.diff][2];$('menu').hidden=true;setTimeout(()=>anim(),0);tut=SV.day===1;fx=[];reset();say('วันที่ '+SV.day+' · เสิร์ฟให้ได้เงินมากที่สุด')};
@@ -315,4 +315,4 @@ document.body.insertAdjacentHTML('beforeend','<div id="sh" hidden><div class="bo
 $('mu').insertAdjacentHTML('beforebegin','<button id="up">🛒 อัปร้าน</button>');
 $('up').onclick=()=>{if(over)return;over=true;paused=Date.now();aim.clear();shopUI();$('shbody').append($('wallet'),$('shop'));$('sh').hidden=false};
 $('back').onclick=()=>{$('sh').hidden=true;$('l0').before($('wallet'),$('shop'));if(rat)rat.s+=Date.now()-paused;over=false;anim();draw()};
-</script><script src="discord.js"></script><script src="net.js"></script></body></html>
+</script><script src="v2.js"></script><script src="discord.js"></script><script src="net.js"></script></body></html>
