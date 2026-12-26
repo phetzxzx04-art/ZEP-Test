@@ -53,6 +53,7 @@ html body{display:flex;margin:0;min-height:100vh;min-height:100dvh}html body mai
 .pc main{grid-template-columns:max(360px,min(calc((100vh - 30px)*.79),calc(100vw - 340px))) 320px}.pc #cu{grid-column:1;grid-row:1}.pc #c{grid-row:2/span 5}
 .pc main{grid-template-columns:600px 340px;flex:none}.pc #orders{flex-wrap:nowrap;gap:6px}.pc #orders>div{min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 2px 8px}.pc body,body.pc{overflow:hidden}
 #up{grid-column:1/-1}#sh{position:fixed;inset:0;z-index:6;display:grid;place-items:center;overflow:auto;background:#000d;text-align:center}#sh[hidden]{display:none}#sh .box{width:min(360px,calc(100% - 24px));background:#1c0000}#sh button{display:block;width:100%;margin:8px 0;padding:10px;font-size:15px}
+#menu .box>:not(#dress){display:none!important}#dress button{display:block;width:100%;margin:8px 0;padding:12px;font-size:16px}#dress button[hidden]{display:none}#dress button::before{display:none}#opts label:first-child{display:none}#msg{white-space:pre-line}
 </style></head><body><main>
 <div class="box" id="top"></div>
 <canvas id="cu" width="864" height="216" aria-label="ลูกค้าหน้าร้าน"></canvas>
@@ -265,7 +266,7 @@ const vols=[...document.querySelectorAll('.vol input')],setVol=v=>{mvol=v;vols.f
 let v0=1;try{v0=+(localStorage.getItem('mvol')??1)}catch(e){}setVol(v0);vols.forEach(i=>i.oninput=()=>setVol(+i.value));
 const OPT=[['g','เพศ',['ชาย','หญิง']],['h','ทรงผม',['สั้น','ยาว','หางม้า','จุกคู่','ผมตั้ง']],['hc','สีผม',['ดำ','น้ำตาล','ทอง','แดง','ชมพู']],['s','สีผิว',['ขาว','สองสี','แทน','เข้ม']],['t','หมวก',['หมวกเชฟ','แก๊ป','ไม่ใส่']]];
 let ed=0;const pv=$('pv').getContext('2d');
-function preview(){draw();g.setTransform(3,0,0,3,0,0);r(0,0,32,32,'#f3d9ad');dress(LOOKS[ed],chefs[ed]||{c:['#3f8fd6','#d65ab0','#4caf50','#f08c2e'][ed],dx:0,dy:1},16,19,0);pv.clearRect(0,0,96,96);pv.drawImage($('c'),0,0,96,96,0,0,96,96);draw()}
+function preview(){draw();g.setTransform(3,0,0,3,0,0);r(0,0,32,32,'#f3d9ad');dress(LOOKS[ed],{c:['#3f8fd6','#d65ab0','#4caf50','#f08c2e'][ed],dx:0,dy:1},16,19,0);pv.clearRect(0,0,96,96);pv.drawImage($('c'),0,0,96,96,0,0,96,96);draw()}
 function opts(){const box=$('opts');box.textContent='';const add=(label,items,val,set)=>{const l=document.createElement('label'),s=document.createElement('select');l.textContent=label;items.forEach((t,i)=>s.add(new Option(t,i)));s.value=val;s.onchange=()=>{set(+s.value);try{localStorage.setItem('looks',JSON.stringify(LOOKS))}catch(e){}preview()};l.append(s);box.append(l)};
 add('เชฟ',['ฟ้า','ชมพู','เขียว','ส้ม'],ed,v=>{ed=v;setTimeout(opts)});OPT.forEach(([k,label,items])=>add(label,items,LOOKS[ed][k],v=>LOOKS[ed][k]=v))}
 opts();preview();

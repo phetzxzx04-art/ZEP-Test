@@ -10,9 +10,11 @@ new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',(ws,re
  p[seat]=ws;rooms.set(id,p);
  const count=()=>p.forEach(w=>send(w,{t:'count',n:p.reduce((a,w,i)=>w?i+1:a,0)}));
  send(ws,{t:'seat',seat});count();
- ws.on('message',d=>{let m;try{m=JSON.parse(d)}catch{return}
+ ws.seen=Date.now();
+ ws.on('message',d=>{ws.seen=Date.now();let m;try{m=JSON.parse(d)}catch{return}
   if(seat===0)p.slice(1).forEach(w=>{if(w&&w.bufferedAmount<32768)send(w,m)});else if(m&&m.t==='a')send(p[0],{...m,seat})});
  ws.on('close',()=>{p[seat]=null;
   if(seat===0){p.forEach(w=>{send(w,{t:'hostleft'});w&&w.close()});rooms.delete(id)}else count()});
 });
+setInterval(()=>rooms.forEach(p=>{if(p[0]&&Date.now()-p[0].seen>15000&&p.slice(1).some(Boolean))p[0].terminate()}),3000);
 server.listen(process.env.PORT||3000,()=>console.log('ZEP ready'));

@@ -1,39 +1,47 @@
 (async()=>{
-const box=document.querySelector('#menu .box');
-box.insertAdjacentHTML('beforeend',`<details style="text-align:left"><summary>ตัวละครทำอะไรได้บ้าง</summary><p>เชฟทุกคนทำได้เหมือนกัน: เดิน หยิบ/วาง หั่น ปรุง จัดจาน เสิร์ฟ ล้างจาน ดับไฟ ทิ้งของ โยน และพุ่ง</p><p>🔵 ฟ้า = คนที่ 1 (หัวห้อง)<br>🩷 ชมพู = คนที่ 2<br>🟢 เขียว = คนที่ 3<br>🟠 ส้ม = คนที่ 4</p></details><p id="roominfo"></p>`);
+const box=document.querySelector('#menu .box'),dr=$('dr');
+dr.id='dress';box.append(dr);dr.querySelector('b').textContent='👕 ห้องแต่งตัว';
+dr.insertAdjacentHTML('beforeend','<p id="roominfo">กำลังเข้าห้องเพื่อน...</p><button id="enter">✅ เข้าครัว</button><button id="invite">🔗 คัดลอกลิงก์ชวนเพื่อน</button>');
+$('enter').onclick=()=>{$('menu').hidden=true};
+$('invite').onclick=async()=>{const u=location.origin+location.pathname;let t='คัดลอกแล้ว ส่งให้เพื่อนได้เลย';try{await navigator.clipboard.writeText(u)}catch(e){t=u}$('invite').textContent=t};
 const q=new URLSearchParams(location.search),inDiscord=q.has('frame_id'),info=t=>$('roominfo').textContent=t;
 // เปิดลิงก์ = เข้าห้องรวม "main" ทันที
 let room='main';
-if(inDiscord){
+if(inDiscord){$('invite').hidden=true;
  // ใช้ instance_id จาก URL: คนที่เปิด Activity เดียวกันได้ห้องเดียวกันเสมอ
  room=q.get('instance_id');const ready=window.discordRoom?.();
  if(room)ready?.catch(()=>{});else try{room=await ready}catch(e){}
  if(!room){info('เชื่อม Discord ไม่สำเร็จ');return}}
 // โถงรอ: เข้ามาแล้วเห็นตัวกันและเดินได้เลย ก่อนเปิดร้าน
-document.querySelector('.pad').insertAdjacentHTML('beforebegin','<div id="lobby" class="box" hidden style="grid-column:2;display:flex;gap:10px;align-items:center;justify-content:space-between"><span id="lobbyinfo"></span><button id="openshop" style="font-size:14px;padding:4px 10px">🍳 เปิดร้าน</button></div>');
+document.querySelector('.pad').insertAdjacentHTML('beforebegin','<div id="lobby" class="box" hidden style="grid-column:2;display:flex;gap:10px;align-items:center;justify-content:space-between"><span id="lobbyinfo"></span><span><button id="todress" style="font-size:14px;padding:4px 10px">👕 แต่งตัว</button> <button id="openshop" style="font-size:14px;padding:4px 10px">🍳 เปิดร้าน</button></span></div>');
+$('todress').onclick=()=>{$('menu').hidden=false;preview()};
 const bar=()=>{$('lobby').hidden=!lobby;$('lobby').style.display=lobby?'flex':'none';$('tolobby').hidden=lobby};
-function enterLobby(){reset();chefs.length=players;orders=[];fly=null;lobby=true;tut=false;$('menu').hidden=true;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
-$('openshop').onclick=()=>{$('menu').hidden=false};
+function enterLobby(){reset();chefs.length=players;orders=[];fly=null;lobby=true;tut=false;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
+$('openshop').onclick=()=>start();
 $('orders').insertAdjacentHTML('beforebegin','<button id="tolobby" class="backlobby" hidden style="grid-column:2;margin:6px;padding:8px;font-size:14px">🏠 กลับห้องรอเพื่อน</button>');
-$('menu').querySelector('.box').insertAdjacentHTML('beforeend','<button id="menulobby" class="backlobby">🏠 กลับห้องรอเพื่อน</button>');
 function goLobby(){if(!$('sh').hidden)$('back').click();enterLobby()}
 let sure=0;
 document.querySelectorAll('.backlobby').forEach(b=>b.onclick=()=>{
- if(lobby){$('menu').hidden=true;return}
  // กดสองครั้ง กันพลาดจบร้านโดยไม่ตั้งใจ
  if(Date.now()>sure){sure=Date.now()+3000;const t=b.textContent;b.textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>b.textContent=t,3000);return}
  sure=0;seat?tx({t:'a',a:'lobby'}):goLobby()});
 const open0=start;start=(...a)=>{lobby=false;bar();open0(...a)};
+let my=null;try{my=JSON.parse(localStorage.getItem('mylook'))}catch(e){}
+const clean_=l=>Object.fromEntries(OPT.map(([k,,items])=>[k,items[l?.[k]]!==undefined?+l[k]:0]));
+const sendLook=()=>seat&&my&&tx({t:'a',a:'look',look:my});
+function wear(){my=clean_(my||LOOKS[seat]);ed=seat;LOOKS[seat]=my;opts();preview();sendLook()}
+$('opts').addEventListener('change',()=>{my={...LOOKS[ed]};try{localStorage.setItem('mylook',JSON.stringify(my))}catch(e){}sendLook()});
+setInterval(()=>seat||tx({t:'k'}),2000);
 const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+encodeURIComponent(room));
 const tx=m=>ws.readyState===1&&ws.send(JSON.stringify(m));
 let seat=0,nid=0,known={},rejoin=false;
 ws.onclose=()=>{online=false;if(!rejoin)return info('หลุดจากห้อง รีโหลดหน้าเพื่อเข้าใหม่');
  info('หัวห้องออกแล้ว กำลังพาเข้าห้องใหม่...');setTimeout(()=>location.reload(),500+seat*700)};
 ws.onmessage=e=>{const m=JSON.parse(e.data);
- if(m.t==='seat'){seat=m.seat;$('n').parentElement.hidden=true;if(seat)guest();else enterLobby()}
+ if(m.t==='seat'){seat=m.seat;$('n').parentElement.hidden=true;if(seat)guest();else{menu=t=>{enterLobby();if(t)say(t)};enterLobby()}wear()}
  else if(m.t==='hostleft')rejoin=true;
  else if(m.t==='full')setTimeout(()=>info('ห้องเต็มแล้ว (4 คน) เล่นเดี่ยวได้ หรือรีโหลดเมื่อมีคนออก'),100);
- else if(m.t==='count'){sent='';$('lobbyinfo').textContent=`👨‍🍳 ${m.n} คน`;info(`ในห้อง ${m.n} คน · คุณคือคนที่ ${seat+1}`+(inDiscord?'':' · เพื่อนเปิดลิงก์เดียวกันก็เล่นด้วยกันได้'));
+ else if(m.t==='count'){sent='';sendLook();$('lobbyinfo').textContent=`👨‍🍳 ${m.n} คน`;info(`ในห้อง ${m.n} คน · คุณคือคนที่ ${seat+1}`+(inDiscord?'':' · เพื่อนเปิดลิงก์เดียวกันก็เล่นด้วยกันได้'));
   if(!seat){players=m.n;$('n').value=m.n;online=m.n>1;$('sw').hidden=online;if(online){who=0;aim.clear()}if(lobby)chefs.length=Math.min(chefs.length,players);grow();draw()}}
  else if(m.t==='a'&&!seat)act(m);
  else if(m.t==='s'&&seat)apply(m);};
@@ -41,7 +49,7 @@ const acks=[0,0,0,0];let sent='';
 function snap(){if(seat||ws.readyState!==1||!chefs)return;orders.forEach(o=>o.id??=++nid);
  const s=JSON.stringify({t:'s',lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim],acks});
  if(s!==sent){sent=s;ws.send('{"now":'+Date.now()+','+s.slice(1))}}
-function act(m){if(m.n)acks[m.seat]=m.n;if(m.a==='lobby'){if(chefs[m.seat]&&!lobby)goLobby();return snap()}
+function act(m){if(m.a==='look'){LOOKS[m.seat]=clean_(m.look);draw();return snap()}if(m.n)acks[m.seat]=m.n;if(m.a==='lobby'){if(chefs[m.seat]&&!lobby)goLobby();return snap()}
  if(over||!chefs[m.seat])return snap();const w=who;who=m.seat;
  if(m.a==='move'&&DIR[m.d])move(...DIR[m.d]);else if(m.a==='use')use();else if(m.a==='dash')dash();
  else if(m.a==='aim'){aim.add(m.seat);anim()}else if(m.a==='toss'&&aim.delete(m.seat))toss();
@@ -72,12 +80,12 @@ function apply(s){const off=Date.now()-s.now,old=chefs||[];
 if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
  ({lobby,chefs,cells,score,left,fly,rat,open,clean,dirty,wash}=s);
  const k={};orders=s.orders.map(o=>k[o.id]=Object.assign(known[o.id]||{},o));known=k;
- SV.money=s.money;LOOKS=s.looks;MAP=LEVELS[0][2];aim.clear();s.aim.forEach(a=>aim.add(a));
+ SV.money=s.money;LOOKS=s.looks;if(my)LOOKS[seat]=my;MAP=LEVELS[0][2];aim.clear();s.aim.forEach(a=>aim.add(a));
  who=chefs[seat]?seat:0;
  live=!s.over;pend=pend.filter(p=>p.n>s.acks[seat]);if(live&&chefs[seat])pend.forEach(p=>guess(chefs[seat],p.a,p.d));
  chefs.forEach((c,i)=>{const o=old[i];if(!o){c.t=0;return}
   if(o.x!==c.x||o.y!==c.y)c.px=o.x,c.py=o.y,c.t=Date.now();else c.px=o.px,c.py=o.py,c.t=o.t});players=chefs.length;$('msg').textContent=s.msg;
- $('menu').hidden=!s.over&&!!chefs[seat];bar();$('res').textContent=chefs[seat]?(s.res||'รอหัวห้องเปิดร้าน'):'รอเข้าร่วมวันถัดไป';anim();draw()}
+ bar();anim();draw()}
 function guest(){over=true;tut=false;$('openshop').hidden=true;
  ['l0','shop','wallet','up','sw'].forEach(i=>$(i)&&($(i).hidden=true));$('n').parentElement.hidden=true;$('diff').parentElement.hidden=true;
  let moved=0;
