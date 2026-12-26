@@ -49,7 +49,7 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);
  else if(m.t==='s'&&seat)apply(m);};
 const acks=[0,0,0,0];let sent='';
 function snap(){if(seat||ws.readyState!==1||!chefs)return;orders.forEach(o=>o.id??=++nid);
- const s=JSON.stringify({t:'s',level,lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim],acks});
+ const s=JSON.stringify({t:'s',level,country,map:MAP,lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim],acks});
  if(s!==sent){sent=s;ws.send('{"now":'+Date.now()+','+s.slice(1))}}
 function act(m){if(m.a==='look'){LOOKS[m.seat]=clean_(m.look);draw();return snap()}if(m.n)acks[m.seat]=m.n;if(m.a==='lobby'){if(chefs[m.seat]&&!lobby)goLobby();return snap()}
  if(over||!chefs[m.seat])return snap();const w=who;who=m.seat;
@@ -67,7 +67,7 @@ function guess(c,a,d){
  const x=c.x+c.dx,y=c.y+c.dy,t=MAP[y][x],k=x+','+y,s=cells[k],h=c.h;
  if(a==='toss'){if(!h||h.p||h==='ext')return;let{m,land,end}=path(c);if(m)m.h=h;if(!end){end=land||[c.x+c.dx*2,c.y+c.dy*2];if(land)cells[land.join()]={i:h,n:0}}
   c.h=null;return{i:h,a:[c.x,c.y],b:end,t:Date.now()}}
- const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate'}[t];
+ const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate',A:t==='A'&&ing(0),Z:t==='Z'&&ing(1)}[t];
  if(t==='X'){if(!h)c.h='ext';else if(h==='ext')c.h=null}
  else if(s&&s.fire)return;
  else if(src){if(!h&&(src!=='plate'||clean)){c.h=src==='plate'?{p:[]}:src;if(src==='plate')clean--}}
@@ -77,12 +77,12 @@ function guess(c,a,d){
   if(!s){if(h&&(t!=='S'||COOK[h])){cells[k]={i:h,n:0};c.h=null}}
   else if(h&&h.p&&ready(s.i)&&!h.p.includes(s.i)){h.p.push(s.i);delete cells[k]}
   else if(s.i.p&&ready(h)&&!s.i.p.includes(h)){s.i.p.push(h);c.h=null}
-  else if(!h){if(t==='B'&&['meat','veg','fish'].includes(s.i)){if(++s.n>=3)s.i='c'+s.i}else{c.h=s.i;delete cells[k]}}}}
+  else if(!h){if(t==='B'&&CHOP.includes(s.i)){if(++s.n>=3)s.i='c'+s.i}else{c.h=s.i;delete cells[k]}}}}
 function apply(s){const off=Date.now()-s.now,old=chefs||[];
 if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
  ({lobby,chefs,cells,score,left,fly,rat,open,clean,dirty,wash}=s);
  const k={};orders=s.orders.map(o=>k[o.id]=Object.assign(known[o.id]||{},o));known=k;
- SV.money=s.money;LOOKS=s.looks;if(my)LOOKS[seat]=my;level=s.level;MAP=LEVELS[level][2];aim.clear();s.aim.forEach(a=>aim.add(a));
+ SV.money=s.money;LOOKS=s.looks;if(my)LOOKS[seat]=my;level=s.level;country=s.country;MAP=s.map;aim.clear();s.aim.forEach(a=>aim.add(a));
  who=chefs[seat]?seat:0;
  live=!s.over;pend=pend.filter(p=>p.n>s.acks[seat]);if(live&&chefs[seat])pend.forEach(p=>guess(chefs[seat],p.a,p.d));
  chefs.forEach((c,i)=>{const o=old[i];if(!o){c.t=0;return}
