@@ -13,10 +13,11 @@ if(inDiscord){$('invite').hidden=true;
  if(room)ready?.catch(()=>{});else try{room=await ready}catch(e){}
  if(!room){info('เชื่อม Discord ไม่สำเร็จ');return}}
 // โถงรอ: เข้ามาแล้วเห็นตัวกันและเดินได้เลย ก่อนเปิดร้าน
-document.querySelector('.pad').insertAdjacentHTML('beforebegin','<div id="lobby" class="box" hidden style="grid-column:2;display:flex;gap:10px;align-items:center;justify-content:space-between"><span id="lobbyinfo"></span><span><button id="todress" style="font-size:14px;padding:4px 10px">👕 แต่งตัว</button> <button id="openshop" style="font-size:14px;padding:4px 10px">🍳 เปิดร้าน</button></span></div>');
+document.querySelector('.pad').insertAdjacentHTML('beforebegin','<div id="lobby" class="box" hidden style="grid-column:2;display:flex;gap:10px;align-items:center;justify-content:space-between"><span id="lobbyinfo"></span><span id="mapsel"><select id="selc" aria-label="ประเทศ"></select> <select id="sell" aria-label="ผังครัว"></select></span><span><button id="todress" style="font-size:14px;padding:4px 10px">👕 แต่งตัว</button> <button id="openshop" style="font-size:14px;padding:4px 10px">🍳 เปิดร้าน</button></span></div>');
+mapUI();
 $('todress').onclick=()=>{$('menu').hidden=false;preview()};
 const bar=()=>{document.querySelectorAll('#levels button').forEach(b=>b.classList.toggle('on',+b.dataset.l===level));$('lobby').hidden=!lobby;$('lobby').style.display=lobby?'flex':'none';$('tolobby').hidden=lobby};
-function enterLobby(){reset();chefs.length=players;orders=[];fly=null;lobby=true;tut=false;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
+function enterLobby(){MAP=kitchen();reset();chefs.length=players;settle();orders=[];fly=null;lobby=true;tut=false;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
 $('openshop').onclick=()=>start();
 $('lobby').insertAdjacentHTML('afterbegin','<div id="levels">'+NEWL.map(([n,d],i)=>`<button data-l="${i}">${i+1}. ${n}<small>${d}</small></button>`).join('')+'</div>');
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{if(seat)return;level=+b.dataset.l;MAP=LEVELS[level][2];enterLobby();snap()});
@@ -88,7 +89,7 @@ if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
  chefs.forEach((c,i)=>{const o=old[i];if(!o){c.t=0;return}
   if(o.x!==c.x||o.y!==c.y)c.px=o.x,c.py=o.y,c.t=Date.now();else c.px=o.px,c.py=o.py,c.t=o.t});players=chefs.length;$('msg').textContent=s.msg;
  bar();anim();draw()}
-function guest(){over=true;tut=false;$('openshop').hidden=true;
+function guest(){over=true;tut=false;$('openshop').hidden=true;$('mapsel').hidden=true;
  ['l0','shop','wallet','up','sw'].forEach(i=>$(i)&&($(i).hidden=true));$('n').parentElement.hidden=true;$('diff').parentElement.hidden=true;
  let moved=0;
  const a=(a,d)=>{const n=++seq;tx({t:'a',a,d,n});const c=chefs&&chefs[seat];

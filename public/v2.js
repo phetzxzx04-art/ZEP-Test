@@ -28,7 +28,7 @@ MENU.splice(0,MENU.length,...[['สลัด',['cveg']],['สเต็ก',['kme
 UP.splice(0,1);
 const MAXO=()=>players>2?4:3;
 add=()=>{const pool=[5,9,12][level],m=MENU[Math.random()*pool|0],t=45+m[1].length*30+(players<2?20:0)+SV.calm*12;orders.push({n:m[0],need:m[1],t,max:t})};
-const start1=start;start=()=>{start1();MAP=LEVELS[level][2];GAP=players>2?14:players>1?20:28;reset();left=210;clean=3+players;tut=false;say(NEWL[level][0]+' · เสิร์ฟให้ได้เงินมากที่สุด');draw()};
+const start1=start;start=()=>{start1();MAP=kitchen();GAP=players>2?14:players>1?20:28;reset();settle();left=210;clean=3+players;tut=false;say(NEWL[level][0]+' · เสิร์ฟให้ได้เงินมากที่สุด');draw()};
 $('c').width=1248;MAP=LEVELS[0][2];
 const LB={M:'เนื้อ',V:'ผัก',R:'ข้าว',F:'ปลา',E:'ไข่',B:'เขียง',S:'เตา',P:'จาน',W:'เสิร์ฟ',K:'ล้าง',T:'ขยะ',X:'ดับไฟ'};
 labels=()=>{g.font='700 9px Mali,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#20130c';g.fillStyle='#fff';

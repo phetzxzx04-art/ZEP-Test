@@ -38,7 +38,7 @@ function scene(){if(shown===country)return;shown=country;const L=LAND[country],b
 function shuffle(map){const g=map.map(r=>[...r]),at=[];g.forEach((r,y)=>r.forEach((t,x)=>{if('MVRFEBSPWKTXAZGH'.includes(t))at.push([y,x])}));
  const k=at.map(([y,x])=>g[y][x]);for(let i=k.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[k[i],k[j]]=[k[j],k[i]]}
  at.forEach(([y,x],i)=>g[y][x]=k[i]);return g.map(r=>r.join(''))}
-const start2=start;start=()=>{country=(country+1+(Math.random()*(LAND.length-1)|0))%LAND.length;start2();MAP=shuffle(MAP);orders=[];add();say('เปิดสาขา '+LAND[country].n+' · ของย้ายที่แล้ว มองหาก่อนนะ');draw()};
+const start2=start;start=()=>{country=pickCountry();start2();MAP=shuffle(MAP);orders=[];add();say('เปิดสาขา '+LAND[country].n+' · ของย้ายที่แล้ว มองหาก่อนนะ');draw()};
 document.head.insertAdjacentHTML('beforeend',`<style>#place{order:-3;height:80px;border-radius:14px;background-size:cover;background-position:bottom;padding:8px 14px;color:#fff;font-weight:700;font-size:18px;text-shadow:0 2px 6px #000}
 #top{order:-2}#orders>div{text-align:left!important;padding:6px 10px}#orders small{opacity:.7;font-size:11px}#orders .say{margin:4px 0;background:#fff;color:#2a0a0a;border-radius:10px;padding:3px 8px;font-size:13px}
 .pc #place{height:118px}#place{position:relative;height:118px!important;padding:0!important}#pname{position:absolute;left:14px;top:6px}#walk{position:absolute;inset:0;width:100%;height:100%}</style>`);
