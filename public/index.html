@@ -96,7 +96,7 @@ let ready=i=>i==='cveg'||Object.values(COOK).includes(i);
 function move(dx,dy){if(over)return;const c=chefs[who];c.dx=dx;c.dy=dy;const x=c.x+dx,y=c.y+dy;if((MAP[y][x]==='.'||MAP[y][x]==='D'&&open)&&!chefs.some(o=>o.x===x&&o.y===y))c.px=c.x,c.py=c.y,c.t=Date.now(),c.x=x,c.y=y,beep(150,.06,'sine',.025),anim();draw()}
 function use(){if(over)return;
 const c=chefs[who],x=c.x+c.dx,y=c.y+c.dy,t=MAP[y][x],k=x+','+y,s=cells[k],h=c.h;
-const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate',A:t==='A'&&ing(0),Z:t==='Z'&&ing(1)}[t];
+const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate',A:t==='A'&&ing(0),Z:t==='Z'&&ing(1),G:t==='G'&&ing(2),H:t==='H'&&ing(3)}[t];
 beep(440,.05);
 if(t==='K'){if(h)say('ต้องมือว่างถึงล้างได้');else if(!dirty)say('ไม่มีจานสกปรก');else if(++wash>=3){wash=0;dirty--;clean++;beep(1300,.3,'sine');say('ล้างสะอาดแล้ว!')}else{[900,600,950].forEach((f,n)=>setTimeout(()=>beep(f,.07,'sawtooth'),n*75));say('ถู ๆ '+wash+'/3')}}
 else if(t==='P'&&!h&&!clean)say('จานหมด! ไปล้างที่อ่าง')
@@ -105,7 +105,7 @@ else if(s&&s.fire){if(h!=='ext')say('🔥 ไปหยิบถังดับ�
 else if(src){if(!h){c.h=src==='plate'?{p:[]}:src;if(src==='plate')clean--}else say('มือเต็มอยู่ ทิ้งหรือวางก่อน')}
 else if(t==='T'){if(h&&h.p)h.p=[];else if(h!=='ext')c.h=null}
 else if(t==='W'){const i=h&&h.p?orders.findIndex(o=>[...o.need].sort().join()===[...h.p].sort().join()):-1;
- if(i>=0){combo=Math.min(3,combo+1);score+=orders[i].need.length*50*combo;pay(orders[i].need.length*50*combo);say(happy(orders[i])+' คอมโบ x'+combo);[523,659,784].forEach((f,n)=>setTimeout(()=>beep(f,.15,'triangle'),n*90));c.st.serve++;fx.push({s:'+'+orders[i].need.length*50*combo,t:Date.now()});tut=false;anim();orders.splice(i,1);c.h=null;back.push(5);if(!orders.length)add()}else combo=0,beep(100,.3),say('ยังไม่ตรงกับออเดอร์ไหนเลย')}
+ if(i>=0){combo=Math.min(3,combo+1);score+=orders[i].need.length*50*combo;pay(orders[i].need.length*50*combo);say(happy(orders[i])+' คอมโบ x'+combo);[523,659,784].forEach((f,n)=>setTimeout(()=>beep(f,.15,'triangle'),n*90));c.st.serve++;fx.push({s:'+'+orders[i].need.length*50*combo,t:Date.now()});tut=false;anim();orders.splice(i,1);c.h=null;back.push(5);if(!orders.length&&left>0)add()}else combo=0,beep(100,.3),say('ยังไม่ตรงกับออเดอร์ไหนเลย')}
 else if(t==='='||t==='B'||t==='S'){
  if(!s){if(!h)say('ช่องนี้ว่าง');else if(t==='S'&&!COOK[h])say('ของชิ้นนี้ขึ้นเตาไม่ได้');else{cells[k]={i:h,n:0,by:c};c.h=null;beep(240,.12,'sine')}}
  else if(h&&h.p&&ready(s.i)&&!h.p.includes(s.i)){h.p.push(s.i);delete cells[k]}
@@ -230,17 +230,17 @@ const pic={cveg:'🥗',kmeat:'🥩',krice:'🍚',kfish:'🐟',kegg:'🍳'};
 cards();
 $('use').textContent=(touch?'✋ ':'E: ')+hint();
 }
-setInterval(()=>{if(over||lobby)return;if(tut)return draw();left--;next++;
+setInterval(()=>{if(over||lobby)return;if(tut)return draw();left--;next++;if(left===0)say('ปิดรับลูกค้าแล้ว เสิร์ฟออเดอร์ที่เหลือให้หมด');if(left<0){left=0;open=true}
 back=back.map(t=>t-1);dirty+=back.filter(t=>t<=0).length;back=back.filter(t=>t>0);
-if(MAP[4].includes('D')&&left%10===0){open=!open;say(open?'🚪 ประตูเปิดแล้ว':'🚪 ประตูปิดแล้ว')}
+if(left>0&&MAP[4].includes('D')&&left%10===0){open=!open;say(open?'🚪 ประตูเปิดแล้ว':'🚪 ประตูปิดแล้ว')}
 for(const k in cells){const[i,j]=k.split(',').map(Number),s=cells[k];if(MAP[j][i]!=='S')continue;s.n++;
  if(COOK[s.i]&&s.n>=5-SV.stove){s.i=COOK[s.i];s.n=0}else if(s.i[0]==='k'&&s.n>=16)s.i='burnt';if(s.i[0]==='k'&&s.n>=10&&s.n<16)beep(990,.08);if(s.n===16&&s.by)s.by.st.burn++;if(s.i==='burnt'&&s.n>=24&&!s.fire){s.fire=true;s.f=0;beep(880,.4);say('🔥 ไฟไหม้เตา!')}if(s.fire){if(s.n%5===0)score-=5}}
 orders.forEach(o=>o.t--);if(orders.some(o=>o.t>0&&o.t<=15))beep(620,.1);if(orders.some(o=>o.t<=0)){combo=0;beep(100,.4);say(angry(orders.find(o=>o.t<=0)));score-=30;orders=orders.filter(o=>o.t>0)}
-if(orders.length<MAXO()&&(next>=GAP||!orders.length)){add();next=0}
+if(left>0&&orders.length<MAXO()&&(next>=GAP||!orders.length)){add();next=0}
 if(rat&&!cells[rat.k]){rat=null;say('เก็บทัน! หนูหนีไปแล้ว')}
 if(rat){if(--rat.t<=0){if(cells[rat.k].i.p)dirty++;delete cells[rat.k];rat=null;beep(150,.4);say('🐭 หนูเอาของไปแล้ว!')}}
 else if(left%25===5){const k=Object.keys(cells).find(k=>MAP[k.split(',')[1]][k.split(',')[0]]==='=');if(k){rat={k,t:5,s:Date.now()};beep(1500,.12,'sine');anim();say('🐭 หนูมาแล้ว! รีบเก็บของ')}}
-if(left<=0)finish();draw()},1000);
+if(left<=0&&!orders.length)finish();draw()},1000);
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>move(...b.dataset.d.split(',').map(Number)));
 $('use').onclick=use;$('sw').onclick=swap;$('ds').onclick=dash;const th=$('th'),pid=()=>players<2?0:who;th.style.touchAction='none';th.oncontextmenu=e=>e.preventDefault();
 th.onpointerdown=()=>{aim.add(pid());anim()};th.onpointerup=()=>{if(aim.delete(pid())){toss();draw()}};th.onpointerleave=th.onpointercancel=()=>{aim.clear();draw()};
@@ -292,4 +292,4 @@ document.body.insertAdjacentHTML('beforeend','<div id="sh" hidden><div class="bo
 $('mu').insertAdjacentHTML('beforebegin','<button id="up">🛒 อัปร้าน</button>');
 $('up').onclick=()=>{if(over)return;over=true;paused=Date.now();aim.clear();shopUI();$('shbody').append($('wallet'),$('shop'));$('sh').hidden=false};
 $('back').onclick=()=>{$('sh').hidden=true;$('l0').before($('wallet'),$('shop'));if(rat)rat.s+=Date.now()-paused;over=false;anim();draw()};
-</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="full.js"></script><script src="discord.js"></script><script src="net.js"></script><script src="theme.js"></script><script src="maps.js"></script><script src="mobile.js"></script></body></html>
+</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="full.js"></script><script src="discord.js"></script><script src="net.js"></script><script src="theme.js"></script><script src="mobile.js"></script></body></html>

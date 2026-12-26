@@ -67,7 +67,7 @@ function guess(c,a,d){
  const x=c.x+c.dx,y=c.y+c.dy,t=MAP[y][x],k=x+','+y,s=cells[k],h=c.h;
  if(a==='toss'){if(!h||h.p||h==='ext')return;let{m,land,end}=path(c);if(m)m.h=h;if(!end){end=land||[c.x+c.dx*2,c.y+c.dy*2];if(land)cells[land.join()]={i:h,n:0}}
   c.h=null;return{i:h,a:[c.x,c.y],b:end,t:Date.now()}}
- const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate',A:t==='A'&&ing(0),Z:t==='Z'&&ing(1)}[t];
+ const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate',A:t==='A'&&ing(0),Z:t==='Z'&&ing(1),G:t==='G'&&ing(2),H:t==='H'&&ing(3)}[t];
  if(t==='X'){if(!h)c.h='ext';else if(h==='ext')c.h=null}
  else if(s&&s.fire)return;
  else if(src){if(!h&&(src!=='plate'||clean)){c.h=src==='plate'?{p:[]}:src;if(src==='plate')clean--}}

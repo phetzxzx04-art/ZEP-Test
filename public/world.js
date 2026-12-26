@@ -22,7 +22,7 @@ const TYPE=[
 ['🧒','เด็กน้อย','หนูหิวแล้วค่ะ','ยังไม่เสร็จอีกเหรอ','แง! จะฟ้องแม่!','เย้! อร่อยที่สุด','แม่คะ กลับบ้าน!']];
 let country=0;
 const FPIC={cveg:'🥗',kmeat:'🥩',krice:'🍚',kfish:'🐟',kegg:'🍳'};
-add=()=>{const L=LAND[country],m=L.food[Math.random()*(4+level)|0],t=45+m[1].length*30+(players<2?20:0)+SV.calm*12;
+add=()=>{const L=LAND[country],m=L.food[Math.random()*Math.min(L.food.length,level<4?5+level:99)|0],t=45+m[1].length*30+(players<2?20:0)+SV.calm*12;
  orders.push({n:m[0],need:m[1],t,max:t,p:Math.random()*TYPE.length|0,w:L.who[Math.random()*4|0]})};
 const tag=o=>{const T=TYPE[o.p]||TYPE[1];return[T,T[0]+' '+o.w]};
 happy=o=>{const[T,w]=tag(o);return w+': “'+T[5]+'”'};
@@ -35,7 +35,7 @@ function scene(){if(shown===country)return;shown=country;const L=LAND[country],b
  $('pname').textContent='📍 '+L.n;$('place').style.backgroundImage=bg;
  document.body.style.setProperty('background',`${bg} center/cover fixed`,'important')}
 // สลับตำแหน่งสถานีรอบครัว (ตำแหน่งเดิมทุกช่อง จึงเดินถึงได้ทั้งหมด)
-function shuffle(map){const g=map.map(r=>[...r]),at=[];g.forEach((r,y)=>r.forEach((t,x)=>{if('MVRFEBSPWKTXAZ'.includes(t))at.push([y,x])}));
+function shuffle(map){const g=map.map(r=>[...r]),at=[];g.forEach((r,y)=>r.forEach((t,x)=>{if('MVRFEBSPWKTXAZGH'.includes(t))at.push([y,x])}));
  const k=at.map(([y,x])=>g[y][x]);for(let i=k.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[k[i],k[j]]=[k[j],k[i]]}
  at.forEach(([y,x],i)=>g[y][x]=k[i]);return g.map(r=>r.join(''))}
 const start2=start;start=()=>{country=(country+1+(Math.random()*(LAND.length-1)|0))%LAND.length;start2();MAP=shuffle(MAP);orders=[];add();say('เปิดสาขา '+LAND[country].n+' · ของย้ายที่แล้ว มองหาก่อนนะ');draw()};

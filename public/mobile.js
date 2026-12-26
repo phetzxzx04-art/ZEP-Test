@@ -61,7 +61,7 @@ ${M} #tolobby{grid-area:back;align-self:start;margin:0!important;padding:5px!imp
  ${M} .a button{width:56px;height:56px!important}${M} .a #use{width:72px;height:72px!important}
  ${M} #tolobby{grid-area:joy;justify-self:start;z-index:2}
  ${M} #lobby{grid-area:ord;margin-top:34px!important;max-height:calc(100% - 170px);overflow:auto;align-content:flex-start}
- ${M} #levels{flex-direction:column}
+ ${M} #levels{grid-template-columns:repeat(2,1fr);max-height:140px}
 }
 </style>`);
 })();

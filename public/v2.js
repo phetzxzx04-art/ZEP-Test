@@ -1,8 +1,26 @@
 // ด่าน เมนู สมดุล และหน้าตาใหม่
-const NEWL=[
-['ครัวกว้าง','เดินสะดวก 5 เมนู',['##F#E##B#B###','M...........B','V...........#','R...........B','###..===..###','S...........W','S...........K','P...........T','#X##S##S###K#']],
-['ครัวสองฝั่ง','ส่งของข้ามเคาน์เตอร์ 9 เมนู',['##F#E##B#B###','M...........B','V...........#','R...........B','======.======','S...........W','S...........K','P...........T','#X##S##S###K#']],
-['ครัวประตูกล','ประตูเปิดปิดเอง 12 เมนู',['##F#E##B#B###','M...........B','V...........#','R...........B','##D##===##D##','S...........W','S...........K','P...........T','#X##S##S###K#']]];
+const NEWL=(()=>{const F='...........';
+const PLAN=[
+['ครัวเปิดโล่ง',[F,F,F,F,F,F,F]],
+['สายพานกลาง',[F,F,F,'.=========.',F,F,F]],
+['เกาะกลางครัว',[F,F,'...=====...','...=###=...','...=====...',F,F]],
+['สองเกาะคู่',[F,F,'..==...==..','..==...==..','..==...==..',F,F]],
+['เสาสี่ต้น',[F,'...#...#...',F,'....===....',F,'...#...#...',F]],
+['กากบาท',[F,'.....=.....','.....=.....','..===#===..','.....=.....','.....=.....',F]],
+['ครัวรูปตัวยู',[F,'.=.......=.','.=.......=.','.=.......=.','.=========.',F,F]],
+['ทางซิกแซก',[F,F,'.#######...',F,'...#######.',F,F]],
+['ครัวส่งต่อ',[F,F,F,'=====.=====',F,F,F]],
+['ประตูคู่',[F,F,F,'#D##===##D#',F,F,F]],
+['ตลาดแผงลอย',[F,'.=...=...=.',F,'...=...=...',F,'.=...=...=.',F]],
+['ครัวตัวเอช',[F,'.=.......=.','.=.......=.','.=========.','.=.......=.','.=.......=.',F]],
+['ห้องเพชร',[F,F,'.....#.....','...==#==...','.....#.....',F,F]],
+['สามช่องทาง',[F,F,'.====.====.',F,'.====.====.',F,F]],
+['บันได',[F,'.=.=.......','....==.....','.......==..','.........=.',F,F]],
+['ประตูกลาง',[F,F,F,'====#D#====',F,F,F]],
+['วงแหวน',[F,'...........','..###.###..','..=.....=..','..###.###..',F,F]],
+['ครัวบอส',[F,'.#...=...#.',F,'==D==#==D==',F,'.#...=...#.',F]]];
+const L='MVR#SSP',R='B###WKT';
+return PLAN.map(([n,rows],i)=>[n,i<4?'เมนู '+(5+i)+' อย่าง':'ครบทุกเมนู',['##F#E##B#B###',...rows.map((r,j)=>L[j]+r+R[j]),'#X#GS#HS###K#']])})();
 LEVELS.splice(0,3,...NEWL.map(([n,,m])=>[n,0,m]));
 MENU.splice(0,MENU.length,...[['สลัด',['cveg']],['สเต็ก',['kmeat']],['ไข่ดาว',['kegg']],['ข้าวหน้าเนื้อ',['kmeat','krice']],['ข้าวไข่ดาว',['kegg','krice']],
 ['ปลาย่างสลัด',['cveg','kfish']],['ข้าวหน้าปลา',['kfish','krice']],['สเต็กไข่',['kegg','kmeat']],['สลัดไข่',['cveg','kegg']],
@@ -25,7 +43,7 @@ main .box,#orders>div{margin:0;background:#1d0b0b;border:1px solid #ffffff1f;bor
 #c{border:0;border-radius:16px;box-shadow:0 0 0 3px #7a1515}
 #orders{min-height:68px;order:-1}#orders>div{font-size:15px;border-top:4px solid #ff4d4d;max-width:240px}
 #msg{text-align:center;font-size:14px}
-#lobby{flex-wrap:wrap}#levels{display:flex;gap:8px;width:100%}#levels button{flex:1;padding:10px;font-size:15px}#levels small{display:block;font-size:11px;opacity:.75}
+#lobby{flex-wrap:wrap}#levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;max-height:200px;overflow-y:auto;padding-bottom:6px}#levels button{padding:5px;font-size:12px}#levels small{display:block;font-size:11px;opacity:.75}
 #levels button.on{background:#d62828!important;border-color:#fff}
 .pc .pad,.pad{padding:0;gap:10px}.pc .a{display:flex;flex-wrap:wrap;width:100%;gap:10px;align-items:center}.pc .a button{flex:1}
 button,.d button,.a button{border-radius:12px!important;background:#8f1616!important;border:1px solid #ffffff2b!important;box-shadow:0 3px 0 #2a0000!important}

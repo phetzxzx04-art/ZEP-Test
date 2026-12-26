@@ -3,7 +3,7 @@
 const hash=s=>[...(s||'ก')].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
 const BASE={cveg:['ผัก','หั่น'],kmeat:['เนื้อ','หั่น+เตา'],kfish:['ปลา','หั่น+เตา'],krice:['ข้าว','เตา'],kegg:['ไข่','เตา']};
 const info=k=>{const icon=(FPIC[k]||'🍽').replace(/🔪|🔥/g,'');if(BASE[k])return[icon,...BASE[k]];
- const e=EX[ID.indexOf(k.slice(1,3))][k[0]==='c'?0:1];return[icon,e[0],k[0]==='c'?'หั่น':'เตา']};
+ const e=EX[ID.indexOf(k.slice(1,3))]['abcd'.indexOf(k[3])];return[icon,e[0],k[0]==='c'?'หั่น':'เตา']};
 function face(o,mood){const n=hash(o.w),p=o.p??1,
  skin=['#ffd9b8','#f0b98f','#d49a70','#a06a47'][n%4],hair=['#2b1b17','#6b3f22','#d9a441','#a8322a'][(n>>3)%4],
  shirt=['#e8604c','#43a047','#7e57c2','#37474f','#f0a52e','#ec6fa8'][p];
