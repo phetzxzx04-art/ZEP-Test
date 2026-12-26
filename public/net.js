@@ -50,13 +50,31 @@ setInterval(snap,50);
 let seq=Date.now(),pend=[];
 function predict(c,d){const[dx,dy]=DIR[d],x=c.x+dx,y=c.y+dy;c.dx=dx;c.dy=dy;
  if((MAP[y][x]==='.'||MAP[y][x]==='D'&&open)&&!chefs.some(o=>o!==c&&o.x===x&&o.y===y))c.x=x,c.y=y}
+// ทำล่วงหน้าบนจอเพื่อน (เฉพาะภาพ ไม่แตะคะแนน/เงิน) ผลจริงมาจากหัวห้อง
+function guess(c,a,d){
+ if(a==='move')return predict(c,d);
+ if(a==='dash'){const f=DIR.findIndex(v=>v[0]===c.dx&&v[1]===c.dy);if(f>=0)for(let i=0;i<3;i++)predict(c,f);return}
+ const x=c.x+c.dx,y=c.y+c.dy,t=MAP[y][x],k=x+','+y,s=cells[k],h=c.h;
+ if(a==='toss'){if(!h||h.p||h==='ext')return;let{m,land,end}=path(c);if(m)m.h=h;if(!end){end=land||[c.x+c.dx*2,c.y+c.dy*2];if(land)cells[land.join()]={i:h,n:0}}
+  c.h=null;return{i:h,a:[c.x,c.y],b:end,t:Date.now()}}
+ const src={M:'meat',V:'veg',R:'rice',F:'fish',E:'egg',P:'plate'}[t];
+ if(t==='X'){if(!h)c.h='ext';else if(h==='ext')c.h=null}
+ else if(s&&s.fire)return;
+ else if(src){if(!h&&(src!=='plate'||clean)){c.h=src==='plate'?{p:[]}:src;if(src==='plate')clean--}}
+ else if(t==='T'){if(h&&h.p)h.p=[];else if(h!=='ext')c.h=null}
+ else if(t==='W'){if(h&&h.p&&orders.some(o=>o.need.join()===[...h.p].sort().join()))c.h=null}
+ else if(t==='='||t==='B'||t==='S'){
+  if(!s){if(h&&(t!=='S'||COOK[h])){cells[k]={i:h,n:0};c.h=null}}
+  else if(h&&h.p&&ready(s.i)&&!h.p.includes(s.i)){h.p.push(s.i);delete cells[k]}
+  else if(s.i.p&&ready(h)&&!s.i.p.includes(h)){s.i.p.push(h);c.h=null}
+  else if(!h){if(t==='B'&&['meat','veg','fish'].includes(s.i)){if(++s.n>=3)s.i='c'+s.i}else{c.h=s.i;delete cells[k]}}}}
 function apply(s){const off=Date.now()-s.now,old=chefs||[];
 if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
  ({lobby,chefs,cells,score,left,fly,rat,open,clean,dirty,wash}=s);
  const k={};orders=s.orders.map(o=>k[o.id]=Object.assign(known[o.id]||{},o));known=k;
  SV.money=s.money;LOOKS=s.looks;MAP=LEVELS[0][2];aim.clear();s.aim.forEach(a=>aim.add(a));
  who=chefs[seat]?seat:0;
- live=!s.over;pend=pend.filter(p=>p.n>s.acks[seat]);if(live&&chefs[seat])pend.forEach(p=>predict(chefs[seat],p.d));
+ live=!s.over;pend=pend.filter(p=>p.n>s.acks[seat]);if(live&&chefs[seat])pend.forEach(p=>guess(chefs[seat],p.a,p.d));
  chefs.forEach((c,i)=>{const o=old[i];if(!o){c.t=0;return}
   if(o.x!==c.x||o.y!==c.y)c.px=o.x,c.py=o.y,c.t=Date.now();else c.px=o.px,c.py=o.py,c.t=o.t});players=chefs.length;$('msg').textContent=s.msg;
  $('menu').hidden=!s.over&&!!chefs[seat];bar();$('res').textContent=chefs[seat]?(s.res||'รอหัวห้องเปิดร้าน'):'รอเข้าร่วมวันถัดไป';anim();draw()}
@@ -64,7 +82,8 @@ function guest(){over=true;tut=false;$('openshop').hidden=true;
  ['l0','shop','wallet','up','sw'].forEach(i=>$(i)&&($(i).hidden=true));$('n').parentElement.hidden=true;$('diff').parentElement.hidden=true;
  let moved=0;
  const a=(a,d)=>{const n=++seq;tx({t:'a',a,d,n});const c=chefs&&chefs[seat];
-  if(a==='move'&&live&&c){pend.push({n,d});const x=c.x,y=c.y;predict(c,d);if(x!==c.x||y!==c.y)c.px=x,c.py=y,c.t=Date.now(),beep(150,.06,'sine',.025);anim();draw()}};
+  if(a==='aim'||!live||!c)return;pend.push({n,a,d});const x=c.x,y=c.y,f=guess(c,a,d);if(f)fly=f;
+  if(x!==c.x||y!==c.y)c.px=x,c.py=y,c.t=Date.now();beep(a==='move'?150:440,.06,'sine',a==='move'?.025:.07);anim();draw()};
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>a('move',DIR.findIndex(d=>d.join()===b.dataset.d)));
  $('use').onclick=()=>a('use');$('ds').onclick=()=>a('dash');
  $('th').onpointerdown=()=>a('aim');$('th').onpointerup=()=>a('toss');$('th').onpointerleave=$('th').onpointercancel=null;
