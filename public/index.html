@@ -50,13 +50,12 @@ button,.d button,#th,#ds,#sw,#menu button{background:linear-gradient(#5a0505,#36
 html body{display:flex;margin:0;min-height:100vh;min-height:100dvh}html body main{margin:auto}.touch main{width:min(100%,420px)}.pc main{align-content:center}
 .vol{display:flex;gap:6px;align-items:center;grid-column:1/-1;font-size:14px}.vol input{flex:1;min-width:0;accent-color:#d62424}#opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;font-size:13px}#opts select{width:100%;font:inherit;background:#1c0000;color:#fff;border:1px solid #a52a2a;border-radius:8px;padding:4px}#pv{background:#f3d9ad;border-radius:12px}
 #orders>div{font-size:22px;line-height:1.4}.a button::before,#menu button::before{width:24px;height:24px;vertical-align:-6px}
-.pc main{grid-template-columns:max(360px,min(calc((100vh - 30px)*.79),calc(100vw - 340px))) 320px}.pc #cu{grid-column:1;grid-row:1}.pc #c{grid-row:2/span 5}
+.pc main{grid-template-columns:max(360px,min(calc((100vh - 30px)*.79),calc(100vw - 340px))) 320px}.pc #c{grid-row:2/span 5}
 .pc main{grid-template-columns:600px 340px;flex:none}.pc #orders{flex-wrap:nowrap;gap:6px}.pc #orders>div{min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 2px 8px}.pc body,body.pc{overflow:hidden}
 #up{grid-column:1/-1}#sh{position:fixed;inset:0;z-index:6;display:grid;place-items:center;overflow:auto;background:#000d;text-align:center}#sh[hidden]{display:none}#sh .box{width:min(360px,calc(100% - 24px));background:#1c0000}#sh button{display:block;width:100%;margin:8px 0;padding:10px;font-size:15px}
 #menu .box>:not(#dress){display:none!important}#dress button{display:block;width:100%;margin:8px 0;padding:12px;font-size:16px}#dress button[hidden]{display:none}#dress button::before{display:none}#opts label:first-child{display:none}#msg{white-space:pre-line}
 </style></head><body><main>
 <div class="box" id="top"></div>
-<canvas id="cu" width="864" height="216" aria-label="ลูกค้าหน้าร้าน"></canvas>
 <canvas id="c" width="864" height="864"></canvas>
 <div class="box" id="tip" hidden><span id="tiptext"></span> <button id="skip">ข้าม</button></div>
 <div class="box" id="orders"></div>
@@ -271,29 +270,7 @@ function opts(){const box=$('opts');box.textContent='';const add=(label,items,va
 add('เชฟ',['ฟ้า','ชมพู','เขียว','ส้ม'],ed,v=>{ed=v;setTimeout(opts)});OPT.forEach(([k,label,items])=>add(label,items,LOOKS[ed][k],v=>LOOKS[ed][k]=v))}
 opts();preview();
 </script><script>
-const cg=$('cu').getContext('2d'),NAMES=['มะลิ','ต้น','ฝ้าย','โจ้','แนน','บอย','พลอย','ก้อง'],PIC={cveg:'🥗',kmeat:'🥩',krice:'🍚',kfish:'🐟',kegg:'🍳'};
-let cus=[],cn=0,last=0;
-function box(x,y,w,h,c,q=0){cg.fillStyle=c;cg.beginPath();cg.roundRect(x,y,w,h,q);cg.fill()}
-function dot(x,y,rad,c){cg.fillStyle=c;cg.beginPath();cg.arc(x,y,rad,0,7);cg.fill()}
-function shop(now){requestAnimationFrame(shop);const dt=Math.min(50,now-last);last=now;
-orders.forEach(q=>{if(!cus.some(c=>c.q===q)){cus.push({q,x:310,n:cn++})}});
-if(orders.length)cus=cus.filter(c=>orders.includes(c.q)||!c.gone||c.x<320);
-cg.setTransform(3,0,0,3,0,0);box(0,0,288,72,'#2a0505');cg.translate(0,16);box(0,44,288,12,'#5b4a44');for(let i=0;i<12;i++)box(i*24,0,12,7,'#c41f1f');
-cus.forEach(c=>{const here=orders.includes(c.q);if(!here&&!c.gone)c.gone=c.q.t>0?'😋':'😡';
-const goal=here?30+orders.indexOf(c.q)*88:330,d=goal-c.x,step=Math.sign(d)*Math.min(Math.abs(d),dt*(c.gone==='😡'?.035:.07));c.x+=step;
-const b=step?Math.sin(now/70)*2:0,x=c.x,y=30-Math.abs(b);
-box(x-6+b,44,4,6,'#201410');box(x+2-b,44,4,6,'#201410');box(x-8,y+2,16,14,['#3f8fd6','#d65ab0','#4caf50','#f08c2e','#9b6bd6'][c.n%5],5);
-dot(x,y-4,8,'#ffd3a8');box(x-8,y-13,16,7,['#1d1410','#6b3f22','#e8b84a'][c.n%3],4);dot(x-3,y-4,1.3,'#111');dot(x+3,y-4,1.3,'#111');
-cg.textAlign='center';cg.font='700 9px Mali,sans-serif';cg.fillStyle='#fff';cg.fillText(NAMES[c.n%8],x,55);
-box(x+10,y-18,44,17,'#fff',7);cg.font='11px sans-serif';cg.fillStyle='#000';cg.fillText(c.gone||c.q.need.map(k=>PIC[k]).join(''),x+32,y-5);
-const mood=c.gone?(c.gone==='😡'?3:2):c.q.t<=30?1:0,i=c.n+(mood===1?Math.floor(c.q.t/10):0),say2=SAY[mood][i%SAY[mood].length];
-if(c.line!==say2)c.line=say2,c.at=now;
-const txt=Array.from(say2).slice(0,Math.floor((now-c.at)/55)).join('');
-if(txt){cg.font='700 8px Mali,sans-serif';const w=Math.min(86,cg.measureText(say2).width+10),bx=Math.max(1,Math.min(287-w,x-w/2+8));box(bx,-15,w,13,mood%2?'#ffe14d':'#fff',5);cg.fillStyle=mood%2?'#a00000':'#222';cg.fillText(txt,bx+w/2,-6,w-6)}})}
-const SAY=[['หิวแล้วนะ!','เร็ว ๆ เลยเชฟ','ท้องร้องแล้วว','ขออร่อย ๆ นะ','อย่าทำไหม้ล่ะ'],['ปลูกข้าวอยู่เหรอ!','เชฟหลับป่ะเนี่ย!','รอจนรากงอกแล้ว!','ไปจับปลาเองเหรอ!','หิวจนจะกินโต๊ะ!'],['ค่อยยังชั่วหน่อย','อร่อยจนหายโกรธ','ช้าแต่ก็ให้อภัย'],['ไม่กินแล้วโว้ย!!','ร้านนี้เต่าทำเหรอ!','กลับไปต้มมาม่าก็ได้!','จะฟ้องแม่เชฟ!']];
-requestAnimationFrame(shop);
-</script><script>
-if(touch===false){const m=document.querySelector('main'),fit=()=>{m.style.zoom=1;const b=m.getBoundingClientRect();if(b.width&&b.height)m.style.zoom=Math.min((innerWidth-8)/b.width,(innerHeight-8)/b.height)};let key='';const refit=()=>{const k=[innerWidth,innerHeight,lobby,document.fonts.status].join();if(k!==key){key=k;fit()}};addEventListener('resize',refit);setInterval(refit,200);refit()}
+if(false){const m=document.querySelector('main'),fit=()=>{m.style.zoom=1;const b=m.getBoundingClientRect();if(b.width&&b.height)m.style.zoom=Math.min((innerWidth-8)/b.width,(innerHeight-8)/b.height)};let key='';const refit=()=>{const k=[innerWidth,innerHeight,lobby,document.fonts.status].join();if(k!==key){key=k;fit()}};addEventListener('resize',refit);setInterval(refit,200);refit()}
 </script><script>
 const DIFF=[['ง่าย',105,32,1],['ปกติ',75,25,1.2],['ยาก',55,18,1.5]];
 MENU.push(['ข้าวปลาไข่',['kegg','kfish','krice']],['ข้าวผักไข่',['cveg','kegg','krice']],['มหาเฮง',['cveg','kegg','kfish','kmeat']]);
@@ -315,4 +292,4 @@ document.body.insertAdjacentHTML('beforeend','<div id="sh" hidden><div class="bo
 $('mu').insertAdjacentHTML('beforebegin','<button id="up">🛒 อัปร้าน</button>');
 $('up').onclick=()=>{if(over)return;over=true;paused=Date.now();aim.clear();shopUI();$('shbody').append($('wallet'),$('shop'));$('sh').hidden=false};
 $('back').onclick=()=>{$('sh').hidden=true;$('l0').before($('wallet'),$('shop'));if(rat)rat.s+=Date.now()-paused;over=false;anim();draw()};
-</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="discord.js"></script><script src="net.js"></script></body></html>
+</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="full.js"></script><script src="discord.js"></script><script src="net.js"></script></body></html>

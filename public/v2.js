@@ -17,7 +17,7 @@ labels=()=>{g.font='700 9px Mali,sans-serif';g.textAlign='center';g.lineWidth=3;
 MAP.forEach((row,j)=>[...row].forEach((t,i)=>{if(!LB[t])return;const s=t==='P'?'จาน×'+clean:LB[t],x=i*32+16,y=j*32+30;g.strokeText(s,x,y);g.fillText(s,x,y)}))}
 document.head.insertAdjacentHTML('beforeend',`<style>
 html body{background:radial-gradient(ellipse at top,#4a0a0a,#120303 55%,#050505)!important}
-#cu{display:none}main{align-items:stretch!important}#top{order:-2}
+main{align-items:stretch!important}#top{order:-2}
 html body main,html body.pc main{display:flex;flex-direction:column;gap:10px;width:min(96vw,980px);max-width:none;background:#ffffff08;border:1px solid #ffffff1a;border-radius:24px;padding:14px;box-shadow:0 20px 60px #000a}
 html body.touch main{width:100%;padding:8px}
 main .box,#orders>div{margin:0;background:#1d0b0b;border:1px solid #ffffff1f;border-radius:14px;box-shadow:none;color:#fbeaea}
