@@ -104,7 +104,7 @@ else if(t==='X'){if(!h)c.h='ext';else if(h==='ext')c.h=null;else say('มือ�
 else if(s&&s.fire){if(h!=='ext')say('🔥 ไปหยิบถังดับเพลิงมาก่อน!');else{beep(120,.2,'sawtooth');if(++s.f>=3){delete cells[k];say('ดับไฟได้แล้ว!')}}}
 else if(src){if(!h){c.h=src==='plate'?{p:[]}:src;if(src==='plate')clean--}else say('มือเต็มอยู่ ทิ้งหรือวางก่อน')}
 else if(t==='T'){if(h&&h.p)h.p=[];else if(h!=='ext')c.h=null}
-else if(t==='W'){const i=h&&h.p?orders.findIndex(o=>o.need.join()===[...h.p].sort().join()):-1;
+else if(t==='W'){const i=h&&h.p?orders.findIndex(o=>[...o.need].sort().join()===[...h.p].sort().join()):-1;
  if(i>=0){combo=Math.min(3,combo+1);score+=orders[i].need.length*50*combo;pay(orders[i].need.length*50*combo);say(happy(orders[i])+' คอมโบ x'+combo);[523,659,784].forEach((f,n)=>setTimeout(()=>beep(f,.15,'triangle'),n*90));c.st.serve++;fx.push({s:'+'+orders[i].need.length*50*combo,t:Date.now()});tut=false;anim();orders.splice(i,1);c.h=null;back.push(5);if(!orders.length)add()}else combo=0,beep(100,.3),say('ยังไม่ตรงกับออเดอร์ไหนเลย')}
 else if(t==='='||t==='B'||t==='S'){
  if(!s){if(!h)say('ช่องนี้ว่าง');else if(t==='S'&&!COOK[h])say('ของชิ้นนี้ขึ้นเตาไม่ได้');else{cells[k]={i:h,n:0,by:c};c.h=null;beep(240,.12,'sine')}}
@@ -208,7 +208,7 @@ for(const k in cells){const[i,j]=k.split(',').map(Number),s=cells[k],x=i*32,y=j*
 if(t==='B'&&s.n>0&&s.n<3){r(x+4,y,24,5,'#333',2);r(x+5,y+1,22*s.n/3,3,'#7ee05a')}
 if(t==='S'){const done=s.i[0]==='k'||s.i==='burnt';r(x+3,y-1,26,6,'#333',3);r(x+4,y,done?24:24*s.n/5,4,done?(s.n>9||s.i==='burnt'?'#ff4040':'#7ee05a'):'#ffc93c',2)}}
 for(const k in cells)if(cells[k].fire){const[i,j]=k.split(',').map(Number),x=i*32+16,y=j*32+14,w=left%2*3;o(x,y,11+w,13,'#ff5722');o(x-3,y+3,6,9+w,'#ffb300');o(x+3,y+5,4,6,'#fff176')}
-chefs.forEach((c,n)=>{const e=Date.now()-(c.t||0),p=Math.min(1,e/160),walk=e<200,sw=walk?Math.sin(e/200*Math.PI*2):0;g.shadowColor='#2a1408';g.shadowBlur=5;
+chefs.forEach((c,n)=>{const e=Date.now()-(c.t||0),p=Math.min(1,e/115),walk=e<150,sw=walk?Math.sin(e/200*Math.PI*2):0;g.shadowColor='#2a1408';g.shadowBlur=5;
 const x=((c.px??c.x)*(1-p)+c.x*p)*32+16,y0=c.y*32*p+(c.py??c.y)*32*(1-p)+16,y=y0-Math.abs(sw)*3;
 o(x,y0+13,11,4,'#0004');r(x-7+sw*c.dx*5,y0+9-Math.max(0,sw)*5,5,6,'#3a2a20',2);r(x+2-sw*c.dx*5,y0+9-Math.max(0,-sw)*5,5,6,'#3a2a20',2);
 dress(LOOKS[n],c,x,y,sw);
@@ -292,4 +292,4 @@ document.body.insertAdjacentHTML('beforeend','<div id="sh" hidden><div class="bo
 $('mu').insertAdjacentHTML('beforebegin','<button id="up">🛒 อัปร้าน</button>');
 $('up').onclick=()=>{if(over)return;over=true;paused=Date.now();aim.clear();shopUI();$('shbody').append($('wallet'),$('shop'));$('sh').hidden=false};
 $('back').onclick=()=>{$('sh').hidden=true;$('l0').before($('wallet'),$('shop'));if(rat)rat.s+=Date.now()-paused;over=false;anim();draw()};
-</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="full.js"></script><script src="discord.js"></script><script src="net.js"></script></body></html>
+</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="full.js"></script><script src="discord.js"></script><script src="net.js"></script><script src="theme.js"></script></body></html>

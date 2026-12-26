@@ -72,7 +72,7 @@ function guess(c,a,d){
  else if(s&&s.fire)return;
  else if(src){if(!h&&(src!=='plate'||clean)){c.h=src==='plate'?{p:[]}:src;if(src==='plate')clean--}}
  else if(t==='T'){if(h&&h.p)h.p=[];else if(h!=='ext')c.h=null}
- else if(t==='W'){if(h&&h.p&&orders.some(o=>o.need.join()===[...h.p].sort().join()))c.h=null}
+ else if(t==='W'){if(h&&h.p&&orders.some(o=>[...o.need].sort().join()===[...h.p].sort().join()))c.h=null}
  else if(t==='='||t==='B'||t==='S'){
   if(!s){if(h&&(t!=='S'||COOK[h])){cells[k]={i:h,n:0};c.h=null}}
   else if(h&&h.p&&ready(s.i)&&!h.p.includes(s.i)){h.p.push(s.i);delete cells[k]}

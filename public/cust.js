@@ -3,7 +3,7 @@
 const hash=s=>[...(s||'ก')].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
 const BASE={cveg:['ผัก','หั่น'],kmeat:['เนื้อ','หั่น+เตา'],kfish:['ปลา','หั่น+เตา'],krice:['ข้าว','เตา'],kegg:['ไข่','เตา']};
 const info=k=>{const icon=(FPIC[k]||'🍽').replace(/🔪|🔥/g,'');if(BASE[k])return[icon,...BASE[k]];
- const e=EX[ID.indexOf(k.slice(1,3))][k[0]==='c'?0:1];return[icon,e[0][0],k[0]==='c'?'หั่น':'เตา']};
+ const e=EX[ID.indexOf(k.slice(1,3))][k[0]==='c'?0:1];return[icon,e[0],k[0]==='c'?'หั่น':'เตา']};
 function face(o,mood){const n=hash(o.w),p=o.p??1,
  skin=['#ffd9b8','#f0b98f','#d49a70','#a06a47'][n%4],hair=['#2b1b17','#6b3f22','#d9a441','#a8322a'][(n>>3)%4],
  shirt=['#e8604c','#43a047','#7e57c2','#37474f','#f0a52e','#ec6fa8'][p];
@@ -22,8 +22,9 @@ function face(o,mood){const n=hash(o.w),p=o.p??1,
  if(p===2&&mood<2)h+=S('M18 28l11 2M46 28l-11 2',3.5);
  if(p===4)h+=C(52,62,8,'#ffd54f')+`<text x="52" y="66" font-size="11" font-weight="700" text-anchor="middle" fill="#6d4c00">฿</text>`;
  return `<svg class="who" viewBox="0 0 64 76" aria-hidden="true">${h}</svg>`}
+window.face=face;
 cards=()=>{const h=orders.map(o=>{const T=TYPE[o.p]||TYPE[1],r=Math.max(0,o.t/(o.max||75)),m=r>.6?0:r>.3?1:2,col=['#2e9e44','#f57c00','#e53935'][m];
- return `<div class="cust" style="border-color:${col}"><header>${face(o,m)}<span><b>${o.w}</b><small>${T[1]}</small><em>${o.n}</em></span></header><ul>${o.need.map(k=>{const[i,name,how]=info(k);return `<li><i>${i}</i><b>${name}</b><small>${how}</small></li>`}).join('')}</ul><p>“${T[2+m]}”</p><div class="wait"><div style="width:${r*100}%;background:${col}"></div></div></div>`}).join('');
+ return `<div class="cust${Date.now()-(o.seen||=Date.now())<450?' new':''}" style="border-color:${col}"><header>${face(o,m)}<span><b>${o.w}</b><small>${T[1]}</small><em>${o.n}</em></span></header><ul>${o.need.map(k=>{const[i,name,how]=info(k);return `<li><i>${window.IC?IC(i):''}</i><b>${name}</b><small>${how}</small></li>`}).join('')}</ul><p>“${T[2+m]}”</p><div class="wait"><div style="width:${r*100}%;background:${col}"></div></div></div>`}).join('');
  if($('orders').innerHTML!==h)$('orders').innerHTML=h;scene()};
 const Q='html body main #orders';
 document.head.insertAdjacentHTML('beforeend',`<style>
