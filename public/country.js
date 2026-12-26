@@ -13,38 +13,30 @@ const PLAN=[
 [F,'.=====.....',F,'.....=====.',F], // อินเดีย: ซอกเครื่องเทศ
 [F,'..#.....#..','....===....','..#.....#..',F], // ฝรั่งเศส: บิสโทร
 [F,'.=.=...=.=.','.=.......=.','.=.=...=.=.',F]]; // เวียดนาม: ถนนโคมไฟ
-// floor1,floor2,ลายพื้น,ผนัง,ลายผนัง,เคาน์เตอร์บน,ล่าง,ธง,ของตกแต่ง
+// พื้น1,พื้น2 (สีใกล้กัน),ผนัง,ลายผนัง,ขอบผนัง,เคาน์เตอร์บน,ล่าง,ชนิดผนัง
 const S=[
-['#d9a066','#c98d52','plank','#1f6f5c','#ffd35c','#e8b36b','#9a5b25',['#a51931','#fff','#2d2a4a','#fff'],'lotus'],
-['#cfd8a0','#bfca8c','mat','#3a2a22','#f4ead5','#f2d7a6','#b5854a',['#fff','#bc002d'],'sakura'],
-['#f7efe0','#c9483b','check','#8c3b22','#e8a37a','#e9e2d0','#a89a80',['#009246','#fff','#ce2b37'],'grape'],
-['#e8a33d','#d9822b','diamond','#0f7c8a','#ffdd57','#f07a9b','#b03a63',['#006847','#fff','#ce1126'],'cactus'],
-['#e8e8e8','#2b2b33','check','#1d3461','#ff4d6d','#d5dde5','#7d8a99',['#b22234','#fff','#3c3b6e','#fff'],'star'],
-['#c9a27a','#b88f66','plank','#34495e','#e9eef2','#a7adb5','#565d68',['#fff','#cd2e3a','#0047a0'],'taegeuk'],
-['#9e1b1b','#8a1515','diamond','#5a0c0c','#ffcc33','#d9a441','#8a5a12',['#de2910','#ffde00'],'lantern'],
-['#e07a3f','#c2185b','dot','#5b2a86','#ffb300','#f4c067','#a86a1d',['#ff9933','#fff','#138808'],'mandala'],
-['#efe3cc','#dcc9a4','plank','#2c3e66','#e8d9b0','#f4f1ea','#9aa0ac',['#0055a4','#fff','#ef4135'],'tower'],
-['#7fc4b2','#6db3a1','diamond','#c98a12','#fff1b8','#9ccc65','#557a2a',['#da251d','#ffde00'],'lantern']];
-const poly=(col,...p)=>{g.fillStyle=col;g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.fill()};
-const DECO={
-lotus:(x,y)=>{[-7,0,7].forEach(d=>o(x+d,y+2-(d?0:4),4,8,'#ff8fb8'));o(x,y+9,11,3,'#5fae4a')},
-sakura:(x,y)=>{for(let i=0;i<5;i++)o(x+Math.cos(i*1.26)*6,y+Math.sin(i*1.26)*6,4.5,4.5,'#ffb7c9');o(x,y,3,3,'#e0567a')},
-grape:(x,y)=>{[[-5,-3],[0,-3],[5,-3],[-3,2],[3,2],[0,7]].forEach(([a,b])=>o(x+a,y+b,3.5,3.5,'#7b3fa0'));o(x+3,y-9,6,3,'#6fbf4a')},
-cactus:(x,y)=>{r(x-3,y-10,6,21,'#3fae5a',3);r(x-10,y-4,5,9,'#3fae5a',2);r(x+5,y-8,5,10,'#3fae5a',2);r(x-8,y+2,7,4,'#3fae5a',2);r(x+1,y-1,7,4,'#3fae5a',2)},
-star:(x,y)=>poly('#fff',...[...Array(10)].map((_,i)=>[x+Math.sin(i*.628)*(i%2?4:11),y-Math.cos(i*.628)*(i%2?4:11)])),
-taegeuk:(x,y)=>{o(x,y,10,10,'#fff');g.fillStyle='#cd2e3a';g.beginPath();g.arc(x,y,8,3.14,6.29);g.fill();g.fillStyle='#0047a0';g.beginPath();g.arc(x,y,8,0,3.15);g.fill()},
-lantern:(x,y)=>{r(x-1,y-13,2,5,'#ffd35c');o(x,y,9,8,'#e53228');r(x-5,y-9,10,3,'#ffd35c');r(x-5,y+6,10,3,'#ffd35c');r(x-1,y+9,2,5,'#ffd35c')},
-mandala:(x,y)=>{for(let i=0;i<8;i++)o(x+Math.cos(i*.785)*8,y+Math.sin(i*.785)*8,3,3,i%2?'#ffb300':'#ff5ca8');o(x,y,4,4,'#fff')},
-tower:(x,y)=>{poly('#e8d9b0',[x,y-12],[x+9,y+11],[x+4,y+11],[x,y+3],[x-4,y+11],[x-9,y+11]);r(x-5,y,10,2,'#e8d9b0')}};
-window.floorDeco=(x,y,i,j)=>{const[a,b,p]=S[country];r(x,y,32,32,p==='check'&&(i+j)%2?b:a);
- if(p==='plank'){r(x,y+15,32,1,b);r(x,y+31,32,1,b);r(x+(i%2?8:24),y,1,15,b)}
- else if(p==='mat'){r(x+1,y+1,30,30,b,2);for(let k=5;k<30;k+=6)(i+j)%2?r(x+k,y+3,1,26,a):r(x+3,y+k,26,1,a)}
- else if(p==='diamond')poly(b,[x+16,y+3],[x+29,y+16],[x+16,y+29],[x+3,y+16]);
- else if(p==='dot'){o(x+16,y+16,6,6,b);o(x+16,y+16,2,2,'#ffd35c')}};
-window.wallDeco=(x,y,i,j)=>{const s=S[country];r(x,y,32,32,s[3]);r(x,y,32,4,s[4]);r(x,y+28,32,4,'#0005');DECO[s[8]](x+16,y+16)};
+['#d8b48a','#d3ae83','#6e3f24','#5e341d','#c9a24b','#dcae78','#96602f','wood'], // ไทย: เรือนไม้สัก ขอบทอง
+['#cdcfa6','#c8caa0','#e9e2cf','#6b5846','#4a3a2c','#e3c79a','#a87c4c','shoji'], // ญี่ปุ่น: ฉากกระดาษ เสื่อ
+['#e6d5bd','#dfccb1','#a9573c','#c4785a','#5d7a4a','#e7e0d2','#a99c86','brick'], // อิตาลี: อิฐ หินอ่อน
+['#d9a574','#d39d6b','#1f7480','#2b8791','#e0a23a','#d9a06a','#96603a','tile'], // เม็กซิโก: กระเบื้อง
+['#cfd0d3','#c5c6ca','#7a3b33','#8e4a40','#2c3e63','#d3d9df','#858f9a','brick'], // อเมริกา: ไดเนอร์อิฐ
+['#c6a982','#c0a27b','#46484d','#54575d','#b9bec4','#b9bdc1','#6a7078','panel'], // เกาหลี: โลหะ ปิ้งย่าง
+['#a8776a','#a27064','#7d1f1f','#94302a','#c9a24b','#c99a5b','#7f5226','panel'], // จีน: แดง ทอง
+['#d9b08c','#d3a883','#a44a2a','#bd6440','#e0a23a','#deb47e','#9b6a37','arch'], // อินเดีย: ซุ้มโค้ง
+['#ded3c0','#d7cbb6','#34455f','#43566f','#d8c9a3','#eeeae2','#a6a49f','panel'], // ฝรั่งเศส: บิสโทร
+['#b9c9b4','#b2c3ad','#c9953f','#b98431','#3f6b4f','#c9a870','#85653a','wood']]; // เวียดนาม: บ้านเหลืองเมืองเก่า
+window.floorDeco=(x,y,i,j)=>r(x,y,32,32,S[country][(i+j)%2]);
+window.wallDeco=(x,y)=>{const[,,base,line,trim,,,kind]=S[country];r(x,y,32,32,base);
+ if(kind==='wood')[10,21].forEach(d=>r(x+d,y,2,32,line));
+ else if(kind==='shoji'){r(x+15,y,2,32,line);[11,21].forEach(d=>r(x,y+d,32,1,line))}
+ else if(kind==='brick')[0,1,2].forEach(n=>{r(x,y+n*11+10,32,1,line);r(x+(n%2?8:24),y+n*11,1,11,line)})
+ else if(kind==='tile'){r(x+15,y,2,32,line);r(x,y+15,32,2,line)}
+ else if(kind==='panel')r(x+5,y+7,22,20,line,2);
+ else{r(x+7,y+8,18,24,line,[9,9,0,0])}
+ r(x,y,32,3,trim)};
 window.counterCol=()=>S[country].slice(5,7);
 const d0=draw;draw=()=>{const c=$('c'),w=MAP[0].length*96;if(c.width!==w){c.width=w;c.style.setProperty('aspect-ratio',MAP[0].length+'/9','important')}
- d0();const flag=S[country][7];g.setTransform(3,0,0,3,0,0);for(let i=0;i*14<MAP[0].length*32;i++)poly(flag[i%flag.length],[i*14+1,0],[i*14+13,0],[i*14+7,9])};
+ d0()};
 // ความกว้าง: 1 คน 13 ช่อง, 2 คน 15, 3 คน 17, 4 คน 19 (แทรกกลางครัว ทางเดินจึงยังต่อกัน)
 const width=()=>13+2*(Math.max(1,players)-1);
 const widen=map=>{let m=map;while(m[0].length<width()){const k=m[0].length-13;m=m.map((row,j)=>row.slice(0,6)+(j===0?'B#BKBP'[k]:j===8?'S#S#S#'[k]:row[6])+row.slice(6))}return m};
