@@ -20,4 +20,11 @@ LEVELS.forEach(l=>{l[2]=[l[2][0].replace('B','A').replace('B','Z'),...l[2].slice
 [['กัวคาโมเล่',['cA',V]],['ทาโก้เนื้อ',['kB',M]],['ทาโก้ปลา',['kB',F,'cA']],['เบอร์ริโต้',['kB',M,R]],['ฮูเอโวส',['kB',E]],['คาร์เน่อาซาดา',[M,'cA']]],
 [['ชีสสเต็ก',['cA',M]],['ฟิชแอนด์ชิปส์',[F,'kB']],['สเต็กกับมันฝรั่ง',[M,'kB']],['ชีสออมเล็ต',['cA',E]],['ชีสฟรายส์',['kB','cA']],['ซีซาร์สลัด',[V,E,'cA']]]]
 .forEach((list,n)=>LAND[n].food=list.map(([name,need])=>[name,need.map(i=>i==='cA'?'c'+ID[n]+'a':i==='kB'?'k'+ID[n]+'b':i)]));
+document.head.insertAdjacentHTML('beforeend',`<style>
+#top{height:46px;white-space:nowrap;overflow:hidden}
+#orders{height:104px;min-height:104px;flex-wrap:nowrap!important;overflow:hidden}#orders>div{min-width:0}
+#orders>div *{white-space:nowrap}#orders>div{overflow:hidden;text-overflow:ellipsis}#orders .say{overflow:hidden;text-overflow:ellipsis}
+#msg{height:70px;overflow-y:auto}
+.pad .a button{height:56px;min-height:56px;overflow:hidden}#use{font-size:13px!important}
+</style>`);
 orders=[];add();draw();

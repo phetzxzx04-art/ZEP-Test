@@ -29,10 +29,10 @@ happy=o=>{const[T,w]=tag(o);return w+': “'+T[5]+'”'};
 angry=o=>{const[T,w]=tag(o);return w+': “'+T[6]+'” (-30)'};
 cards=()=>{const h=orders.map(o=>{const[T,w]=tag(o),r=o.t/(o.max||75);return `<div><b>${w}</b> <small>${T[1]}</small><p class="say">“${T[r>.6?2:r>.3?3:4]}”</p>${o.need.map(x=>FPIC[x]).join('')} ${o.n}<div style="height:6px;background:#0006"><div style="height:6px;width:${r*100}%;background:${r>.6?'#43a047':r>.3?'#fb8c00':'#e53935'}"></div></div></div>`}).join('');
  if($('orders').innerHTML!==h)$('orders').innerHTML=h;scene()};
-$('orders').insertAdjacentHTML('beforebegin','<div id="place"></div>');
+$('orders').insertAdjacentHTML('beforebegin','<div id="place"><span id="pname"></span><canvas id="walk"></canvas></div>');
 let shown=-1;
 function scene(){if(shown===country)return;shown=country;const L=LAND[country],bg=sky(L.c[0],L.c[1],L.d);
- $('place').textContent='📍 '+L.n;$('place').style.backgroundImage=bg;
+ $('pname').textContent='📍 '+L.n;$('place').style.backgroundImage=bg;
  document.body.style.setProperty('background',`${bg} center/cover fixed`,'important')}
 // สลับตำแหน่งสถานีรอบครัว (ตำแหน่งเดิมทุกช่อง จึงเดินถึงได้ทั้งหมด)
 function shuffle(map){const g=map.map(r=>[...r]),at=[];g.forEach((r,y)=>r.forEach((t,x)=>{if('MVRFEBSPWKTXAZ'.includes(t))at.push([y,x])}));
@@ -41,5 +41,5 @@ function shuffle(map){const g=map.map(r=>[...r]),at=[];g.forEach((r,y)=>r.forEac
 const start2=start;start=()=>{country=(country+1+(Math.random()*(LAND.length-1)|0))%LAND.length;start2();MAP=shuffle(MAP);orders=[];add();say('เปิดสาขา '+LAND[country].n+' · ของย้ายที่แล้ว มองหาก่อนนะ');draw()};
 document.head.insertAdjacentHTML('beforeend',`<style>#place{order:-3;height:80px;border-radius:14px;background-size:cover;background-position:bottom;padding:8px 14px;color:#fff;font-weight:700;font-size:18px;text-shadow:0 2px 6px #000}
 #top{order:-2}#orders>div{text-align:left!important;padding:6px 10px}#orders small{opacity:.7;font-size:11px}#orders .say{margin:4px 0;background:#fff;color:#2a0a0a;border-radius:10px;padding:3px 8px;font-size:13px}
-.pc #place{height:56px}</style>`);
+.pc #place{height:118px}#place{position:relative;height:118px!important;padding:0!important}#pname{position:absolute;left:14px;top:6px}#walk{position:absolute;inset:0;width:100%;height:100%}</style>`);
 draw();

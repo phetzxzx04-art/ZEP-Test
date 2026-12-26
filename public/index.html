@@ -293,7 +293,7 @@ if(txt){cg.font='700 8px Mali,sans-serif';const w=Math.min(86,cg.measureText(say
 const SAY=[['หิวแล้วนะ!','เร็ว ๆ เลยเชฟ','ท้องร้องแล้วว','ขออร่อย ๆ นะ','อย่าทำไหม้ล่ะ'],['ปลูกข้าวอยู่เหรอ!','เชฟหลับป่ะเนี่ย!','รอจนรากงอกแล้ว!','ไปจับปลาเองเหรอ!','หิวจนจะกินโต๊ะ!'],['ค่อยยังชั่วหน่อย','อร่อยจนหายโกรธ','ช้าแต่ก็ให้อภัย'],['ไม่กินแล้วโว้ย!!','ร้านนี้เต่าทำเหรอ!','กลับไปต้มมาม่าก็ได้!','จะฟ้องแม่เชฟ!']];
 requestAnimationFrame(shop);
 </script><script>
-if(touch===false){const m=document.querySelector('main'),fit=()=>{m.style.zoom=1;const b=m.getBoundingClientRect();if(b.width&&b.height)m.style.zoom=Math.min((innerWidth-8)/b.width,(innerHeight-8)/b.height)};addEventListener('resize',fit);setInterval(fit,500);fit()}
+if(touch===false){const m=document.querySelector('main'),fit=()=>{m.style.zoom=1;const b=m.getBoundingClientRect();if(b.width&&b.height)m.style.zoom=Math.min((innerWidth-8)/b.width,(innerHeight-8)/b.height)};let key='';const refit=()=>{const k=[innerWidth,innerHeight,lobby,document.fonts.status].join();if(k!==key){key=k;fit()}};addEventListener('resize',refit);setInterval(refit,200);refit()}
 </script><script>
 const DIFF=[['ง่าย',105,32,1],['ปกติ',75,25,1.2],['ยาก',55,18,1.5]];
 MENU.push(['ข้าวปลาไข่',['kegg','kfish','krice']],['ข้าวผักไข่',['cveg','kegg','krice']],['มหาเฮง',['cveg','kegg','kfish','kmeat']]);
@@ -315,4 +315,4 @@ document.body.insertAdjacentHTML('beforeend','<div id="sh" hidden><div class="bo
 $('mu').insertAdjacentHTML('beforebegin','<button id="up">🛒 อัปร้าน</button>');
 $('up').onclick=()=>{if(over)return;over=true;paused=Date.now();aim.clear();shopUI();$('shbody').append($('wallet'),$('shop'));$('sh').hidden=false};
 $('back').onclick=()=>{$('sh').hidden=true;$('l0').before($('wallet'),$('shop'));if(rat)rat.s+=Date.now()-paused;over=false;anim();draw()};
-</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="discord.js"></script><script src="net.js"></script></body></html>
+</script><script src="v2.js"></script><script src="world.js"></script><script src="ing.js"></script><script src="cust.js"></script><script src="discord.js"></script><script src="net.js"></script></body></html>
