@@ -22,7 +22,7 @@ const TYPE=[
 ['🧒','เด็กน้อย','หนูหิวแล้วค่ะ','ยังไม่เสร็จอีกเหรอ','แง! จะฟ้องแม่!','เย้! อร่อยที่สุด','แม่คะ กลับบ้าน!']];
 let country=0;
 const FPIC={cveg:'🥗',kmeat:'🥩',krice:'🍚',kfish:'🐟',kegg:'🍳'};
-add=()=>{const L=LAND[country],m=L.food[Math.random()*Math.min(L.food.length,level<4?5+level:99)|0],t=45+m[1].length*30+(players<2?20:0)+SV.calm*12;
+add=()=>{const L=LAND[country],m=L.food[Math.random()*Math.min(L.food.length,99)|0],t=45+m[1].length*30+(players<2?20:0)+SV.calm*12;
  orders.push({n:m[0],need:m[1],t,max:t,p:Math.random()*TYPE.length|0,w:L.who[Math.random()*4|0]})};
 const tag=o=>{const T=TYPE[o.p]||TYPE[1];return[T,T[0]+' '+o.w]};
 happy=o=>{const[T,w]=tag(o);return w+': “'+T[5]+'”'};
