@@ -1,4 +1,5 @@
 const express=require('express'),http=require('http'),{WebSocketServer}=require('ws');
+const {relayVoice}=require('./voice-server');
 const app=express();app.use(express.static('public'));
 app.get('/config',(q,r)=>r.json({clientId:process.env.DISCORD_CLIENT_ID||''}));
 const server=http.createServer(app),rooms=new Map();
@@ -11,7 +12,10 @@ new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',(ws,re
  const count=()=>p.forEach(w=>send(w,{t:'count',n:p.reduce((a,w,i)=>w?i+1:a,0)}));
  send(ws,{t:'seat',seat});count();
  ws.seen=Date.now();
- ws.on('message',d=>{ws.seen=Date.now();let m;try{m=JSON.parse(d)}catch{return}
+ ws.vid=seat;
+ ws.on('message',(d,isBinary)=>{ws.seen=Date.now();
+  if(isBinary)return relayVoice(ws,d,p.filter(w=>w&&w.readyState===1));
+  let m;try{m=JSON.parse(d)}catch{return}
   if(seat===0)p.slice(1).forEach(w=>{if(w&&w.bufferedAmount<32768)send(w,m)});else if(m&&m.t==='a')send(p[0],{...m,seat})});
  ws.on('close',()=>{p[seat]=null;
   if(seat===0){p.forEach(w=>{send(w,{t:'hostleft'});w&&w.close()});rooms.delete(id)}else count()});

@@ -40,7 +40,12 @@ const tx=m=>ws.readyState===1&&ws.send(JSON.stringify(m));
 let seat=0,nid=0,known={},rejoin=false;
 ws.onclose=()=>{online=false;if(!rejoin)return info('หลุดจากห้อง รีโหลดหน้าเพื่อเข้าใหม่');
  info('หัวห้องออกแล้ว กำลังพาเข้าห้องใหม่...');setTimeout(()=>location.reload(),500+seat*700)};
-ws.onmessage=e=>{const m=JSON.parse(e.data);
+ws.binaryType='arraybuffer';
+const voice=createVoice(()=>ws);
+// คอม: ปุ่มไมค์อยู่ข้างปุ่มเพลง · มือถือ: มุมขวาบน ไม่บังปุ่มควบคุม
+if(!touch)$('mu').after($('mic'));
+document.head.insertAdjacentHTML('beforeend','<style>html body main #mic{position:static}html body.touch #mic{right:46px;top:max(6px,env(safe-area-inset-top));bottom:auto;height:30px;padding:0 8px;font-size:12px}html body.touch main #top{padding-right:150px!important}html body button#mic.on:not(#_){background-color:#1d7a46!important;background-image:linear-gradient(90deg,#7dff9b,#7dff9b)!important;background-repeat:no-repeat!important;background-position:bottom left!important;background-size:var(--lv,0%) 4px!important}</style>');
+ws.onmessage=e=>{if(typeof e.data!=='string')return voice.hear(e.data);const m=JSON.parse(e.data);
  if(m.t==='seat'){seat=m.seat;$('n').parentElement.hidden=true;if(seat)guest();else{menu=t=>{enterLobby();if(t)say(t)};enterLobby()}wear()}
  else if(m.t==='hostleft')rejoin=true;
  else if(m.t==='full')setTimeout(()=>info('ห้องเต็มแล้ว (4 คน) เล่นเดี่ยวได้ หรือรีโหลดเมื่อมีคนออก'),100);
