@@ -11,9 +11,18 @@ if(inDiscord){
  if(!room){info('เชื่อม Discord ไม่สำเร็จ');return}}
 // โถงรอ: เข้ามาแล้วเห็นตัวกันและเดินได้เลย ก่อนเปิดร้าน
 document.querySelector('.pad').insertAdjacentHTML('beforebegin','<div id="lobby" class="box" hidden style="grid-column:2;display:flex;gap:10px;align-items:center;justify-content:space-between"><span id="lobbyinfo"></span><button id="openshop" style="font-size:14px;padding:4px 10px">🍳 เปิดร้าน</button></div>');
-const bar=()=>{$('lobby').hidden=!lobby;$('lobby').style.display=lobby?'flex':'none'};
-function enterLobby(){reset();chefs.length=1;orders=[];lobby=true;tut=false;$('menu').hidden=true;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
+const bar=()=>{$('lobby').hidden=!lobby;$('lobby').style.display=lobby?'flex':'none';$('tolobby').hidden=lobby};
+function enterLobby(){reset();chefs.length=players;orders=[];fly=null;lobby=true;tut=false;$('menu').hidden=true;say('เดินเล่นรอเพื่อนได้เลย');bar();draw()}
 $('openshop').onclick=()=>{$('menu').hidden=false};
+$('orders').insertAdjacentHTML('beforebegin','<button id="tolobby" class="backlobby" hidden style="grid-column:2;margin:6px;padding:8px;font-size:14px">🏠 กลับห้องรอเพื่อน</button>');
+$('menu').querySelector('.box').insertAdjacentHTML('beforeend','<button id="menulobby" class="backlobby">🏠 กลับห้องรอเพื่อน</button>');
+function goLobby(){if(!$('sh').hidden)$('back').click();enterLobby()}
+let sure=0;
+document.querySelectorAll('.backlobby').forEach(b=>b.onclick=()=>{
+ if(lobby){$('menu').hidden=true;return}
+ // กดสองครั้ง กันพลาดจบร้านโดยไม่ตั้งใจ
+ if(Date.now()>sure){sure=Date.now()+3000;const t=b.textContent;b.textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>b.textContent=t,3000);return}
+ sure=0;seat?tx({t:'a',a:'lobby'}):goLobby()});
 const open0=start;start=(...a)=>{lobby=false;bar();open0(...a)};
 const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+encodeURIComponent(room));
 const tx=m=>ws.readyState===1&&ws.send(JSON.stringify(m));
@@ -24,30 +33,42 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);
  if(m.t==='seat'){seat=m.seat;$('n').parentElement.hidden=true;if(seat)guest();else enterLobby()}
  else if(m.t==='hostleft')rejoin=true;
  else if(m.t==='full')setTimeout(()=>info('ห้องเต็มแล้ว (4 คน) เล่นเดี่ยวได้ หรือรีโหลดเมื่อมีคนออก'),100);
- else if(m.t==='count'){$('lobbyinfo').textContent=`👨‍🍳 ${m.n} คน`;info(`ในห้อง ${m.n} คน · คุณคือคนที่ ${seat+1}`+(inDiscord?'':' · เพื่อนเปิดลิงก์เดียวกันก็เล่นด้วยกันได้'));
+ else if(m.t==='count'){sent='';$('lobbyinfo').textContent=`👨‍🍳 ${m.n} คน`;info(`ในห้อง ${m.n} คน · คุณคือคนที่ ${seat+1}`+(inDiscord?'':' · เพื่อนเปิดลิงก์เดียวกันก็เล่นด้วยกันได้'));
   if(!seat){players=m.n;$('n').value=m.n;online=m.n>1;$('sw').hidden=online;if(online){who=0;aim.clear()}if(lobby)chefs.length=Math.min(chefs.length,players);grow();draw()}}
  else if(m.t==='a'&&!seat)act(m);
  else if(m.t==='s'&&seat)apply(m);};
-function act(m){if(over||!chefs[m.seat])return;const w=who;who=m.seat;
+const acks=[0,0,0,0];let sent='';
+function snap(){if(seat||ws.readyState!==1||!chefs)return;orders.forEach(o=>o.id??=++nid);
+ const s=JSON.stringify({t:'s',lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim],acks});
+ if(s!==sent){sent=s;ws.send('{"now":'+Date.now()+','+s.slice(1))}}
+function act(m){if(m.n)acks[m.seat]=m.n;if(m.a==='lobby'){if(chefs[m.seat]&&!lobby)goLobby();return snap()}
+ if(over||!chefs[m.seat])return snap();const w=who;who=m.seat;
  if(m.a==='move'&&DIR[m.d])move(...DIR[m.d]);else if(m.a==='use')use();else if(m.a==='dash')dash();
  else if(m.a==='aim'){aim.add(m.seat);anim()}else if(m.a==='toss'&&aim.delete(m.seat))toss();
- who=w;draw()}
-setInterval(()=>{if(seat||ws.readyState!==1||!chefs)return;orders.forEach(o=>o.id??=++nid);
- tx({t:'s',now:Date.now(),lobby,over,res:$('res').textContent,msg:$('msg').textContent,chefs,cells,orders,score,left,fly,rat,open,clean,dirty,wash,money:SV.money,looks:LOOKS,aim:[...aim]})},100);
-function apply(s){const off=Date.now()-s.now;
- s.chefs.forEach(c=>c.t&&(c.t+=off));if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
+ who=w;draw();snap()}
+setInterval(snap,50);
+let seq=Date.now(),pend=[];
+function predict(c,d){const[dx,dy]=DIR[d],x=c.x+dx,y=c.y+dy;c.dx=dx;c.dy=dy;
+ if((MAP[y][x]==='.'||MAP[y][x]==='D'&&open)&&!chefs.some(o=>o!==c&&o.x===x&&o.y===y))c.x=x,c.y=y}
+function apply(s){const off=Date.now()-s.now,old=chefs||[];
+if(s.fly)s.fly.t+=off;if(s.rat)s.rat.s+=off;
  ({lobby,chefs,cells,score,left,fly,rat,open,clean,dirty,wash}=s);
  const k={};orders=s.orders.map(o=>k[o.id]=Object.assign(known[o.id]||{},o));known=k;
  SV.money=s.money;LOOKS=s.looks;MAP=LEVELS[0][2];aim.clear();s.aim.forEach(a=>aim.add(a));
- who=chefs[seat]?seat:0;players=chefs.length;$('msg').textContent=s.msg;
- $('menu').hidden=!s.over&&!!chefs[seat];bar();$('res').textContent=chefs[seat]?(s.res||'รอหัวห้องเปิดร้าน'):'รอเข้าร่วมวันถัดไป';draw()}
+ who=chefs[seat]?seat:0;
+ live=!s.over;pend=pend.filter(p=>p.n>s.acks[seat]);if(live&&chefs[seat])pend.forEach(p=>predict(chefs[seat],p.d));
+ chefs.forEach((c,i)=>{const o=old[i];if(!o){c.t=0;return}
+  if(o.x!==c.x||o.y!==c.y)c.px=o.x,c.py=o.y,c.t=Date.now();else c.px=o.px,c.py=o.py,c.t=o.t});players=chefs.length;$('msg').textContent=s.msg;
+ $('menu').hidden=!s.over&&!!chefs[seat];bar();$('res').textContent=chefs[seat]?(s.res||'รอหัวห้องเปิดร้าน'):'รอเข้าร่วมวันถัดไป';anim();draw()}
 function guest(){over=true;tut=false;$('openshop').hidden=true;
  ['l0','shop','wallet','up','sw'].forEach(i=>$(i)&&($(i).hidden=true));$('n').parentElement.hidden=true;$('diff').parentElement.hidden=true;
- const a=(a,d)=>tx({t:'a',a,d});
+ let moved=0;
+ const a=(a,d)=>{const n=++seq;tx({t:'a',a,d,n});const c=chefs&&chefs[seat];
+  if(a==='move'&&live&&c){pend.push({n,d});const x=c.x,y=c.y;predict(c,d);if(x!==c.x||y!==c.y)c.px=x,c.py=y,c.t=Date.now(),beep(150,.06,'sine',.025);anim();draw()}};
  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>a('move',DIR.findIndex(d=>d.join()===b.dataset.d)));
  $('use').onclick=()=>a('use');$('ds').onclick=()=>a('dash');
  $('th').onpointerdown=()=>a('aim');$('th').onpointerup=()=>a('toss');$('th').onpointerleave=$('th').onpointercancel=null;
  onkeydown=e=>{const i=['KeyW','KeyA','KeyS','KeyD'].indexOf(e.code);
-  if(i>=0)a('move',i);else if(e.code==='KeyE'&&!e.repeat)a('use');else if(e.code==='KeyR'&&!e.repeat)a('aim');else if(e.code.startsWith('Shift'))a('dash');else return;e.preventDefault()};
+  if(i>=0){if(!e.repeat||Date.now()-moved>=280){moved=Date.now();a('move',i)}}else if(e.code==='KeyE'&&!e.repeat)a('use');else if(e.code==='KeyR'&&!e.repeat)a('aim');else if(e.code.startsWith('Shift'))a('dash');else return;e.preventDefault()};
  onkeyup=e=>{if(e.code==='KeyR')a('toss')};}
 })();
