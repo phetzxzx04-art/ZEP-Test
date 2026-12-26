@@ -135,7 +135,6 @@ o(x,y+2,16,13,'#0004');o(x,y,16,13,'#fff');o(x,y,12,9.5,'#d6e2ee');i.p.forEach((
 function target(){const c=chefs[who];return[c.x+c.dx,c.y+c.dy]}
 function hint(){const c=chefs[who],[x,y]=target(),t=MAP[y][x],s=cells[x+','+y],h=c.h;
 if(t==='K')return dirty?'ล้างจาน ('+wash+'/3) เหลือ '+dirty:'อ่างล้างจาน';
-if(t==='C')return'รถเข็นขวางทาง';
 if(t==='D')return open?'เดินผ่านประตูได้':'ประตูปิดอยู่';
 if(t==='P'&&!h&&!clean)return'จานหมด ไปล้างก่อน';
 if(t==='X')return h==='ext'?'เก็บถังดับเพลิง':h?'มือไม่ว่าง':'หยิบถังดับเพลิง';
@@ -144,7 +143,7 @@ const src={M:'เนื้อ',V:'ผัก',R:'ข้าว',F:'ปลา',E:'�
 if(src)return h?'มือไม่ว่าง':'หยิบ'+src;
 if(t==='T')return h?'ทิ้งของในมือ':'ถังขยะ';
 if(t==='W')return h&&h.p?'เสิร์ฟจาน':'ถือจานอาหารมาเสิร์ฟที่นี่';
-if('.#<>IO'.includes(t))return'เดินไปหันหน้าใส่เคาน์เตอร์';
+if('.#<>I'.includes(t))return'เดินไปหันหน้าใส่เคาน์เตอร์';
 if(!s)return h?(t==='S'&&!COOK[h]?(['meat','fish'].includes(h)?'หั่นที่เขียงก่อน':'เตาไม่รับของนี้'):'วาง'+label(h)):'ช่องว่าง';
 if(h&&h.p&&ready(s.i))return'ตักใส่จาน';
 if(s.i.p&&ready(h))return'ใส่ลงจาน';
@@ -191,8 +190,7 @@ g.setTransform(3,0,0,3,0,0);
 MAP.forEach((row,j)=>[...row].forEach((t,i)=>{const x=i*32,y=j*32;
 if(window.floorDeco)floorDeco(x,y,i,j);else r(x,y,32,32,(i+j)%2?'#e9c99a':'#f3d9ad');
 if(t==='.')return;
-if('<>IO'.includes(t))return gfx(t,x,y);
-if(t==='C'){o(x+16,y+28,14,4,'#0005');r(x+3,y+8,26,16,'#b8c2cc',4);r(x+5,y+10,22,4,'#e8eef4',2);r(x+1,y+5,4,12,'#59636e',2);o(x+9,y+26,4,4,'#222');o(x+23,y+26,4,4,'#222');return}
+if('<>I'.includes(t))return gfx(t,x,y);
 if(t==='D'){if(!open){r(x,y+4,32,24,'#8d6e63',3);[8,16,24].forEach(d=>r(x+d-1,y+6,2,20,'#4e342e'))}else{r(x,y,4,32,'#8d6e63');r(x+28,y,4,32,'#8d6e63')}return}
 if(t==='#'){if(window.wallDeco)return wallDeco(x,y,i,j);r(x,y,32,32,'#1c0303');[[0,0,19],[21,0,11],[0,11,9],[11,11,21],[0,22,19],[21,22,11]].forEach(([a,b,w])=>{r(x+a,y+b,w,10,'#6e1414',2);r(x+a+1,y+b+1,w-2,3,'#9c2a22',1);r(x+a+1,y+b+8,w-2,2,'#4a0808',1)});return}
 r(x+1,y+4,31,28,'#0005',6);r(x,y,32,31,'#3b1a0c',6);r(x+2,y+23,28,7,'#6b3418',2);r(x+11,y+25,10,3,'#e8c27a',2);
