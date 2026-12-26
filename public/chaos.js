@@ -9,7 +9,6 @@ const EVENTS=[
  ['แผ่นดินไหว! สถานีย้ายที่',()=>{const at=freeKeys('MVRFEBSPWKTXAZGH'),g2=MAP.map(r=>[...r]),k=at.map(([x,y])=>g2[y][x]);for(let i=k.length-1;i>0;i--){const j=rnd(i+1);[k[i],k[j]]=[k[j],k[i]]}at.forEach(([x,y],i)=>g2[y][x]=k[i]);MAP=g2.map(r=>r.join(''));return true}],
  ['ไฟลุก! เตาระเบิด รีบคว้าถังดับเพลิง',()=>{const at=freeKeys('S');if(!at.length)return;cells[pick(at).join()]={i:'burnt',n:24,fire:true,f:0};return true}],
  ['ไฟดับ! มองไม่เห็นชั่วคราว',()=>true],
- ['ลูกค้าแห่เข้าร้าน!',()=>{if(orders.length>MAXO())return;add();add();while(orders.length>MAXO()+1)orders.pop();return true}],
  ['ผีครัวอาละวาด! ของบนเคาน์เตอร์สลับที่',()=>{const keys=Object.keys(cells).filter(k=>{const[x,y]=k.split(',');return MAP[y][x]==='='&&!(rat&&rat.k===k)});const spots=freeKeys('=').map(p=>p.join());if(!keys.length||!spots.length)return;keys.forEach(k=>{if(!spots.length)return;const to=spots.splice(rnd(spots.length),1)[0];cells[to]=cells[k];delete cells[k]});return true}],
  ['วาร์ปป่วน! เชฟสลับตำแหน่ง',()=>{if(chefs.length<2)return;const p=chefs.map(c=>[c.x,c.y]);p.push(p.shift());chefs.forEach((c,i)=>{[c.x,c.y]=p[i];c.px=c.x;c.py=c.y});return true}],
  ['จานหล่นแตกเลอะ! ต้องไปล้าง',()=>{if(clean<1)return;const n=Math.min(2,clean);clean-=n;dirty+=n;return true}]];

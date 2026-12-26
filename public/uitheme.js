@@ -29,6 +29,8 @@ html body div#load${X}{background:radial-gradient(circle,#fff4dc,#f2b552)!import
 html body #load h1${X}{color:${red}!important;text-shadow:0 3px 0 ${gold},0 6px 0 #7a431c!important}
 html body #alarm${X}{background:${red}!important;border-color:${gold}!important}
 html body #stick${X}{border-color:${wood}!important;background:radial-gradient(circle,#ffe9bd 38%,#d99a3c 72%,#a8642f)!important}
+html body canvas#c${X}{background:#1f5c57!important}
+html body #fs svg{stroke:${ink}}
 .pick{font:700 13px Mali,sans-serif;max-width:100%}
 .pick::after{content:'';display:inline-block;margin-left:8px;border:5px solid #0000;border-top-color:currentColor;vertical-align:-3px}
 ${B}.pick{padding:5px 10px;margin:2px}
