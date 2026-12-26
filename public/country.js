@@ -52,22 +52,31 @@ const pillars=map=>{const g2=map.map(r=>[...r]),W=g2[0].length,H=g2.length;let n
  for(let t=0;t<300&&n;t++){const x=2+(Math.random()*(W-4)|0),y=2+(Math.random()*(H-4)|0);
   if(g2[y][x]!=='.'||CHEFS.some(c=>c[0]===x&&c[1]===y))continue;g2[y][x]='=';if(connected(g2))n--;else g2[y][x]='.'}
  return g2.map(r=>r.join(''))};
-// ด่านลูกเล่น: > < สายพาน, I พื้นน้ำแข็ง, D ประตูกล
+// ด่านลูกเล่น: > < สายพาน, ~ พื้นเลอะ (ลื่น), D ประตูกล
 const GIM=[
-['ครัวน้ำแข็ง',[F,'..IIIIIII..','..II=.=II..','..IIIIIII..','..II=.=II..','..IIIIIII..',F]],
 ['สายพานนรก',[F,'.>>>>>>>>>.',F,'..===.===..',F,'.<<<<<<<<<.',F]],
 ['ครัวเคาน์เตอร์กลาง',['....=......','....=......','....=......','...........','....=......','....=......','....=......']],
 ['ครัวประตูกล',['....=......','....D......','....=......','....=......','....=......','....D......','....=......']],
-['โรงครัวอลเวง',[F,'..>>>>>>>..',F,'..=IIIII=..',F,'..<<<<<<<..',F]]];
+['โรงครัวอลเวง',[F,'..>>>>>>>..',F,'..=.===.=..',F,'..<<<<<<<..',F]]];
 const build=rows=>['##F#E##A#Z###',...rows.map((s,j)=>'MVR#SSP'[j]+s+'B###WKT'[j]),'#X#GS#HS###K#'];
-window.walk=t=>t==='D'?open:!!t&&'.<>IO'.includes(t);
+window.walk=t=>t==='D'?open:!!t&&'.<>~'.includes(t);
 const clear=(c,x,y)=>walk(MAP[y]?.[x])&&!chefs.some(o=>o!==c&&o.x===x&&o.y===y);
-window.effects=c=>{while(MAP[c.y][c.x]==='I'&&clear(c,c.x+c.dx,c.y+c.dy)){c.x+=c.dx;c.y+=c.dy}};
+window.effects=c=>{while(MAP[c.y][c.x]==='~'&&clear(c,c.x+c.dx,c.y+c.dy)){c.x+=c.dx;c.y+=c.dy}};
 const m0=move;move=(dx,dy)=>{const c=chefs[who],x=c.x,y=c.y;m0(dx,dy);if(x!==c.x||y!==c.y){effects(c);draw()}};
 setInterval(()=>{if(over||lobby||tut)return;let moved=false;chefs.forEach(c=>{const t=MAP[c.y][c.x],d=t==='>'?1:t==='<'?-1:0;if(d&&clear(c,c.x+d,c.y)){c.px=c.x;c.py=c.y;c.x+=d;c.t=Date.now();moved=true}});if(moved){anim();draw()}},700);
-window.gfx=(t,x,y)=>{if(t==='I'){r(x+1,y+1,30,30,'#bfe6f5cc',4);r(x+6,y+7,12,2,'#fff');r(x+16,y+22,9,2,'#fff')}
+window.gfx=(t,x,y)=>{if(t==='~'){[[16,17,12,8],[8,11,5,4],[25,23,5,4],[24,9,3,3],[9,25,3,2]].forEach(([a,b,w,h])=>o(x+a,y+b,w,h,'#b3541ecc'));o(x+13,y+14,4,2,'#ffd9a0')}
  else{const d=t==='>'?1:-1;r(x,y+3,32,26,'#3d434c');r(x,y+3,32,3,'#8a939e');r(x,y+26,32,3,'#8a939e');g.strokeStyle='#ffd35c';g.lineWidth=3;g.beginPath();g.moveTo(x+16-5*d,y+10);g.lineTo(x+16+5*d,y+16);g.lineTo(x+16-5*d,y+22);g.stroke()}};
 let pick=-1,mode='g';
+// ลูกค้าไม่พอใจปาของใส่เชฟ: เหลือเวลาครึ่งหนึ่งปา 1 ครั้ง เหลือหนึ่งในสี่ปาอีกครั้ง
+const setTile=(x,y,t)=>MAP[y]=MAP[y].slice(0,x)+t+MAP[y].slice(x+1);
+setInterval(()=>{if(over||lobby||tut)return;for(const od of orders){const n=od.threw||0;if(n>1||od.t>od.max*(n?.25:.5))continue;
+ const c=chefs[Math.random()*chefs.length|0];od.threw=n+1;if(MAP[c.y][c.x]!=='.')continue;setTile(c.x,c.y,'~');
+ fly={i:Math.random()<.5?'veg':'egg',a:[MAP[0].length/2,0],b:[c.x,c.y],t:Date.now()};say((od.w||'ลูกค้า')+' ปาของใส่เชฟ'+c.name+'! พื้นเลอะแล้ว');beep(180,.25,'sawtooth');anim();draw();break}},1000);
+// เช็ดพื้น: หันใส่จุดเลอะแล้วกดใช้ 3 ครั้ง
+const wipes={},u0=use;use=()=>{if(over)return;const c=chefs[who],x=c.x+c.dx,y=c.y+c.dy;if(MAP[y]?.[x]!=='~')return u0();
+ const k=x+','+y;wipes[k]=(wipes[k]||0)+1;beep(700,.07,'sawtooth');if(wipes[k]>=3){delete wipes[k];setTile(x,y,'.');say('เช็ดสะอาดแล้ว!')}else say('เช็ดพื้น '+wipes[k]+'/3');draw()};
+$('use').onclick=()=>use();
+const h0=hint;hint=()=>{const[x,y]=target();return MAP[y]?.[x]==='~'?'เช็ดพื้นที่เลอะ':h0()};
 window.pickCountry=()=>pick<0?(country+1+(Math.random()*(LAND.length-1)|0))%LAND.length:pick;
 window.kitchen=()=>pillars(widen(mode==='r'?LEVELS[level][2]:build(mode==='c'?[F,...PLAN[country],F]:GIM[mode==='g'?Math.random()*GIM.length|0:+mode][1])));
 window.settle=()=>{const used=new Set();chefs.forEach(c=>{const ok=(x,y)=>MAP[y][x]==='.'&&!used.has(x+','+y);
