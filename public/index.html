@@ -82,8 +82,13 @@ const MENU=[['สลัด',['cveg']],['สเต็ก',['kmeat']],['ข้า�
 const COOK={cmeat:'kmeat',rice:'krice',cfish:'kfish',egg:'kegg'};let players=1,combo=0,AC;
 function beep(f,d=.08,w='sine',vol=.07){try{AC??=new AudioContext();AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=w;o.frequency.value=f;v.gain.setValueAtTime(.001,AC.currentTime);v.gain.linearRampToValueAtTime(vol,AC.currentTime+.015);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function dash(){const c=chefs[who],t=Date.now();if(over||t<(c.cd||0))return;c.cd=t+1500;beep(300,.15,'sawtooth');const x=c.x,y=c.y;for(let i=0;i<3;i++)move(c.dx,c.dy);if(x!==c.x||y!==c.y)c.px=x,c.py=y}
-let chefs,who,cells,orders,score,left,next,over;
-function reset(){chefs=[[3,2,'#3f8fd6','ฟ้า'],[3,6,'#d65ab0','ชมพู'],[5,2,'#4caf50','เขียว'],[5,6,'#f08c2e','ส้ม']].slice(0,Math.max(2,players)).map(a=>({x:a[0],y:a[1],c:a[2],name:a[3],dx:0,dy:a[1]<4?-1:1,h:null,st:{serve:0,drop:0,burn:0}}));who=0;cells={};orders=[];score=0;left=180;clean=3;dirty=0;back=[];wash=0;open=true;rat=null;combo=0;next=0;over=false;add();draw()}
+let chefs,who,cells,orders,score,left,next,over,online=false;
+const CHEFS=[[3,2,'#3f8fd6','ฟ้า'],[3,6,'#d65ab0','ชมพู'],[5,2,'#4caf50','เขียว'],[5,6,'#f08c2e','ส้ม']];
+const chef=a=>({x:a[0],y:a[1],c:a[2],name:a[3],dx:0,dy:a[1]<4?-1:1,h:null,st:{serve:0,drop:0,burn:0}});
+// เพิ่มเชฟให้ครบจำนวนคนในห้อง (เข้ากลางเกมได้) ถ้าจุดเกิดมีคนยืนอยู่จะหาช่องว่างอื่น
+function grow(){while(chefs.length<players){const c=chef(CHEFS[chefs.length]),free=(x,y)=>MAP[y][x]==='.'&&!chefs.some(o=>o.x===x&&o.y===y);
+ if(!free(c.x,c.y))MAP.some((row,y)=>[...row].some((t,x)=>free(x,y)&&(c.x=x,c.y=y,true)));chefs.push(c)}}
+function reset(){chefs=CHEFS.slice(0,Math.max(2,players)).map(chef);who=0;cells={};orders=[];score=0;left=180;clean=3;dirty=0;back=[];wash=0;open=true;rat=null;combo=0;next=0;over=false;add();draw()}
 function add(){const m=MENU[orders.length||score?Math.random()*4|0:0];orders.push({n:m[0],need:m[1],t:75})}
 const say=t=>$('msg').textContent=t;
 const label=i=>!i?'ว่าง':i.p?'จาน ('+(i.p.map(x=>N[x]).join(' + ')||'เปล่า')+')':N[i];
@@ -242,9 +247,9 @@ th.onpointerdown=()=>{aim.add(pid());anim()};th.onpointerup=()=>{if(aim.delete(p
 onkeyup=ev=>{const p=THROW.indexOf(ev.code);if(p<0||!aim.delete(p))return;if(players>1)who=p;toss();draw()};onblur=()=>{aim.clear();draw()};$('mu').onclick=()=>{muted=!muted;$('mu').textContent=muted?'🔇 ปิดอยู่':'🔊 เพลง'};music();$('skip').onclick=()=>{tut=false;draw()};
 const THROW=['KeyR','KeyP','Slash','NumpadAdd'],DASH=['ShiftLeft','KeyU','ShiftRight','Numpad0'],SETS=[['KeyW','KeyA','KeyS','KeyD','KeyE'],['KeyI','KeyJ','KeyK','KeyL','KeyO'],['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Enter'],['Numpad8','Numpad4','Numpad5','Numpad6','Numpad9']];
 const DIR=[[0,-1],[-1,0],[0,1],[1,0]];
-onkeydown=ev=>{if(ev.code==='KeyQ'||ev.code==='Tab'){ev.preventDefault();return swap()}
-for(let p=0;p<Math.max(1,players);p++){let k=SETS[p].indexOf(ev.code);if(players<2){if(k<0)k=SETS[2].indexOf(ev.code);if(ev.code==='Space')k=4}
-if(ev.code===DASH[p]||(players<2&&ev.code==='ShiftRight')){ev.preventDefault();if(players>1)who=p;dash();return}
+onkeydown=ev=>{if(ev.code==='KeyQ'||ev.code==='Tab'){ev.preventDefault();return online?undefined:swap()}
+const solo=online||players<2;for(let p=0;p<(solo?1:players);p++){let k=SETS[p].indexOf(ev.code);if(solo){if(k<0)k=SETS[2].indexOf(ev.code);if(ev.code==='Space')k=4}
+if(ev.code===DASH[p]||(solo&&ev.code==='ShiftRight')){ev.preventDefault();if(players>1)who=p;dash();return}
 if(ev.code===THROW[p]){ev.preventDefault();if(players>1)who=p;if(!ev.repeat){aim.add(p);anim()}return}
 if(k<0)continue;ev.preventDefault();if(players>1)who=p;if(k<4){if(!ev.repeat||Date.now()-(chefs[who].t||0)>=280)move(...DIR[k])}else if(!ev.repeat)use();return}};
 $('n').onchange=ev=>{players=+ev.target.value;ev.target.blur();say(['1 คน: WASD + E, กด Q สลับเชฟ','คน1: WASD+E · คน2: IJKL+O','คน1: WASD+E · คน2: IJKL+O · คน3: ลูกศร+Enter','คน1: WASD+E · คน2: IJKL+O · คน3: ลูกศร+Enter · คน4: แป้นตัวเลข 8456+9'][players-1]);};
