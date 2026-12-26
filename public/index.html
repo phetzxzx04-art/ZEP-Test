@@ -82,7 +82,7 @@ const MENU=[['สลัด',['cveg']],['สเต็ก',['kmeat']],['ข้า�
 const COOK={cmeat:'kmeat',rice:'krice',cfish:'kfish',egg:'kegg'};let players=1,combo=0,AC;
 function beep(f,d=.08,w='sine',vol=.07){try{AC??=new AudioContext();AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=w;o.frequency.value=f;v.gain.setValueAtTime(.001,AC.currentTime);v.gain.linearRampToValueAtTime(vol,AC.currentTime+.015);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function dash(){const c=chefs[who],t=Date.now();if(over||t<(c.cd||0))return;c.cd=t+1500;beep(300,.15,'sawtooth');const x=c.x,y=c.y;for(let i=0;i<3;i++)move(c.dx,c.dy);if(x!==c.x||y!==c.y)c.px=x,c.py=y}
-let chefs,who,cells,orders,score,left,next,over,online=false;
+let chefs,who,cells,orders,score,left,next,over,online=false,lobby=false;
 const CHEFS=[[3,2,'#3f8fd6','ฟ้า'],[3,6,'#d65ab0','ชมพู'],[5,2,'#4caf50','เขียว'],[5,6,'#f08c2e','ส้ม']];
 const chef=a=>({x:a[0],y:a[1],c:a[2],name:a[3],dx:0,dy:a[1]<4?-1:1,h:null,st:{serve:0,drop:0,burn:0}});
 // เพิ่มเชฟให้ครบจำนวนคนในห้อง (เข้ากลางเกมได้) ถ้าจุดเกิดมีคนยืนอยู่จะหาช่องว่างอื่น
@@ -230,7 +230,7 @@ const pic={cveg:'🥗',kmeat:'🥩',krice:'🍚',kfish:'🐟',kegg:'🍳'};
 $('orders').innerHTML=orders.map(q=>`<div>${q.need.map(x=>pic[x]).join('')} ${q.n}<div style="height:6px;background:#0003"><div style="height:6px;width:${q.t/(q.max||75)*100}%;background:${q.t>40?'#43a047':q.t>20?'#fb8c00':'#e53935'}"></div></div></div>`).join('');
 $('use').textContent=(touch?'✋ ':'E: ')+hint();
 }
-setInterval(()=>{if(over)return;if(tut)return draw();left--;next++;
+setInterval(()=>{if(over||lobby)return;if(tut)return draw();left--;next++;
 back=back.map(t=>t-1);dirty+=back.filter(t=>t<=0).length;back=back.filter(t=>t>0);
 if(MAP[4].includes('D')&&left%10===0){open=!open;say(open?'🚪 ประตูเปิดแล้ว':'🚪 ประตูปิดแล้ว')}
 for(const k in cells){const[i,j]=k.split(',').map(Number),s=cells[k];if(MAP[j][i]!=='S')continue;s.n++;
