@@ -10,21 +10,22 @@ const memo = {};
 const ramp = h => memo[h] ||= (([r, g, b]) => [pack([r * .6, g * .45, b * .62 + 14]), pack([r, g, b]), pack(r + g + b < 150 ? [r + 66, g + 56, b + 82] : [Math.min(255, r * 1.15 + 38), Math.min(255, g * 1.12 + 30), Math.min(255, b + 14)])])(rgb(h));
 const put = (x, y, c) => { x = Math.round(x) + OX; y = Math.round(y) + OY; if (x >= 0 && y >= 0 && x < SW && y < SH) buf[y * SW + x] = c; };
 const box = (x, y, w, h, col, tone = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col ? ramp(col)[tone] : INK); };
-function seg([x1, y1], r1, [x2, y2], r2, c, ink) {
-  const R = Math.max(r1, r2) + 2, dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy || 1;
-  for (let y = Math.floor(Math.min(y1, y2) - R); y <= Math.max(y1, y2) + R; y++)
-    for (let x = Math.floor(Math.min(x1, x2) - R); x <= Math.max(x1, x2) + R; x++) {
-      const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / len)), r = r1 + (r2 - r1) * t;
-      const ex = x - x1 - dx * t, ey = y - y1 - dy * t, d = Math.hypot(ex, ey);
-      if (ink) { if (d <= r + 1.2) put(x, y, INK); continue; }
-      if (d > r) continue;
-      const lit = (ex * .55 - ey * .83) / r;
-      put(x, y, lit > .42 ? c[2] : lit < -.05 ? c[0] : c[1]);
+// วาดทั้งสายเป็นรูปทรงเดียว: แต่ละจุดคิดแสงครั้งเดียว ไม่มีรอยต่อ
+// sep = ชิ้นที่อยู่หน้าลำตัว ให้มีเงาบางๆ คั่น (ไม่ใช้เส้นดำ)
+function part(chain, col, sep) {
+  const c = ramp(col), xs = chain.map(q => q[0][0]), ys = chain.map(q => q[0][1]), R = Math.max(...chain.map(q => q[1])) + 2;
+  for (let y = Math.floor(Math.min(...ys) - R); y <= Math.max(...ys) + R; y++)
+    for (let x = Math.floor(Math.min(...xs) - R); x <= Math.max(...xs) + R; x++) {
+      let best = -9, lit = 0;
+      for (let i = 1; i < chain.length; i++) {
+        const [[x1, y1], r1] = chain[i - 1], [[x2, y2], r2] = chain[i], dx = x2 - x1, dy = y2 - y1;
+        const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1))), r = r1 + (r2 - r1) * t;
+        const ex = x - x1 - dx * t, ey = y - y1 - dy * t, in_ = r - Math.hypot(ex, ey);
+        if (in_ > best) { best = in_; lit = (ex * .55 - ey * .83) / r; }
+      }
+      if (best >= 0) put(x, y, lit > .48 ? c[2] : lit < -.12 ? c[0] : c[1]);
+      else if (sep && best > -1.2) { const px = Math.round(x) + OX, py = Math.round(y) + OY, at = py * SW + px; if (buf[at]) put(x, y, c[0]); }
     }
-}
-// chain = [[จุด, รัศมี], ...]
-function part(chain, col) {
-  for (const ink of [1, 0]) for (let i = 1; i < chain.length; i++) seg(...chain[i - 1], ...chain[i], ramp(col), ink);
 }
 const limb = (a, r1, b, r2, col) => part([[a, r1], [b, r2]], col);
 // ข้อศอก/เข่า คำนวณจากจุดต้นและปลาย
@@ -42,13 +43,14 @@ const BODY = {
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export function sprite(id, look, pal, skins, p) {
   buf.fill(0);
-  const B = BODY[id], step = p.walk ? Math.floor(p.t / 90) % 8 * Math.PI / 4 : 0, sw = Math.sin(step) * 9;
-  const idle = !p.atk && !p.walk && !p.block, n = Math.floor(p.t / 120), bob = i => idle ? [0, 0, 1, 2, 2, 1][(n + i) % 6] : 0;
+  const B = BODY[id], step = p.walk ? Math.floor(p.t / 110) % 8 * Math.PI / 4 : 0, sw = Math.sin(step) * 9;
+  const idle = !p.atk && !p.walk && !p.block, n = Math.floor(p.t / 170), bob = i => idle ? [0, 0, 1, 2, 2, 1][(n + i) % 6] : 0;
   const stance = STANCE[id];
   let q = { ...stance }, smear = null;
   if (p.atk) {
     const [wind, hit, tip] = MOVE[id][p.atk === 'super' ? 'special' : p.atk], [a, z] = TIME[p.atk];
     const W0 = { ...stance, ...wind }, H = { ...stance, ...hit };
+    for (const n of ['hip', 'chest', 'hf', 'hb']) { H[n] = [H[n][0] + 2, H[n][1] + 4]; W0[n] = [W0[n][0] - 3, W0[n][1] + 3]; }
     if (p.ft < a) q = p.ft < a * .4 ? mixQ(stance, W0, .6) : W0;
     else if (p.ft <= z + 3) { q = p.ft < a + 3 ? mixQ(H, W0, -.08) : H; if (p.ft < a + 5) smear = [W0[tip], H[tip], tip]; }
     else q = mixQ(H, stance, p.ft < z + 8 ? .35 : .75);
@@ -72,18 +74,19 @@ export function sprite(id, look, pal, skins, p) {
   const skin = skins[look.skin], tc = pal[look.tc], pc = pal[look.pc], hc = pal[look.hc], bare = look.top === 3;
   const glove = { akki: '#c22a2a', wayu: '#2aa58f', kocha: '#d6a33c', wari: '#2f6fd6' }[id];
   const C = B.chest, A = B.arm, L = B.leg, sh = [chest[0], chest[1] - 3];
-  const arm = (s, h) => {
+  const arm = (s, h, sep) => {
     const e = joint(s, h, 21, 21, 1);
-    part([[s, A + 2], [lerp(s, e, .45), A + .5], [e, A - 2]], bare || look.top === 0 ? skin : tc);
-    part([[e, A - 1.5], [lerp(e, h, .3), A], [h, A - 2.5]], skin);
+    part([[s, A + 1], [lerp(s, e, .45), A + .5], [e, A - 1.5]], bare || look.top === 0 ? skin : tc, sep);
+    part([[e, A - 1.5], [lerp(e, h, .3), A], [h, A - 2]], skin, sep);
     limb(lerp(e, h, .68), A - 1.5, h, A - 1.5, '#e8e2d0');
-    limb(h, A - .5, [h[0] + 3, h[1]], A - 1, glove);
-    for (let i = -2; i <= 2; i += 2) box(h[0] + 3, h[1] + i, 3, 1);
+    part([[h, A - 1.5], [[h[0] + 4, h[1]], A - 1.5]], glove, sep);
+    for (let i = -2; i <= 2; i += 2) box(h[0] + 4, h[1] + i, 2, 1, glove, 0);
   };
-  const leg = (h, f) => {
+  const leg = (h, f, sep) => {
     const n = joint(h, f, 30, 30, -1), baggy = id !== 'kocha';
-    part([[h, L + 1], [lerp(h, n, .4), L + 1.5], [n, L - 2]], pc);
-    part([[n, L - 2], [lerp(n, f, .45), baggy ? L + .5 : L - 1], [lerp(n, f, .85), baggy ? L - 1 : L - 4]], id === 'wari' ? skin : pc);
+    const thigh = [[h, L + 1], [lerp(h, n, .4), L + 1.5], [n, L - 1]], shin = [[lerp(n, f, .45), baggy ? L + .5 : L - 1], [lerp(n, f, .85), baggy ? L - 1 : L - 4]];
+    if (id === 'wari') { part(thigh, pc, sep); part([[n, L - 2], ...shin], skin); }
+    else part([...thigh, ...shin], pc, sep);
     limb(lerp(n, f, .82), L - 4, f, L - 4.5, '#e8e2d0');
     part([[f, 3.5], [[f[0] + 11, f[1] + 1], 2.5]], id === 'kocha' ? '#33283c' : skin);
   };
@@ -107,7 +110,7 @@ export function sprite(id, look, pal, skins, p) {
   if (look.top === 0) for (let i = 0; i < 15; i++) { box(chest[0] + i / 3, chest[1] - 12 + i, 9 - i / 2, 1, skin); box(chest[0] + i / 3 - 2, chest[1] - 12 + i, 2, 1, '#e8e2d0'); }
   if (look.top === 1) { box(chest[0] + 4, chest[1] - 9, 4, 25, '#e8e2d0'); box(chest[0] + 8, chest[1] - 9, 1, 25); }
   if (look.top === 2) { limb([chest[0] - 4, chest[1] - 2], 8, [chest[0] + 8, chest[1] - 2], 8, '#aeb6c4'); limb([sh[0] - C * .8, sh[1] - 3], 7, [sh[0] - C * .5, sh[1] - 3], 7, '#aeb6c4'); }
-  leg([hip[0] + 5, hip[1]], ff);
+  leg([hip[0] + 5, hip[1]], ff, true);
   limb([hip[0] - B.waist + 2, hip[1] - 3], 3.5, [hip[0] + B.waist - 2, hip[1] - 3], 3.5, '#2b2030');
   limb([hip[0] + 4, hip[1]], 3, [hip[0] + 8 + fl, hip[1] + 18], 2, glove);
   const [x, y] = head.map(Math.round);
@@ -123,7 +126,9 @@ export function sprite(id, look, pal, skins, p) {
   if (look.acc === 1) { box(x, y - 3, 13, 5); box(x + 3, y - 2, 3, 1, '#7fd8ff'); }
   if (look.acc === 2) { box(x - 8, y - 17, 16, 4, '#ffc933'); for (let i = -8; i < 8; i += 6) box(x + i, y - 21, 3, 4, '#ffc933', 2); }
   if (look.acc === 3) box(x - 1, y + 3, 13, 8, '#2c2836');
-  arm([sh[0] + C * .65, sh[1] + 1], hf);
+  arm([sh[0] + C * .65, sh[1] + 1], hf, true);
+  const solid = buf.slice();
+  for (let i = SW; i < buf.length - SW; i++) if (!solid[i] && (solid[i - 1] || solid[i + 1] || solid[i - SW] || solid[i + SW])) buf[i] = INK;
   cx.putImageData(img, 0, 0);
   return cv;
 }

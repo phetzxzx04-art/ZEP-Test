@@ -102,7 +102,7 @@ function sounds() {
     if (a && a !== prev.atk[i]) (a === 'special' || a === 'super' ? sfx.special : sfx.swing)();
     if (now.hp[i] < prev.hp[i]) {
       const f = game.p[i], guard = f.block, heavy = prev.hp[i] - now.hp[i] > 9;
-      sfx.hit(); stop = guard ? 3 : heavy ? 10 : 6; shake = guard ? 0 : heavy ? 10 : 5;
+      sfx.hit(); stop = guard ? 6 : heavy ? 15 : 10; shake = guard ? 4 : heavy ? 16 : 9;
       fx.push({ x: f.x + f.dir * 22, y: f.y - (game.p[1 - i].atk === 'kick' ? 140 : 165), age: 0, guard });
     }
     if (i === 0 && now.win !== null && prev.win === null) sfx.ko();
@@ -194,7 +194,10 @@ function draw(t) {
     game.p.forEach((f, i) => {
       const m = anim[i], dx = f.x - (m.x ?? f.x), land = m.y < FLOOR && f.y >= FLOOR; m.x = f.x; m.y = f.y;
       m.idle = dx ? 0 : (m.idle || 0) + 1;
-      if (land) fx.push({ x: f.x, y: FLOOR, age: 0, dust: 1 });
+      if (land) { fx.push({ x: f.x, y: FLOOR, age: 0, dust: 1 }); shake = Math.max(shake, 4); }
+      // ย่ำเท้าตอนออกอาวุธ: ฝุ่นฟุ้งและจอสะเทือน
+      if (game.winner === null && f.atk && f.t >= DUR[f.atk][0] && m.stomp !== f.atk) { m.stomp = f.atk; fx.push({ x: f.x + f.dir * 30, y: FLOOR, age: 0, dust: 1 }); shake = Math.max(shake, f.atk === 'punch' ? 2 : 5); }
+      if (!f.atk || f.t < DUR[f.atk][0]) m.stomp = '';
       const over = game.winner !== null, lost = over && game.winner >= 0 && game.winner !== i;
       const dead = lost && f.hp <= 0, q = Math.min(1, koAge / 46), q2 = Math.max(0, Math.min(1, (koAge - 46) / 22));
       const fy = dead ? FLOOR - (q < 1 ? Math.sin(q * Math.PI) * 170 : Math.sin(q2 * Math.PI) * 40) : over ? f.y + (FLOOR - f.y) * koT : f.y;
