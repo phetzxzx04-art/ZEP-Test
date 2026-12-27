@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: city-life
+    name: zep-arena
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
