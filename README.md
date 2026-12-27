@@ -1,19 +1,29 @@
-# ZEP นกสายลับ
-รันในเครื่อง: `npm install && npm run build && npm start` แล้วเปิด http://localhost:3000
+# ZEP ครัวแก๊ง
+เกมทำอาหาร 1–4 คน เล่นบนเว็บและ Discord Activity
 
-## ขึ้น GitHub และ Render
-1. สร้าง repo บน GitHub แล้วอัปโหลดไฟล์ทั้งหมดในโฟลเดอร์นี้ (ให้ package.json อยู่ชั้นบนสุด)
-2. ที่ dashboard.render.com กด New > Blueprint แล้วเลือก repo
-3. ใส่ DISCORD_CLIENT_ID และ DISCORD_CLIENT_SECRET (ถ้าเล่นแค่บนเว็บ เว้นว่างได้)
+## ตัวละคร
+เชฟทุกคนทำได้เหมือนกัน: เดิน หยิบ/วาง หั่น ปรุง จัดจาน เสิร์ฟ ล้างจาน ดับไฟ ทิ้งของ โยน พุ่ง
+ฟ้า = คนที่ 1 (หัวห้อง), ชมพู = 2, เขียว = 3, ส้ม = 4
 
-## Discord Activity
-1. ที่ discord.com/developers/applications สร้างแอป คัดลอก Client ID และ Client Secret ไปใส่ใน Render
-2. OAuth2 > Redirects เพิ่ม `https://127.0.0.1`
-3. Activities > URL Mappings ตั้ง `/` เป็นโดเมน Render (ไม่ต้องมี https://)
-4. Activities > Settings เปิด Enable Activities แล้วเปิดจากห้องเสียง
+## ขึ้น GitHub
+สร้าง repo ใหม่ แล้วอัปโหลดทุกไฟล์ในโฟลเดอร์นี้ (คง public/ และ src/ ไว้)
 
-ไมค์: เข้าเกมแล้วกด Alt (หรือปุ่มมุมขวาล่าง) เพื่อเปิดปิด ต้องอนุญาตไมค์ในเบราว์เซอร์
+## Deploy บน Render (dashboard.render.com)
+New > Web Service > เลือก repo
+- Build Command: `npm install && npm run build`
+- Start Command: `npm start`
+- Environment: `DISCORD_CLIENT_ID` = Application ID ของคุณ
 
-ทุกคนอยู่ห้องเดียวกัน รองรับ 20 คน เล่น 2 คนขึ้นไป: ไม่มีศัตรู NPC ยิงกันเอง คนสุดท้ายที่รอดชนะ ไม่มีป้ายชื่อ ฝูงนกพลเรือนและสภาพอากาศตรงกันทุกจอ
-มีดอยู่ช่อง 3 เลื่อนลูกกลิ้งเมาส์เพื่อสลับ ตายแล้วดูช็อตย้อนหลัง 3 วินาที แล้วคลิกดูผู้เล่นที่รอด
-เล่นคนเดียว: สู้กับสายลับ NPC ตามเดิม แต่ละคนเล่นภารกิจของตัวเอง และเห็นผลแพ้ชนะของเพื่อนในรายชื่อ
+## Discord Activity (discord.com/developers/applications)
+1. New Application แล้วคัดลอก Application ID
+2. Activities > Settings: เปิด Enable Activities และเลือกแพลตฟอร์ม
+3. Activities > URL Mappings: prefix `/` target `ชื่อแอป.onrender.com` (ไม่ใส่ https://)
+4. เปิด Developer Mode เข้าห้องเสียง แล้วเปิด Activity
+
+## หมายเหตุ
+- เปิดเว็บแล้วเข้าห้องรวมทันที (สูงสุด 4 คน) เข้ากลางเกมได้
+- เข้ามาแล้วเห็นตัวละครกันและเดินได้เลย เข้ามาที่ห้องแต่งตัวก่อน คนแรกกด "เปิดร้าน" เมื่อพร้อม
+- ปุ่ม "กลับห้องรอเพื่อน" (กดสองครั้ง) จบรอบปัจจุบันและพาทุกคนกลับห้องรอ
+- Discord: คนที่อยู่ใน Activity เดียวกันอยู่ห้องเดียวกันอัตโนมัติ
+- หัวห้อง (คนแรก) เป็นคนเปิดร้านและอัปร้าน เงินเก็บในเครื่องหัวห้อง
+- หัวห้องออก คนที่เหลือจะเข้าห้องใหม่ด้วยกันอัตโนมัติ (ต้องเปิดร้านใหม่)
