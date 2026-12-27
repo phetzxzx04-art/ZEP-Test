@@ -36,10 +36,10 @@ function joint(a, b, l1, l2, side) {
   return [a[0] + Math.cos(u + v) * l1, a[1] + Math.sin(u + v) * l1];
 }
 const BODY = {
-  akki: { s: 1, arm: 5.5, leg: 7.5, chest: 12.5, waist: 7.5 },
-  wayu: { s: .95, arm: 4.3, leg: 7, chest: 9, waist: 5.5 },
-  kocha: { s: 1.08, arm: 7.5, leg: 9, chest: 17, waist: 11 },
-  wari: { s: 1.02, arm: 5, leg: 6.8, chest: 11.5, waist: 7 }
+  akki: { s: 1, arm: 6.5, leg: 9, chest: 14, waist: 7.5 },
+  wayu: { s: .95, arm: 5, leg: 8, chest: 10.5, waist: 6 },
+  kocha: { s: 1.08, arm: 8.5, leg: 10.5, chest: 18, waist: 11 },
+  wari: { s: 1.02, arm: 6, leg: 8, chest: 13, waist: 7 }
 };
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export function sprite(id, look, pal, skins, p) {
@@ -71,7 +71,7 @@ export function sprite(id, look, pal, skins, p) {
     if (id === 'kocha') { hf = [31, -116 - j * 6]; hb = [-31, -116 - j * 6]; fb = [-30, -5]; ff = [30, -5]; }
     if (id === 'wari') { chest = [8, -92 + j * 3]; hf = [16, -90]; hb = [13, -90]; }
   }
-  const head = [chest[0] + (p.hurt ? -7 : 5), chest[1] - 24];
+  const head = [chest[0] + (p.hurt ? -7 : 7), chest[1] - 22];
   const skin = skins[look.skin], tc = pal[look.tc], pc = pal[look.pc], hc = pal[look.hc], bare = look.top === 3;
   const glove = { akki: '#c22a2a', wayu: '#2aa58f', kocha: '#d6a33c', wari: '#2f6fd6' }[id];
   const C = B.chest, A = B.arm, L = B.leg, sh = [chest[0], chest[1] - 3];
@@ -102,12 +102,14 @@ export function sprite(id, look, pal, skins, p) {
       box(x, y - w / 2, 3, w, col, 1); box(x, y - w / 2, 3, Math.ceil(w / 3), '#fff8e0', 2); }
   }
   far = true;
-  arm([sh[0] - C * .7, sh[1]], hb);
+  arm([sh[0] - C * .95, sh[1]], hb);
   leg([hip[0] - 5, hip[1]], fb);
   far = false;
   const mid = lerp(hip, chest, .42), torso = bare ? skin : tc;
-  part([[hip, B.waist], [mid, B.waist - 1], [chest, C - 2]], torso);
-  part([[[chest[0] - C * .55, chest[1] - 3], C * .55], [[chest[0] + C * .4, chest[1] - 2], C * .6]], torso);
+  const L1 = [chest[0] - C * .75, chest[1] - 2], R1 = [chest[0] + C * .6, chest[1] - 1];
+  part([[hip, B.waist], [mid, B.waist], [chest, C * .8]], torso);
+  part([[L1, C * .52], [chest, C * .72], [R1, C * .56]], torso);
+  if (bare && id !== 'wayu') { box(chest[0] + 1, chest[1] - 6, 1, 11, skin, 0); box(chest[0] - C * .6, chest[1] + 5, C * 1.1, 1, skin, 0); }
   limb([hip[0] - 2, hip[1]], B.waist, [hip[0] + 2, hip[1] + 3], B.waist - 1, pc);
   if (bare) { box(chest[0] + 2, chest[1] - 6, 1, 20, skin, 0); box(chest[0] - 6, chest[1] + 1, 17, 1, skin, 0); for (let i = 8; i < 20; i += 5) box(chest[0] - 2, chest[1] + i, 9, 1, skin, 0); }
   if (look.top === 0) for (let i = 0; i < 15; i++) { box(chest[0] + i / 3, chest[1] - 12 + i, 9 - i / 2, 1, skin); box(chest[0] + i / 3 - 2, chest[1] - 12 + i, 2, 1, '#e8e2d0'); }
@@ -131,7 +133,7 @@ export function sprite(id, look, pal, skins, p) {
   if (look.acc === 1) { box(x, y - 3, 13, 5); box(x + 3, y - 2, 3, 1, '#7fd8ff'); }
   if (look.acc === 2) { box(x - 8, y - 17, 16, 4, '#ffc933'); for (let i = -8; i < 8; i += 6) box(x + i, y - 21, 3, 4, '#ffc933', 2); }
   if (look.acc === 3) box(x - 1, y + 3, 13, 8, '#2c2836');
-  arm([sh[0] + C * .65, sh[1] + 1], hf, true);
+  arm([sh[0] + C * .8, sh[1] + 1], hf, true);
   const solid = buf.slice();
   for (let i = SW; i < buf.length - SW; i++) if (!solid[i] && (solid[i - 1] || solid[i + 1] || solid[i - SW] || solid[i + SW])) buf[i] = INK;
   cx.putImageData(img, 0, 0);
@@ -177,10 +179,10 @@ export function slashes(g, x, y, age) {
 const mixQ = (a, b, k) => Object.fromEntries(Object.keys(a).map(n => [n, lerp(a[n], b[n], k)]));
 const TIME = { punch: [6, 11], kick: [11, 17], special: [14, 26], super: [20, 38] };
 const STANCE = {
-  akki: { hip: [0,-61], chest: [3,-92], fb: [-22,-5], ff: [22,-5], hb: [20,-95], hf: [33,-93] },
-  wayu: { hip: [-2,-62], chest: [0,-93], fb: [-17,-5], ff: [18,-5], hb: [14,-90], hf: [31,-99] },
-  kocha: { hip: [0,-59], chest: [5,-89], fb: [-25,-5], ff: [25,-5], hb: [27,-80], hf: [39,-85] },
-  wari: { hip: [0,-63], chest: [2,-95], fb: [-18,-5], ff: [19,-5], hb: [17,-82], hf: [30,-105] },
+  akki: { hip: [-3,-55], chest: [5,-86], fb: [-39,-5], ff: [30,-5], hb: [5,-79], hf: [40,-93] },
+  wayu: { hip: [-5,-54], chest: [1,-84], fb: [-39,-5], ff: [28,-5], hb: [3,-80], hf: [39,-99] },
+  kocha: { hip: [-3,-52], chest: [6,-82], fb: [-41,-5], ff: [34,-5], hb: [24,-70], hf: [45,-80] },
+  wari: { hip: [-3,-57], chest: [3,-88], fb: [-37,-5], ff: [27,-5], hb: [6,-73], hf: [33,-109] },
 };
 const MOVE = {
   akki: { punch: [{ hip: [-6,-60], chest: [-3,-93], hf: [-4,-83], hb: [32,-97] }, { hip: [12,-57], chest: [24,-89], fb: [-32,-5], ff: [40,-5], hf: [68,-95], hb: [10,-81] }, 'hf'], kick: [{ chest: [-4,-95], hip: [0,-65], fb: [-6,-5], ff: [18,-54] }, { hip: [2,-67], chest: [-20,-92], fb: [-6,-5], ff: [60,-96], hf: [0,-83], hb: [-38,-87] }, 'ff'], special: [{ hip: [-6,-55], chest: [-10,-87], hf: [-26,-73], hb: [-30,-79] }, { hip: [10,-54], chest: [20,-84], fb: [-34,-5], ff: [40,-5], hf: [60,-85], hb: [56,-91] }, 'hf'] },
