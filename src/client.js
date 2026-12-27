@@ -1,174 +1,116 @@
-import {DiscordSDK} from '@discord/embedded-app-sdk';
-const ROLES={thief:['หนูตัวจี้ด','ขโมยชีสตอนตื่น เล่น 5 คนขึ้นไปเลือกพวกได้ 1 คน'],knight:['หนูอัศวิน','ไม่ถูกทำให้เป็นพวกของหัวขโมย'],
-king:['หนูราชา','โหวตได้ 2 เสียง'],sheriff:['หนูนายอำเภอ','ตื่นได้อีกครั้งหลังเวลาเดิม 3 ชั่วโมง'],
-mad:['หนูบ้า','ทำให้ตัวเองโดนโหวตออกแล้วจะชนะ'],seer:['หนูพยากรณ์','ดูเวลาตื่นของคนอื่นได้ 2 คน'],villager:['หนูชาวบ้าน','ไม่มีความสามารถ ช่วยกันจับหัวขโมย']};
-const $=s=>document.querySelector(s),app=$('#app');
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-const rand=()=>Math.random().toString(36).slice(2);
-let ws,S,sel=[],phase,me={},shown='',av=[0,0,0],name=store.get('name')||'';
-try{av=JSON.parse(store.get('av'))||av}catch{}
+import { DiscordSDK } from '@discord/embedded-app-sdk';
+import { CHARS, W, FLOOR, newGame, step, cpu } from './sim.js';
+const $ = id => document.getElementById(id);
+const ctx = $('cv').getContext('2d');
+const MAPS = [
+  { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'block', KeyF: 'punch', KeyG: 'kick', KeyH: 'special', KeyT: 'super' },
+  { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'block', KeyJ: 'punch', KeyK: 'kick', KeyL: 'special', KeyI: 'super' }
+];
+const keys = [{}, {}];
+let mode = '', game = null, ws = null, slot = 0, remote = {}, remoteChar = 'sila', room = new URLSearchParams(location.search).get('room') || 'lobby';
 
-let ac,mute=false;
-function tone(f,at=0,d=.09,type='square'){
-  if(mute||!ac)return;
-  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
-  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+for (const [id, c] of Object.entries(CHARS)) {
+  for (const s of ['c1', 'c2']) $(s).add(new Option(c.name, id));
+  $('roster').insertAdjacentHTML('beforeend', `<article style="--c:${c.color}"><h3>${c.name}</h3><p>${c.info}</p><p>เลือด ${c.hp}<br>ท่าพิเศษ: ${c.sp}<br>ท่าไม้ตาย: ${c.su}</p></article>`);
 }
-const tune=n=>n.forEach((f,i)=>tone(f,i*.18,.2,'triangle'));
+$('c2').value = 'mekha';
 
-const FUR=['#b9b4c7','#c98f5a','#f3eee8','#6d6a75','#f2a7b5'],OPT=[['สีขน',['เทา','น้ำตาล','ขาว','ดำ','ชมพู']],['หมวก',['ไม่ใส่','แก๊ป','มงกุฎ','หมวกสูง','โบว์']],['หน้า',['ปกติ','แว่น','แว่นดำ','หน้ากากโจร','หนวด']]];
-function mouse(a=[0,0,0]){
-  const f=FUR[a[0]];
-  const hat=['','<path d="M28 30Q50 6 72 30H90V35H28Z" fill="#c22"/>','<path d="M30 30V8L40 19L50 5L60 19L70 8V30Z" fill="#fc3"/>','<path d="M36 28V2H64V28H76V34H24V28Z" fill="#111" stroke="#fc3"/>','<path d="M50 24L28 12V36ZM50 24L72 12V36Z" fill="#e3356b"/>'][a[1]];
-  const face=['','<g fill="none" stroke="#222" stroke-width="3"><circle cx="38" cy="52" r="9"/><circle cx="62" cy="52" r="9"/><path d="M47 52H53"/></g>','<path d="M26 46H74L70 60H55L50 52L45 60H30Z" fill="#000"/>','<path d="M22 43H78V60H22Z" fill="#111"/><g fill="#fff"><circle cx="38" cy="52" r="4"/><circle cx="62" cy="52" r="4"/></g>','<path d="M50 68Q35 60 24 72Q40 80 50 70Q60 80 76 72Q65 60 50 68Z" fill="#321"/>'][a[2]];
-  return `<svg class="m" viewBox="0 0 100 100"><g fill="${f}"><circle cx="22" cy="30" r="18"/><circle cx="78" cy="30" r="18"/><ellipse cx="50" cy="57" rx="34" ry="33"/></g><g fill="#e88"><circle cx="22" cy="30" r="9"/><circle cx="78" cy="30" r="9"/><circle cx="50" cy="68" r="5"/></g><g class="eye" fill="#111"><circle cx="38" cy="52" r="4"/><circle cx="62" cy="52" r="4"/></g>${face}${hat}</svg>`;
-}
-const P={moon:'M20 14A8 8 0 1 1 10 4A7 7 0 0 0 20 14Z',clock:'M12 3A9 9 0 1 0 12.1 3M12 7V12L16 14',hat:'M3 18H21M7 18V6H17V18M7 14H17',vote:'M4 11H20V21H4ZM8 11L13 3L18 7L15 11',replay:'M4 12A8 8 0 1 0 7 6M7 2V7H12',book:'M12 6Q8 3 3 5V19Q8 17 12 20Q16 17 21 19V5Q16 3 12 6V20'};
-const ic=n=>`<svg class="ic" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
-const LOOK={thief:[3,0,3],knight:[0,3,0],king:[1,2,0],sheriff:[1,1,4],mad:[4,4,1],seer:[2,3,1],villager:[0,0,0]};
-let modal='';
-function fit(){
-  app.style.transform='none';app.style.transform=`scale(${Math.min(1,$('#stage').clientHeight/app.scrollHeight)})`;
-  const b=$('#box');b.style.zoom=1;if(modal)b.style.zoom=Math.min(1,(innerHeight-20)/b.offsetHeight);
-}
-function popup(){
-  $('#modal').className=modal?'show':'';
-  if(modal)$('#box').innerHTML=(modal==='roles'?'<div class="big">ตัวละครทำอะไรได้บ้าง</div><div class="roles">'+Object.entries(ROLES).map(([k,[t,d]],i)=>`<div style="animation-delay:${i*.07}s">${mouse(LOOK[k])}<b>${t}</b>${d}</div>`).join('')+'</div>':closet())+btn('close','ปิด');
-  fit();
-}
-addEventListener('resize',fit);
-const btn=(a,l,off,c='go')=>`<button data-a="${a}" class="${c}" ${off?'disabled':''}>${l}</button>`;
-const closet=()=>`<div class="card">${mouse(av)}<div class="grid" style="grid-template-columns:repeat(3,1fr)">`+OPT.map(([t,n],i)=>btn('av:'+i,`${t}: ${n[av[i]]} ›`,false,'')).join('')+'</div></div>';
-const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
+const set = (e, v) => {
+  MAPS.forEach((m, i) => { if (m[e.code]) { keys[i][m[e.code]] = v; e.preventDefault(); } });
+};
+addEventListener('keydown', e => set(e, true));
+addEventListener('keyup', e => set(e, false));
+addEventListener('blur', () => keys.forEach(k => Object.keys(k).forEach(n => k[n] = false)));
+document.querySelectorAll('[data-k]').forEach(b => {
+  const press = v => e => { e.preventDefault(); keys[0][b.dataset.k] = v; };
+  b.onpointerdown = press(true);
+  b.onpointerup = b.onpointercancel = b.onpointerleave = press(false);
+});
 
-function connect(){
-  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  ws.onopen=()=>send({t:'join',...me,av});
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.rtc)return signal(m.rtc).catch(()=>{});if(m.reset)return drop(m.reset);if(m.error){app.textContent=m.error+' กำลังรอรอบถัดไป…';setTimeout(()=>ws.close(),3000);return}
-    S=m;if(S.phase!==phase){if(phase)tune([392,523,659]);phase=S.phase;sel=[]}render();chat();voice()};
-  ws.onclose=e=>{Object.keys(peers).forEach(drop);mic&&mic.getTracks().forEach(t=>t.stop());mic=null;$('#mic').textContent='ไมค์: ปิด';if(e.code===4000)app.textContent='เปิดเกมนี้ในหน้าต่างอื่นแล้ว';else setTimeout(connect,1500)};
+const say = t => $('status').textContent = t;
+function leave() { if (ws) { ws.onclose = null; ws.close(); ws = null; } game = null; }
+function start(m) {
+  leave(); mode = m; document.activeElement.blur();
+  if (m !== 'online') { game = newGame($('c1').value, $('c2').value); return say(m === 'cpu' ? 'สู้กับบอท' : 'สองคน คีย์บอร์ดเดียว'); }
+  say('กำลังเชื่อมต่อ...');
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?room=${encodeURIComponent(room)}`);
+  const hello = () => ws.send(JSON.stringify({ t: 'in', k: {}, c: $('c1').value }));
+  ws.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.t === 'slot') { slot = d.slot; say(`คุณคือ P${slot + 1} รอคู่ต่อสู้ (ห้อง ${room})`); }
+    if (d.t === 'ready') { say(`เริ่ม! คุณคือ P${slot + 1}`); if (slot === 1) hello(); }
+    if (d.t === 'in') { remote = d.k; remoteChar = CHARS[d.c] ? d.c : 'sila'; if (slot === 0 && !game) game = newGame($('c1').value, remoteChar); }
+    if (d.t === 'state' && slot === 1) game = d.g;
+  };
+  ws.onclose = e => { ws = null; game = null; say(e.code === 4000 ? 'ห้องเต็ม (เล่นได้ 2 คน)' : 'การเชื่อมต่อจบแล้ว กด “ออนไลน์” อีกครั้ง'); };
 }
-
-let mic=null,seen=0;const peers={};
-function chat(){
-  const c=S.chat,open=$('#chat').className==='show';
-  $('#ct').textContent=S.you.dead?'แชทวิญญาณ':S.phase==='night'?'กลางคืน ห้ามคุย':'แชทคนเป็น';
-  $('#log').innerHTML=c.map(m=>`<div>${m.d?'[ตาย] ':''}<b>${esc(m.n)}</b>: ${esc(m.text)}</div>`).join('');
-  $('#log').scrollTop=1e6;
-  const key=JSON.stringify(c);if(open){seen=key;$('#new').textContent=''}else if(c.length&&key!==seen)$('#new').textContent='●';
-}
-function drop(id){const x=peers[id];if(x){x.pc.close();x.audio.remove();delete peers[id]}}
-function peer(id){
-  if(peers[id])return peers[id];
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),audio=document.createElement('audio');
-  audio.autoplay=true;document.body.append(audio);
-  const x=peers[id]={pc,audio,making:false};
-  pc.onicecandidate=e=>e.candidate&&send({t:'rtc',to:id,data:{ice:e.candidate}});
-  pc.ontrack=e=>{audio.srcObject=e.streams[0];voice()};
-  pc.onnegotiationneeded=async()=>{try{x.making=true;await pc.setLocalDescription();send({t:'rtc',to:id,data:{sdp:pc.localDescription}})}finally{x.making=false}};
-  return x;
-}
-async function signal({from,data}){
-  const x=peer(from),pc=x.pc,polite=+S.you.id<+from;
-  if(data.sdp){
-    if(data.sdp.type==='offer'&&!polite&&(x.making||pc.signalingState!=='stable'))return;
-    await pc.setRemoteDescription(data.sdp);
-    if(data.sdp.type==='offer'){await pc.setLocalDescription();send({t:'rtc',to:from,data:{sdp:pc.localDescription}})}
-  }else await pc.addIceCandidate(data.ice).catch(()=>{});
-}
-function voice(){
-  const night=S.phase==='night';
-  if(mic)mic.getTracks().forEach(t=>t.enabled=!night||S.you.dead);
-  for(const p of S.players){
-    if(p.id===S.you.id)continue;
-    if(!p.on){drop(p.id);continue}
-    if(mic){const {pc}=peer(p.id);if(!pc.getSenders().some(s=>s.track))mic.getTracks().forEach(t=>pc.addTrack(t,mic))}
-    if(peers[p.id])peers[p.id].audio.muted=p.dead?!S.you.dead:night;
-  }
-}
-async function toggleMic(){
-  if(!S)return alertBox('เข้าเล่นก่อนแล้วค่อยเปิดไมค์');
-  if(me.discord)return alertBox('ใน Discord ให้คุยผ่านห้องเสียง');
-  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;Object.keys(peers).forEach(id=>peers[id].pc.getSenders().forEach(s=>s.track&&peers[id].pc.removeTrack(s)))}
-  else try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{return alertBox('เปิดไมค์ไม่ได้ กรุณาอนุญาตการใช้ไมค์')}
-  $('#mic').textContent='ไมค์: '+(mic?'เปิด':'ปิด');send({t:'mic',on:!!mic});voice();
-}
-const alertBox=t=>{$('#mic').textContent=t};
-function say(){const i=$('#msg');send({t:'chat',text:i.value});i.value=''}
-$('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say()};
-
-function render(){
-  if(!S){
-    app.innerHTML=closet()+`<input id="n" maxlength="20" placeholder="ตั้งชื่อหนูของคุณ" value="${esc(name)}">`+btn('join','เข้าเล่น');
-    $('#n').oninput=e=>name=e.target.value;fit();return;
-  }
-  const y=S.you,ph=S.phase,n=S.players.length;
-  const need=ph==='night'&&!y.done?(y.role==='thief'&&n>4?1:y.role==='seer'?2:0):ph==='vote'&&!y.vote?1:0;
-  const step=['night','day','vote','result'].indexOf(ph);
-  let h=step<0?'':'<div class="steps">'+['กลางคืน','คุยกัน','โหวต','เฉลย'].map((t,i)=>`<span class="${i===step?'on':''}">${t}</span>`).join('')+'</div>';
-  const say=ph==='lobby'?(n<4?`รอเพื่อนอีก ${4-n} คน`:y.host?'ครบแล้ว กดเริ่มได้เลย':'รอหัวห้องเริ่มเกม')
-    :ph==='night'?(y.done?'หลับแล้ว รอเพื่อน…':need?`แตะเลือกหนู ${need} ตัว`:'อ่านการ์ด แล้วกดหลับต่อ')
-    :ph==='day'?'เช้าแล้ว! คุยกันหาคนขโมยชีส (โกหกได้)':ph==='vote'?(need?'แตะตัวที่คิดว่าเป็นหัวขโมย':'โหวตแล้ว รอเพื่อน…')
-    :{good:'จับได้แล้ว! ฝ่ายดีชนะ',thief:'หัวขโมยรอด!',mad:'หนูบ้าชนะ!'}[S.result.win];
-  h+=`<div class="card big">${say}</div>`;
-  if(step>=0&&step<3){
-    const [t,d]=ROLES[y.role]||['ผู้ชม',''];
-    h+=`<div class="card">${LOOK[y.role]?mouse(LOOK[y.role]):''}<div class="big">${t}</div>${d}<p>${ic('clock')}คุณตื่นตี ${(y.hours||[]).join(' และ ตี ')}</p>${(y.log||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
-  }
-  if(ph==='result')h+='<div class="card">'+S.result.list.map(p=>`<div>${esc(p.name)}: <b>${ROLES[p.role][0]}</b>${p.acc?' (พวกหัวขโมย)':''} · ตี ${p.time} · ${p.votes} เสียง</div>`).join('')+'</div>';
-  h+='<div class="grid">'+S.players.map(p=>{
-    const can=need&&p.id!==y.id;
-    return `<button data-a="${can?'p:'+p.id:''}" class="${sel.includes(p.id)?'sel':''}">${mouse(p.av)}${esc(p.name)}${p.id===y.id?' (คุณ)':''}<br>${p.on?'':ic('moon')}${ph==='vote'&&p.done?'✓ ':''}${p.dead?'(ตาย) ':''}${p.mic?'(ไมค์) ':''}${p.score} แต้ม</button>`}).join('')+'</div>';
-  if(ph==='lobby')h+=(y.host?btn('start','เริ่มเกม',n<4):'')+btn('dress',ic('hat')+'แต่งตัว',false,'');
-  if(ph==='night'&&!y.done)h+=btn('night',need?'ยืนยัน':ic('moon')+'หลับต่อ',sel.length!==need);
-  if(ph==='day')h+=btn('voteStart',ic('vote')+`${y.ready?'รอเพื่อน':'พร้อมโหวต'} (${S.players.filter(p=>p.on&&p.done).length}/${S.players.filter(p=>p.on).length})`,y.ready);
-  if(need&&ph==='vote')h+=btn('vote','โหวตเลย',!sel.length);
-  if(ph==='result'&&y.host)h+=btn('again',ic('replay')+'เล่นอีกรอบ');
-  h+=btn('roles',ic('book')+'ตัวละครทำอะไรได้บ้าง',false,'');
-  app.innerHTML=h;app.className=ph===shown?'':'in';shown=ph;fit();
-}
-
-document.onclick=e=>{
-  const el=e.target.closest('[data-a]'),a=el?.dataset.a;if(!a)return;
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();tone(660);
-  if(a==='open'){
-    el.outerHTML='<div id="bar"><b></b></div><p>หนูกำลังแอบเข้าครัว…</p>';
-    tune([262,330,392,523,392,523,659,784,659,784,1047]);
-    setTimeout(()=>$('#bar b').style.width='100%',30);setTimeout(()=>$('#gate').remove(),2300);
-  }else if(a==='mute'){mute=!mute;el.style.opacity=mute?.35:1}
-  else if(a.startsWith('av:')){const i=+a.slice(3);av[i]=(av[i]+1)%5;store.set('av',JSON.stringify(av));send({t:'av',av});render();popup()}
-  else if(a==='dress'){modal='dress';popup()}
-  else if(a==='roles'){modal='roles';popup()}
-  else if(a==='close'){modal='';popup()}
-  else if(a==='join'){name=name.trim();if(!name)return $('#n').focus();store.set('name',name);me.name=name;app.textContent='กำลังเข้าห้อง…';connect()}
-  else if(a.startsWith('p:')){const id=a.slice(2),max=S.phase==='night'&&S.you.role==='seer'?2:1;sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id].slice(-max);render()}
-  else if(a==='chat'){$('#chat').classList.toggle('show');if(S)chat()}
-  else if(a==='say')say();
-  else if(a==='mic')toggleMic();
-  else if(a==='night')send({t:'night',pick:sel});
-  else if(a==='vote')send({t:'vote',id:sel[0]});
-  else send({t:a});
+$('bcpu').onclick = () => start('cpu');
+$('blocal').onclick = () => start('local');
+$('bonline').onclick = () => start('online');
+$('bagain').onclick = () => {
+  if (mode !== 'online') return mode && start(mode);
+  if (slot === 0 && game) game = newGame($('c1').value, remoteChar);
+  else say('ให้ P1 เป็นคนกดเริ่มใหม่');
 };
 
-for(let i=0;i<14;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*100}%;animation-duration:${10+Math.random()*14}s;animation-delay:-${Math.random()*20}s`;$('#bg').append(c)}
-
-async function init(){
-  if(new URLSearchParams(location.search).has('frame_id')){
-    const {clientId}=await (await fetch('/config')).json();
-    const sdk=new DiscordSDK(clientId);await sdk.ready();
-    const {code}=await sdk.commands.authorize({client_id:clientId,response_type:'code',state:'',prompt:'none',scope:['identify']});
-    const {access_token}=await (await fetch('/api/token',{method:'POST',body:JSON.stringify({code})})).json();
-    const {user}=await sdk.commands.authenticate({access_token});
-    const key=store.get('key')||rand()+rand();store.set('key',key);
-    me={room:'main',key:user.id+':'+key,discord:true};name=name||user.global_name||user.username;
-  }else{
-    history.replaceState(null,'',location.pathname);
-    let key;try{key=sessionStorage.getItem('key')}catch{}
-    key=key||rand()+rand();try{sessionStorage.setItem('key',key)}catch{}
-    me={room:'main',key};
-  }
-  render();
+let frame = 0;
+function tick() {
+  frame++;
+  if (mode === 'online') {
+    if (ws?.readyState !== 1) return;
+    if (slot === 1) return void (frame % 2 || ws.send(JSON.stringify({ t: 'in', k: keys[0], c: $('c1').value })));
+    if (game) { step(game, [keys[0], remote]); if (frame % 2 === 0) ws.send(JSON.stringify({ t: 'state', g: game })); }
+  } else if (game) step(game, [keys[0], mode === 'cpu' ? cpu(game) : keys[1]]);
 }
-init().catch(e=>app.textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'ลองใหม่อีกครั้ง'));
+
+const rect = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+const text = (t, x, y, size, align = 'center') => { ctx.fillStyle = '#fff'; ctx.textAlign = align; ctx.font = `700 ${size}px Kanit, sans-serif`; ctx.fillText(t, x, y); };
+const circle = (color, x, y, r) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+function body(f, i) {
+  const c = CHARS[f.c], a = f.atk && f.t > 4;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.dir, 1);
+  ctx.strokeStyle = f.stun ? '#fff' : c.color; ctx.lineCap = 'round'; ctx.lineWidth = f.c === 'sila' ? 22 : 15;
+  const line = (...p) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let n = 2; n < p.length; n += 2) ctx.lineTo(p[n], p[n + 1]); ctx.stroke(); };
+  line(0, -55, -22, -5);
+  if (a && (f.atk === 'kick' || f.c === 'mekha' && f.atk !== 'punch')) line(0, -55, 75, -65); else line(0, -55, 24, -5);
+  line(0, -55, 0, -100);
+  if (a && f.atk !== 'kick') line(0, -92, 62, -90); else if (f.block) line(0, -90, 28, -80, 26, -122); else line(0, -92, 24, -72, 40, -92);
+  circle(c.color, 0, -125, 20); rect(i ? '#2b7fff' : '#e11d48', -20, -135, 40, 7);
+  if (f.block) { ctx.lineWidth = 4; ctx.strokeStyle = '#bfe3ff'; ctx.beginPath(); ctx.arc(20, -80, 55, -1.2, 1.2); ctx.stroke(); }
+  if (f.atk && f.c === 'sila' && (f.atk === 'special' || f.atk === 'super') && f.t >= MOVE_AT[f.atk]) rect(c.color, f.atk === 'super' ? -W : -190, -12, f.atk === 'super' ? W * 2 : 380, 12);
+  ctx.restore();
+}
+const MOVE_AT = { special: 14, super: 20 };
+function draw() {
+  rect('#27134a', 0, 0, W, 540); circle('#ffcf5c', 480, 330, 130);
+  for (let x = 0; x < W; x += 80) rect('#160b2e', x, 300 + (x * 7 % 110), 70, 200);
+  rect('#53303f', 0, FLOOR, W, 100); rect('#f4a261', 0, FLOOR, W, 5);
+  if (!game) return text('เลือกตัวละครแล้วกดโหมดเพื่อเริ่ม', W / 2, 220, 34);
+  game.p.forEach((f, i) => {
+    const c = CHARS[f.c], x = i ? 540 : 30, w = 390 * f.hp / c.hp;
+    rect('#000', x, 24, 390, 26); rect(c.color, i ? x : x + 390 - w, 24, w, 26);
+    rect('#000', x, 56, 390, 8); rect(f.en >= 100 ? '#fff35c' : '#5ce1ff', x, 56, 3.9 * f.en, 8);
+    text(`P${i + 1} ${c.name}`, i ? 930 : 30, 90, 22, i ? 'right' : 'left');
+    body(f, i);
+  });
+  game.shots.forEach(s => { const col = CHARS[game.p[s.o].c].color; circle(col, s.x, s.y, s.r); circle('#fff', s.x, s.y, s.r / 2); });
+  text(Math.ceil(game.time / 60), W / 2, 56, 40);
+  if (game.winner !== null) text(game.winner < 0 ? 'เสมอ' : `P${game.winner + 1} ชนะ!`, W / 2, 230, 72);
+}
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc = Math.min(acc + now - last, 100); last = now;
+  while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
+  draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+if (new URLSearchParams(location.search).has('frame_id')) (async () => {
+  try {
+    const { clientId } = await (await fetch('/config')).json();
+    const sdk = new DiscordSDK(clientId);
+    room = sdk.instanceId;
+    await sdk.ready();
+    say('เชื่อมต่อ Discord แล้ว กด “ออนไลน์” เพื่อดวลกัน');
+  } catch { say('เชื่อม Discord ไม่สำเร็จ ตรวจค่า DISCORD_CLIENT_ID'); }
+})();

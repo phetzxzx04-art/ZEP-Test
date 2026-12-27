@@ -1,17 +1,4 @@
-{
-  "name": "zep-arena",
-  "private": true,
-  "scripts": {
-    "build": "esbuild discord.js --bundle --minify --outfile=public/discord.bundle.js",
-    "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=20"
-  },
-  "dependencies": {
-    "@discord/embedded-app-sdk": "^2.5.0",
-    "esbuild": "^0.28.2",
-    "express": "^4.22.3",
-    "ws": "^8.23.4"
-  }
-}
+{"name":"zep-fighter","version":"1.0.0","private":true,"type":"module",
+"scripts":{"build":"esbuild src/client.js --bundle --minify --outfile=public/app.js","start":"node server.js"},
+"dependencies":{"@discord/embedded-app-sdk":"^1.9.0","esbuild":"^0.24.0","express":"^4.21.0","ws":"^8.18.0"},
+"engines":{"node":">=18"}}
