@@ -1,15 +1,21 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
 import {ROLES,PLACES,ACTS,QUESTS,EVENTS} from './data.js';
 import {startMap,setPlayers,portrait} from './art.js';
-startMap(document.getElementById('map'));
+let sel='';
+startMap(document.getElementById('map'),k=>{sel=k;last='';if(S)draw()});
 const $=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const inDiscord=new URLSearchParams(location.search).has('frame_id');
 let room,token='',S,last='';
 const btn=(d,a,t,off)=>`<button data-do="${d}" data-a="${a}" ${off?'disabled':''}>${t}</button>`;
+function hud(p){const el=document.getElementById('hud');if(!p||S.phase==='lobby'){el.innerHTML='';return}
+ const q=QUESTS[p.quest],bar=(i,v,c)=>`<div class="bar">${i}<s><i style="width:${v}%;background:${c}"></i></s></div>`,used=360-p.time*36;
+ el.innerHTML=`<div class="face"><img src="${portrait(p.role)}" width="96" height="96" alt=""></div><div class="card"><b>${esc(p.name)}</b> 💵${p.cash}${bar('😊',p.joy,'#e8b400')}${bar('❤️',p.health,'#d63b3b')}${bar('🍚',p.food,'#8b5bd1')}${bar('🧼',p.clean,'#2a9fd6')}${bar('😵',p.stress,'#666')}</div>
+ <div class="watch"><div style="background:conic-gradient(#d9523f ${used}deg,#fff 0)"></div>วัน ${S.day}/${S.days}<br>เหลือ ${p.time} ชม.</div>
+ <div class="card">🎒 🎓${p.degree} 🪑${p.furn}<br>Lv ${p.level}${bar('EXP',(p.xp%3)*33,'#19c3c9')}</div><div class="card note">📜 ${q[2]} (${p.qn}/${q[1]})</div>`}
 async function send(body){try{const j=await(await fetch('/api',{method:'POST',body:JSON.stringify({room,token,...body})})).json();
  if(j.error)return;token=j.token||'';if(token)try{sessionStorage.setItem('t'+room,token)}catch{}S=j.state;setPlayers(S);draw()}catch{}}
 function draw(){const me=S.players.find(p=>p.me),cur=S.players[S.turn],mine=S.phase==='play'&&cur&&cur.me,skip=S.phase==='play'&&!mine&&me&&S.idle>60000;
- const key=JSON.stringify({...S,idle:skip});if(key===last)return;last=key;
+ const key=JSON.stringify({...S,idle:skip});if(key===last)return;last=key;hud(me||cur);
  let h=`<header><h1>ชีวิตวุ่นเมืองป่วน</h1><p>${inDiscord?'ห้องใน Discord':'รหัสห้อง <b>'+esc(room)+'</b> ส่งลิงก์หน้านี้ให้เพื่อนได้'}</p></header>`;
  if(S.phase==='lobby'&&!me)h+=`<section><input id="name" maxlength="20" placeholder="ชื่อของคุณ"><p>เลือกตัวละครเพื่อเข้าร่วม</p><div class="roles">${Object.entries(ROLES).map(([k,r])=>btn('join',k,`<img src="${portrait(k)}" width="64" height="64" alt=""><b>${r.n}</b><small>${r.d}</small>`)).join('')}</div></section>`;
  if(S.phase!=='lobby')h+=`<h2>${S.phase==='over'?'จบเกม ผู้ชนะคือ '+esc([...S.players].sort((a,b)=>b.score-a.score)[0].name):'วันที่ '+S.day+'/'+S.days+' ตาของ '+esc(cur.name)}</h2>`;
@@ -18,7 +24,7 @@ function draw(){const me=S.players.find(p=>p.me),cur=S.players[S.turn],mine=S.ph
  if(S.phase==='lobby'&&me)h+=btn('bot','','เพิ่มบอท',S.players.length>5)+btn('start','','เริ่มเกม');
  if(mine){const q=QUESTS[me.quest];h+=`<section><p>เวลาเหลือ <b>${me.time} ชม.</b> เควสต์: ${q[2]} (${me.qn}/${q[1]})</p>`;
   if(me.event!==null){const e=EVENTS[me.event];h+=`<h3>${e[0]}</h3>`+btn('act','e1',e[1][0])+btn('act','e2',e[2][0])}
-  else{h+=Object.entries(PLACES).map(([id,name])=>`<div class="place"><b>${name}</b>`+Object.entries(ACTS).filter(([a,x])=>x[0]===id&&(a!=='dig'||me.role==='digger')&&(a!=='hack'||me.role==='hacker')).map(([a,x])=>{
+  else{h+=Object.entries(PLACES).filter(([id])=>!sel||id===sel).map(([id,name])=>`<div class="place"><b>${name}</b>`+Object.entries(ACTS).filter(([a,x])=>x[0]===id&&(a!=='dig'||me.role==='digger')&&(a!=='hack'||me.role==='hacker')).map(([a,x])=>{
     const t=x[2]-(a==='study'&&me.role==='nerd'?1:0)+(me.at!==id&&me.role!=='explorer'?1:0),c=a==='chair'&&me.role==='shopper'?-280:x[3];
     return btn('act',a,`${x[1]} ${t}ชม.${c?' '+-c+'฿':''}`,t>me.time||me.cash+c<0)}).join('')+'</div>').join('')+btn('act','end','จบวัน')}
   h+='</section>'}
