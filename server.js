@@ -1,24 +1,44 @@
-const express=require('express'),http=require('http'),{WebSocketServer}=require('ws');
-const {relayVoice}=require('./voice-server');
-const app=express();app.use(express.static('public'));
-app.get('/config',(q,r)=>r.json({clientId:process.env.DISCORD_CLIENT_ID||''}));
-const server=http.createServer(app),rooms=new Map();
-const send=(w,m)=>w&&w.readyState===1&&w.send(JSON.stringify(m));
-new WebSocketServer({server,path:'/ws',maxPayload:65536}).on('connection',(ws,req)=>{
- const id=new URL(req.url,'http://x').searchParams.get('room')||'';
- const p=rooms.get(id)||[null,null,null,null];const seat=p.indexOf(null);
- if(!id||seat<0){send(ws,{t:'full'});return ws.close()}
- p[seat]=ws;rooms.set(id,p);
- const count=()=>p.forEach(w=>send(w,{t:'count',n:p.reduce((a,w,i)=>w?i+1:a,0)}));
- send(ws,{t:'seat',seat});count();
- ws.seen=Date.now();
- ws.vid=seat;
- ws.on('message',(d,isBinary)=>{ws.seen=Date.now();
-  if(isBinary)return relayVoice(ws,d,p.filter(w=>w&&w.readyState===1));
-  let m;try{m=JSON.parse(d)}catch{return}
-  if(seat===0)p.slice(1).forEach(w=>{if(w&&w.bufferedAmount<32768)send(w,m)});else if(m&&m.t==='a')send(p[0],{...m,seat})});
- ws.on('close',()=>{p[seat]=null;
-  if(seat===0){p.forEach(w=>{send(w,{t:'hostleft'});w&&w.close()});rooms.delete(id)}else count()});
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {WebSocketServer} from 'ws';
+import {relayVoice} from './voice-server.js';
+const {PORT=3000,DISCORD_CLIENT_ID='',DISCORD_CLIENT_SECRET=''}=process.env;
+const FILES={'/':['index.html','text/html'],'/lobby.js':['lobby.js','text/javascript']};
+const send=(res,code,type,body)=>{res.writeHead(code,{'content-type':type+'; charset=utf-8'});res.end(body)};
+const server=http.createServer(async(req,res)=>{
+  try{
+    const path=new URL(req.url,'http://x').pathname.replace(/^\/\.proxy/,'')||'/';
+    if(path==='/config')return send(res,200,'application/json',JSON.stringify({clientId:DISCORD_CLIENT_ID}));
+    if(path==='/api/token'&&req.method==='POST'){
+      let body='';for await(const c of req){body+=c;if(body.length>2000)return send(res,413,'text/plain','')}
+      const r=await fetch('https://discord.com/api/oauth2/token',{method:'POST',body:new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code:JSON.parse(body).code})});
+      const {access_token}=await r.json();
+      return send(res,r.status,'application/json',JSON.stringify({access_token}));
+    }
+    const f=FILES[path];if(!f)return send(res,404,'text/plain','not found');
+    send(res,200,f[1],await readFile(new URL('public/'+f[0],import.meta.url)));
+  }catch{send(res,500,'text/plain','error')}
 });
-setInterval(()=>rooms.forEach(p=>{if(p[0]&&Date.now()-p[0].seen>15000&&p.slice(1).some(Boolean))p[0].terminate()}),3000);
-server.listen(process.env.PORT||3000,()=>console.log('ZEP ready'));
+const rooms=new Map(),MAX=20;let lastId=0;
+const cast=(room,msg)=>room.forEach((_,ws)=>ws.send(JSON.stringify(msg)));
+const update=room=>{const list=[...room.values()];[...room.keys()].forEach((ws,i)=>ws.send(JSON.stringify({type:'players',list,you:i})))};
+new WebSocketServer({server,maxPayload:16384}).on('connection',ws=>{
+  let room,key;
+  ws.vid=++lastId;
+  ws.on('message',(raw,isBinary)=>{
+    if(isBinary){if(room)relayVoice(ws,raw,room.keys());return}
+    if(raw.length>1024)return;
+    let m;try{m=JSON.parse(raw)}catch{return}
+    if(m?.type==='join'&&!room){
+      key='main';const r=rooms.get(key)||new Map();
+      if(r.size>=MAX)return ws.send('{"type":"full"}');
+      rooms.set(key,room=r);room.set(ws,{name:String(m.name).slice(0,24),status:'รออยู่'});update(room);
+    }else if(room&&m?.type==='start'&&ws===room.keys().next().value){
+      room.forEach(p=>p.status='กำลังเล่น');cast(room,{type:'start'});update(room);
+    }else if(room&&m?.type==='result'){
+      room.get(ws).status=m.win?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';update(room);
+    }
+  });
+  ws.on('close',()=>{if(!room)return;room.delete(ws);room.size?update(room):rooms.delete(key)});
+});
+server.listen(PORT,()=>console.log('ZEP on '+PORT));
