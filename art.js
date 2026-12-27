@@ -1,3 +1,4 @@
+import {PLACES} from './data.js';
 // ภาพพิกเซลวาดด้วยโค้ดทั้งหมด: ตัวละคร 64x64, เมือง 640x448
 const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const pen=g=>(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
@@ -28,8 +29,7 @@ export function sprite(k,f=0){if(cache[k+f])return cache[k+f];
  if(item==='orb'){box(r,'#9fe8ff',46,42,10,10);r('#fff',48,44,3,3)}
  return cache[k+f]=c}
 const urls={};export const portrait=k=>urls[k]??=sprite(k).toDataURL();
-const SPOT={home:[125,275],work:[615,190],school:[262,162],market:[640,348],park:[462,290]};
-const NAME={home:'ย่านบ้านพัก',work:'ตึกออฟฟิศ',school:'โรงเรียน',market:'ซูเปอร์มาร์เก็ต',park:'สวนน้ำพุ'};
+const SPOT={home:[125,275],work:[590,180],school:[262,162],market:[640,348],park:[462,285],bank:[718,195],gym:[132,352],arcade:[287,383],tech:[440,420],mall:[660,445],hospital:[855,240],burger:[828,362]};
 let players=[],turn=-1,hover='',sel='';const pos={},pops=[],prev={};
 const bg=new Image();bg.src='city.jpg';
 function poly(g,c,p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#232038';g.lineWidth=1.5;g.stroke()}
@@ -53,12 +53,12 @@ function popups(g){for(let i=pops.length;i--;){const p=pops[i],q=pos[p.id];if(++
 export function setPlayers(S){for(const p of S.players){const o=prev[p.id];let n=0;if(o&&S.phase==='play')for(const k in STAT){const d=p[k]-o[k];if(d)pops.push({id:p.id,a:0,n:n++,t:STAT[k]+(d>0?'+':'')+d,c:(k==='stress'?-d:d)>0?'#7dff8a':'#ff8a80'})}prev[p.id]=p}players=S.players;turn=S.phase==='play'?S.turn:-1}
 export function startMap(cv,pick){const g=cv.getContext('2d');
  const near=e=>{const b=cv.getBoundingClientRect(),k=Math.min(b.width/960,b.height/540),x=(e.clientX-b.left-(b.width-960*k)/2)/k,y=(e.clientY-b.top-(b.height-540*k)/2)/k;
-  return Object.keys(SPOT).find(k=>Math.abs(x-SPOT[k][0])<75&&y<SPOT[k][1]+15&&y>SPOT[k][1]-150)||''};
+  const d=k=>Math.hypot(x-SPOT[k][0],y-SPOT[k][1]+35),near1=Object.keys(SPOT).sort((a,b)=>d(a)-d(b))[0];return d(near1)<75?near1:''};
  cv.onpointermove=e=>{hover=near(e);cv.style.cursor=hover?'pointer':''};cv.onclick=e=>{sel=near(e);pick(sel)};
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const tick=t=>{g.clearRect(0,0,960,540);if(bg.complete)g.drawImage(bg,0,0,960,540);scenery(g,still?0:t);
   for(const k of new Set([hover,sel]))if(k){const[x,y]=SPOT[k];g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.ellipse(x,y-25,85,44,0,0,7);g.stroke();
-   g.fillStyle='#fff';g.beginPath();g.roundRect(x-75,y+22,150,30,10);g.fill();g.fillStyle='#232038';g.font='bold 17px sans-serif';g.textAlign='center';g.fillText(NAME[k],x,y+43)}
+   g.fillStyle='#fff';g.beginPath();g.roundRect(x-75,y+22,150,30,10);g.fill();g.fillStyle='#232038';g.font='bold 17px sans-serif';g.textAlign='center';g.fillText(PLACES[k],x,y+43)}
   players.map((p,i)=>{const[sx,sy]=SPOT[p.at],tx=sx+(i%3-1)*36,ty=sy+12+(i>2?18:0),q=pos[p.id]??={x:tx,y:ty},dx=tx-q.x,dy=ty-q.y,d=Math.hypot(dx,dy),s=Math.min(d,4);
    if(d){q.x+=dx/d*s;q.y+=dy/d*s}return{p,i,q,f:d>1?Math.floor(t/150)%2:0}}).sort((a,b)=>a.q.y-b.q.y).forEach(({p,i,q,f})=>{
     const hop=f?-5:Math.sin(t/300+i)*1.5;ball(g,'#0004',q.x,q.y+9,20,6);g.imageSmoothingEnabled=false;g.drawImage(sprite(p.role,f),q.x-32,q.y-52+hop);

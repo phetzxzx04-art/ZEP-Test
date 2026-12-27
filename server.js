@@ -1,55 +1,49 @@
 import http from 'node:http';import {readFile} from 'node:fs/promises';import crypto from 'node:crypto';
-import {ROLES,PLACES,ACTS,QUESTS,EVENTS} from './data.js';
-const DAYS=10,rooms=new Map(),rnd=n=>Math.floor(Math.random()*n),cl=v=>Math.max(0,Math.min(100,v));
-function player(name,role,bot){return{id:crypto.randomUUID(),token:crypto.randomUUID(),name,role,bot,cash:600,food:70,health:80,clean:70,joy:60,stress:20,xp:0,degree:0,furn:0,heat:0,paid:0,bonus:0,quest:rnd(QUESTS.length),qn:0,at:'home',time:0,event:null}}
+import {ROLES,ACTS,JOBS,QUESTS,EVENTS,hours,cost,can} from './data.js';
+const rooms=new Map(),rnd=n=>Math.floor(Math.random()*n),cl=v=>Math.max(0,Math.min(100,v));
+function player(name,role,bot){return{id:crypto.randomUUID(),token:crypto.randomUUID(),name,role,bot,cash:600,food:70,health:80,clean:70,joy:60,stress:20,xp:0,degree:0,furn:0,heat:0,paid:0,bonus:0,job:0,suit:0,stock:0,pet:0,combo:0,contract:null,quest:rnd(QUESTS.length),qn:0,at:'home',time:0,event:null}}
 const level=p=>1+Math.floor(p.xp/3);
-const score=p=>p.bonus+p.degree*30+Math.floor(p.degree/3)*20+p.paid*15+(level(p)-1)*25+p.furn*(p.role==='shopper'?25:20)+Math.round((p.food+p.health+p.clean+p.joy+100-p.stress)/5)+Math.floor(p.cash/200);
+const score=(p,price)=>p.bonus+p.degree*25+p.paid*15+p.xp*8+p.job*40+p.furn*30+p.pet*40+Math.round((p.health+p.joy+p.clean+100-p.stress)/4)+Math.floor((p.cash+p.stock*price)/100);
 function apply(p,e){for(const[k,v]of Object.entries(e))p[k]=k==='cash'?Math.max(0,p.cash+v):cl(p[k]+v)}
 const log=(r,t)=>{r.log.unshift(t);r.log.length=Math.min(r.log.length,12)};
-function startTurn(r){const p=r.players[r.turn];r.since=Date.now();p.time=p.role==='elder'?8:10;
- if(p.role==='elder')p.cash+=150;if(p.role==='monk')apply(p,{stress:-10});if(p.role==='drifter')apply(p,{joy:5});
- p.event=Math.random()<.6?rnd(EVENTS.length):null}
-function endTurn(r){const p=r.players[r.turn];p.event=null;apply(p,{food:-20,clean:-15,joy:-8});
- if(p.food<20)apply(p,{health:-15});if(p.clean<20)apply(p,{joy:-10});if(p.stress>80)apply(p,{health:-15});
+function startTurn(r){const p=r.players[r.turn];r.since=Date.now();p.combo=0;p.time=p.role==='elder'?8:10;
+ if(p.role==='elder')p.cash+=150;if(p.role==='monk')apply(p,{stress:-10});if(p.pet)apply(p,{joy:5,stress:-4});p.event=Math.random()<.4?rnd(EVENTS.length):null}
+function endTurn(r){const p=r.players[r.turn];p.event=null;apply(p,{food:-20,clean:-12,joy:-8});
+ if(p.food<20)apply(p,{health:-15});if(p.clean<20)apply(p,{joy:-10});if(p.stress>=80){apply(p,{health:-15,joy:-10});log(r,p.name+' เครียดจัด')}
  if(p.health===0){p.cash=Math.max(0,p.cash-300);p.health=40;log(r,p.name+' เข้าโรงพยาบาล')}
- if(r.day%3===0){const rent=p.role==='drifter'?150:300;if(p.cash>=rent){p.cash-=rent;p.paid++;log(r,p.name+' จ่ายค่าเช่าแล้ว')}else{apply(p,{stress:25,joy:-20});log(r,p.name+' ค้างค่าเช่า')}}
- if(++r.turn>=r.players.length){r.turn=0;if(++r.day>DAYS){r.phase='over';return}}
+ if(r.day%4===0){if(p.cash>=300){p.cash-=300;p.paid++}else{apply(p,{stress:25,joy:-20});log(r,p.name+' ค้างค่าเช่า')}}
+ if(++r.turn>=r.players.length){r.turn=0;r.price=Math.max(40,Math.min(400,r.price+rnd(81)-38));if(++r.day>r.days){r.phase='over';return}}
  startTurn(r)}
 function act(r,p,a){
  if(a==='end')return endTurn(r);
- if(p.event!==null){if(a!=='e1'&&a!=='e2')return;const ev=EVENTS[p.event],[t,eff]=ev[a==='e1'?1:2];
-  const safe=p.role==='monk'&&Math.random()<.5;
-  apply(p,safe?Object.fromEntries(Object.entries(eff).filter(([k,v])=>k==='stress'?v<0:v>0)):eff);
-  log(r,`${p.name}: ${ev[0]} → ${t}`);p.event=null;return}
- if(!Object.hasOwn(ACTS,a))return;let[at,label,h,cash,eff]=ACTS[a];
- if(a==='dig'&&p.role!=='digger'||a==='hack'&&p.role!=='hacker')return;
- if(a==='study'&&p.role==='nerd')h--;if(a==='chair'&&p.role==='shopper')cash=-280;
- const total=h+(p.at!==at&&p.role!=='explorer'?1:0);
- if(total>p.time||p.cash+cash<0)return;
- p.time-=total;p.at=at;p.cash+=cash;apply(p,eff);
- if(a==='work'){let pay=200+level(p)*80;if(p.role==='grind'){pay*=1.3;apply(p,{stress:5})}if(p.health<30||p.clean<20)pay/=2;p.cash+=Math.round(pay);p.xp++}
- if(a==='study'){p.degree++;if(p.role==='nerd'&&p.degree%3===0)p.bonus+=10}
- if(a==='chair')p.furn++;
- if(a==='dig')p.cash+=rnd(251);
- if(a==='hack'){p.cash+=300;p.heat+=25;if(Math.random()*100<p.heat){p.cash=Math.max(0,p.cash-500);p.heat=0;log(r,p.name+' โดนจับ!')}}
- const q=QUESTS[p.quest];if(q[0]===a&&++p.qn>=q[1]){p.bonus+=40;log(r,p.name+' ทำเควสต์สำเร็จ');p.quest=(p.quest+1)%QUESTS.length;p.qn=0}
+ if(p.event!==null){if(a!=='e1'&&a!=='e2')return;const ev=EVENTS[p.event],[t,eff]=ev[a==='e1'?1:2];apply(p,eff);log(r,`${p.name}: ${ev[0]} → ${t}`);p.event=null;return}
+ if(!Object.hasOwn(ACTS,a)||!can(p,a,r.price))return;const[at,label,,,eff]=ACTS[a];
+ p.time-=hours(p,a);p.cash-=cost(p,a,r.price);p.at=at;apply(p,eff);
+ if(a==='work'){const j=JOBS[p.job];let pay=j[1];if(p.role==='grind'&&p.combo)pay*=1.5;if(p.stress>=80||p.clean<20)pay/=2;p.cash+=Math.round(pay);p.xp++;p.combo++;apply(p,{stress:j[5]})}
+ if(a==='study')p.degree++;if(a==='furn'||a==='tv')p.furn++;if(a==='suit')p.suit++;if(a==='pet')p.pet=1;if(a==='job')p.job++;
+ if(a==='buy')p.stock++;if(a==='sell'){p.stock--;p.cash+=r.price}
+ if(a==='paint')p.cash+=150+rnd(350);if(a==='dig')p.cash+=rnd(301);
+ if(a==='hack'){p.cash+=320;p.heat+=25;if(rnd(100)<p.heat){p.cash=Math.max(0,p.cash-600);p.heat=0;log(r,p.name+' โดนจับ!')}}
+ if(/^c\d/.test(a)){const d=+a[1],t=['gym','study','play','game','grocery'][rnd(5)];p.contract={a:t,n:d+1,done:0,pay:d*d*40}}
+ const q=QUESTS[p.quest];if(q[0]===a&&++p.qn===q[1]){p.bonus+=150;log(r,p.name+' สำเร็จเควสต์ประจำตัว')}
+ const c=p.contract;if(c&&c.a===a&&++c.done>=c.n){p.bonus+=c.pay;p.cash+=c.pay*2;p.contract=null;log(r,p.name+' จบสัญญา')}
  log(r,p.name+' '+label)}
 function botStep(r){const p=r.players[r.turn];if(p.event!==null)return act(r,p,'e'+(1+rnd(2)));
- const want=[p.food<50&&'eat',p.clean<40&&'bath',(p.health<50||p.stress>60)&&'sleep',p.joy<40&&'play','work',p.cash>800&&'chair','study','play','bath'].filter(Boolean);
- for(const a of want){const t=p.time;act(r,p,a);if(p.time<t)return}
+ const want=[p.food<50&&'grocery',p.clean<40&&'bath',p.stress>55&&'sleep',p.health<40&&'heal',p.joy<40&&'play','job',p.role==='drifter'?'paint':'work',p.cash>900&&'furn','study','gym','play','bath'].filter(Boolean);
+ for(const a of want)if(can(p,a,r.price))return act(r,p,a);
  endTurn(r)}
 setInterval(()=>{for(const[k,r]of rooms){if(Date.now()-r.used>36e5){rooms.delete(k);continue}
  if(r.phase==='play'&&r.players[r.turn].bot)botStep(r)}},900);
-const view=(r,token)=>({phase:r.phase,day:Math.min(r.day,DAYS),days:DAYS,turn:r.turn,log:r.log,idle:Date.now()-r.since,
- players:r.players.map(({token:t,...p})=>({...p,me:t===token,score:score(p),level:level(p)}))});
+const view=(r,token)=>({phase:r.phase,day:Math.min(r.day,r.days),days:r.days,price:r.price,turn:r.turn,log:r.log,idle:Date.now()-r.since,
+ players:r.players.map(({token:t,...p})=>({...p,me:t===token,score:score(p,r.price),level:level(p)}))});
 function handle(b){const key=String(b.room||'').slice(0,100);if(!key)return{error:'ไม่มีรหัสห้อง'};
- let r=rooms.get(key);if(!r){if(rooms.size>500)return{error:'ห้องเต็ม'};rooms.set(key,r={phase:'lobby',day:1,turn:0,players:[],log:[],since:Date.now()})}
+ let r=rooms.get(key);if(!r){if(rooms.size>500)return{error:'ห้องเต็ม'};rooms.set(key,r={phase:'lobby',days:30,price:100,day:1,turn:0,players:[],log:[],since:Date.now()})}
  r.used=Date.now();let me=r.players.find(p=>p.token===b.token),token=b.token;
  const role=Object.hasOwn(ROLES,b.role)?b.role:'grind';
  if(b.do==='join'&&!me&&r.phase==='lobby'&&r.players.length<6){me=player(String(b.name||'ผู้เล่น').slice(0,20),role,false);r.players.push(me);token=me.token}
  if(me){
   if(b.do==='bot'&&r.phase==='lobby'&&r.players.length<6)r.players.push(player('บอท '+r.players.length,Object.keys(ROLES)[rnd(9)],true));
-  if(b.do==='start'&&r.phase==='lobby'){r.phase='play';startTurn(r)}
+  if(b.do==='start'&&r.phase==='lobby'){r.phase='play';r.days=[10,30,50].includes(+b.a)?+b.a:30;startTurn(r)}
   if(b.do==='again'&&r.phase==='over'){Object.assign(r,{phase:'lobby',day:1,turn:0,log:[]});r.players=r.players.map(p=>({...player(p.name,p.role,p.bot),id:p.id,token:p.token}))}
   if(r.phase==='play'){const cur=r.players[r.turn];
    if(b.do==='act'&&cur===me)act(r,me,b.a);
