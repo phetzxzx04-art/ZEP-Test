@@ -1,17 +1,19 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
 import {ROLES,PLACES,ACTS,QUESTS,EVENTS} from './data.js';
+import {startMap,setPlayers,portrait} from './art.js';
+startMap(document.getElementById('map'));
 const $=document.getElementById('app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const inDiscord=new URLSearchParams(location.search).has('frame_id');
 let room,token='',S,last='';
 const btn=(d,a,t,off)=>`<button data-do="${d}" data-a="${a}" ${off?'disabled':''}>${t}</button>`;
 async function send(body){try{const j=await(await fetch('/api',{method:'POST',body:JSON.stringify({room,token,...body})})).json();
- if(j.error)return;token=j.token||'';if(token)try{sessionStorage.setItem('t'+room,token)}catch{}S=j.state;draw()}catch{}}
+ if(j.error)return;token=j.token||'';if(token)try{sessionStorage.setItem('t'+room,token)}catch{}S=j.state;setPlayers(S);draw()}catch{}}
 function draw(){const me=S.players.find(p=>p.me),cur=S.players[S.turn],mine=S.phase==='play'&&cur&&cur.me,skip=S.phase==='play'&&!mine&&me&&S.idle>60000;
  const key=JSON.stringify({...S,idle:skip});if(key===last)return;last=key;
  let h=`<header><h1>ชีวิตวุ่นเมืองป่วน</h1><p>${inDiscord?'ห้องใน Discord':'รหัสห้อง <b>'+esc(room)+'</b> ส่งลิงก์หน้านี้ให้เพื่อนได้'}</p></header>`;
- if(S.phase==='lobby'&&!me)h+=`<section><input id="name" maxlength="20" placeholder="ชื่อของคุณ"><p>เลือกตัวละครเพื่อเข้าร่วม</p><div class="roles">${Object.entries(ROLES).map(([k,r])=>btn('join',k,`<b>${r.n}</b><small>${r.d}</small>`)).join('')}</div></section>`;
+ if(S.phase==='lobby'&&!me)h+=`<section><input id="name" maxlength="20" placeholder="ชื่อของคุณ"><p>เลือกตัวละครเพื่อเข้าร่วม</p><div class="roles">${Object.entries(ROLES).map(([k,r])=>btn('join',k,`<img src="${portrait(k)}" width="64" height="64" alt=""><b>${r.n}</b><small>${r.d}</small>`)).join('')}</div></section>`;
  if(S.phase!=='lobby')h+=`<h2>${S.phase==='over'?'จบเกม ผู้ชนะคือ '+esc([...S.players].sort((a,b)=>b.score-a.score)[0].name):'วันที่ '+S.day+'/'+S.days+' ตาของ '+esc(cur.name)}</h2>`;
- h+=`<div class="players">${S.players.map((p,i)=>`<article class="${S.phase==='play'&&i===S.turn?'on':''}"><b>${esc(p.name)}${p.me?' (คุณ)':''}</b><small>${ROLES[p.role].n} อยู่ที่${PLACES[p.at]}</small>
+ h+=`<div class="players">${S.players.map((p,i)=>`<article class="${S.phase==='play'&&i===S.turn?'on':''}"><img src="${portrait(p.role)}" width="64" height="64" alt="" align="right"><b>${esc(p.name)}${p.me?' (คุณ)':''}</b><small>${ROLES[p.role].n} อยู่ที่${PLACES[p.at]}</small>
  <div>💵${p.cash} ⭐${p.score} 💼Lv${p.level} 🎓${p.degree} 🪑${p.furn}</div><div>🍚${p.food} ❤️${p.health} 🧼${p.clean} 😊${p.joy} 😵${p.stress}</div></article>`).join('')}</div>`;
  if(S.phase==='lobby'&&me)h+=btn('bot','','เพิ่มบอท',S.players.length>5)+btn('start','','เริ่มเกม');
  if(mine){const q=QUESTS[me.quest];h+=`<section><p>เวลาเหลือ <b>${me.time} ชม.</b> เควสต์: ${q[2]} (${me.qn}/${q[1]})</p>`;
