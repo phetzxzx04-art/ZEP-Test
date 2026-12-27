@@ -28,29 +28,26 @@ export function sprite(k,f=0){if(cache[k+f])return cache[k+f];
  if(item==='orb'){box(r,'#9fe8ff',46,42,10,10);r('#fff',48,44,3,3)}
  return cache[k+f]=c}
 const urls={};export const portrait=k=>urls[k]??=sprite(k).toDataURL();
-const SPOT={home:[170,475],work:[405,338],school:[722,218],market:[838,335],park:[678,408]};
-const NAME={home:'บ้านริมคลอง',work:'ตึก ZEP',school:'โรงเรียนปราสาท',market:'ตลาดประตูแดง',park:'สวนสะพานแดง'};
+const SPOT={home:[125,275],work:[615,190],school:[262,162],market:[640,348],park:[462,290]};
+const NAME={home:'ย่านบ้านพัก',work:'ตึกออฟฟิศ',school:'โรงเรียน',market:'ซูเปอร์มาร์เก็ต',park:'สวนน้ำพุ'};
 let players=[],turn=-1,hover='',sel='';const pos={},pops=[],prev={};
 const bg=new Image();bg.src='city.jpg';
 function poly(g,c,p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#232038';g.lineWidth=1.5;g.stroke()}
 const ball=(g,c,x,y,rx,ry=rx)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=c;g.fill();g.strokeStyle='#232038';g.lineWidth=2;g.stroke()};
 const STAT={cash:'💵',joy:'😊',health:'❤️',food:'🍚',clean:'🧼',stress:'😵'};
 const glow=(g,x,y,r,c)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
-function scenery(g,t){const s=t/1000;g.save();g.globalCompositeOperation='lighter';
- // ดวงจันทร์ หอคอย ป้ายนีออน
- glow(g,806,48,55+Math.sin(s)*6,'#ffd9a033');glow(g,377,135,45,`rgba(255,130,50,${.18+.12*Math.sin(s*3)})`);
- for(const[x,y]of[[90,110],[443,278],[402,265]])glow(g,x,y,42,`rgba(255,80,220,${.14+.12*Math.sin(s*4+x)})`);
- // ชิงช้าสวรรค์
- for(let i=0;i<16;i++){const a=s*.35+i*Math.PI/8;glow(g,273+Math.cos(a)*53,203+Math.sin(a)*53,7,`hsl(${(s*40+i*22)%360} 100% 70%)`)}
- // ดาว
- for(let i=0;i<40;i++){g.globalAlpha=Math.max(0,Math.sin(s*2+i*7));g.fillStyle='#fff';g.fillRect((i*233)%960,(i*47)%90,2,2)}g.globalAlpha=1;
- const m=(s%7)/1.2;if(m<1){g.strokeStyle=`rgba(255,255,255,${1-m})`;g.lineWidth=2;g.beginPath();const x=620-m*200,y=40+m*70;g.moveTo(x,y);g.lineTo(x+40,y-14);g.stroke()}
- // แสงบนผิวน้ำ
- for(let i=0;i<45;i++){const y=365+(i*29)%170,x=500+(i*71)%270+Math.sin(s*1.5+i)*8;g.globalAlpha=.25+.25*Math.sin(s*3+i);g.fillStyle=i%3?'#8fb4ff':'#ff9be8';g.fillRect(x,y,10+i%9,1.5)}
- // ไฟรถไฟ
- const k=(s*.25)%1;glow(g,88+k*210,268+k*46,16,'#aef');g.restore();
+function scenery(g,t){const s=t/1000;const dot=(c,x,y,w,h=w)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ // น้ำพุ น้ำตก แม่น้ำ
+ for(let i=0;i<30;i++){const a=(s*.9+i/30)%1,d=(i%2?1:-1)*(3+i%7*2);dot('#e8fbff',462+d*a,240-Math.sin(a*3.14)*20+a*12,2)}
+ for(let i=0;i<20;i++)dot('#ffffffb0',55+i%9*4,40+(s*60+i*17)%60,2,7);
+ for(let i=0;i<26;i++){const x=(i*37)%300,y=425+x*.38+i%3*9;g.globalAlpha=.4+.4*Math.sin(s*3+i);dot('#fff',x+(s*12)%14,y,9,1.5)}g.globalAlpha=1;
+ // ประภาคาร
+ glow(g,913,28,22,`rgba(255,240,150,${.45+.45*Math.sin(s*3)})`);
+ // เมฆและนก
+ for(let i=0;i<3;i++){const x=(s*(7+i*3)+i*340)%1100-70,y=12+i*17;g.fillStyle='#ffffffb8';for(const[a,b,r]of[[0,0,11],[14,-5,14],[29,0,10]]){g.beginPath();g.arc(x+a,y+b,r,0,7);g.fill()}}
+ g.strokeStyle='#232038';g.lineWidth=1.5;for(let i=0;i<4;i++){const x=(s*40+i*28)%1100-60,y=70+Math.sin(s+i)*8+i*5,f=Math.sin(s*9+i)*4;g.beginPath();g.moveTo(x-6,y-f);g.lineTo(x,y);g.lineTo(x+6,y-f);g.stroke()}
  // กลีบซากุระ
- g.fillStyle='#ffa8e8';for(let i=0;i<55;i++){const x=(i*137+s*(18+i%5*6)+Math.sin(s+i)*25)%990-15,y=(i*83+s*(22+i%7*5))%560-10;g.beginPath();g.ellipse(x,y,3.5,2,s*2+i,0,7);g.fill()}}
+ g.fillStyle='#ffb3dc';for(let i=0;i<30;i++){const x=(i*137+s*(16+i%5*5)+Math.sin(s+i)*20)%990-15,y=(i*83+s*(18+i%7*4))%560-10;g.beginPath();g.ellipse(x,y,3,1.8,s*2+i,0,7);g.fill()}}
 function popups(g){for(let i=pops.length;i--;){const p=pops[i],q=pos[p.id];if(++p.a>90||!q){pops.splice(i,1);continue}
  g.globalAlpha=1-p.a/90;g.font='bold 15px sans-serif';g.lineWidth=3;g.strokeStyle='#232038';g.fillStyle=p.c;const y=q.y-60-p.a*.6-p.n*17;g.strokeText(p.t,q.x,y);g.fillText(p.t,q.x,y);g.globalAlpha=1}}
 export function setPlayers(S){for(const p of S.players){const o=prev[p.id];let n=0;if(o&&S.phase==='play')for(const k in STAT){const d=p[k]-o[k];if(d)pops.push({id:p.id,a:0,n:n++,t:STAT[k]+(d>0?'+':'')+d,c:(k==='stress'?-d:d)>0?'#7dff8a':'#ff8a80'})}prev[p.id]=p}players=S.players;turn=S.phase==='play'?S.turn:-1}
