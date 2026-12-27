@@ -1,7 +1,7 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
 import {createVoice} from './voice.js';
 import {die,reset,roundOver} from './death.js';
-import {setNames,move,watch,setFlock} from './peers.js';
+import {setNames,move,watch,setFlock,shot} from './peers.js';
 const q=new URLSearchParams(location.search),inDiscord=q.has('frame_id'),base=inDiscord?'/.proxy':'';
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 document.head.append(el('style',{textContent:`#lobby{position:fixed;inset:0;z-index:8;overflow:auto;display:flex;padding:12px;background:radial-gradient(circle,#360000,#000 75%)}
@@ -30,6 +30,7 @@ function connect(){
   ws.onopen=()=>ws.send(JSON.stringify({type:'join',name:name.value.trim()||'นกนิรนาม'}));
   ws.onmessage=e=>{if(typeof e.data!=='string')return voice.hear(e.data);const m=JSON.parse(e.data);
     if(m.type==='pos')return move(m);
+    if(m.type==='shot')return shot(m);
     if(m.type==='full')note.textContent='ห้องเต็มแล้ว (20 คน)';
     if(m.type==='start'){reset();started=true;window.zepPvp=m.pvp;hide();
       const go=document.getElementById('go');go.style.display=m.pvp?'none':'';
@@ -41,7 +42,7 @@ function connect(){
     if(m.type==='won'&&on)window.end(true);
     if(m.type==='players'){
       roster=m.list;if(!m.list.some(p=>p.status==='กำลังเล่น'))roundOver();
-      setNames(m.list.filter(p=>p.status==='กำลังเล่น'));
+      setNames(m.list.filter(p=>p.status==='กำลังเล่น'),m.list.filter(p=>p.status==='ภารกิจล้มเหลว').map(p=>p.id));
       const multi=m.list.length>1,playing=m.list[m.you].status==='กำลังเล่น';
       window.zepGuest=!!window.zepPvp&&m.you!==m.list.findIndex(p=>p.status==='กำลังเล่น');
       list.replaceChildren(...m.list.map((p,i)=>el('li',{},el('span',{textContent:p.name+(i===0?' (หัวหน้าห้อง)':'')+(i===m.you?' (คุณ)':'')}),el('span',{textContent:p.status}))));

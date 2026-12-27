@@ -54,7 +54,10 @@ new WebSocketServer({server,maxPayload:16384}).on('connection',(ws,req)=>{
     }else if(room?.pvp&&m?.type==='hit'){
       for(const[w,p]of room)if(w.vid===m.id&&p.status==='กำลังเล่น'&&room.get(ws).status==='กำลังเล่น')w.send(JSON.stringify({type:'hit',from:ws.vid,w:[1,2].includes(m.w)?m.w:0}));
     }else if(room&&m?.type==='pos'){
-      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,p:!!m.p,g:!!m.g,k:!!m.k,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0});
+      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,g:!!m.g,k:!!m.k,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0,n:['Idle','Walk','Peck','Fly'].includes(m.n)?m.n:'Idle',ts:+m.ts||1,lk:+m.lk||0,d:m.d<0?-1:1,r:Math.min(.55,+m.r||0)});
+      for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
+    }else if(room?.pvp&&m?.type==='shot'&&Array.isArray(m.v)){
+      const d=JSON.stringify({type:'shot',id:ws.vid,x:+m.x||0,y:+m.y||0,h:+m.h||0,v:[0,1,2].map(i=>+m.v[i]||0),sg:!!m.sg});
       for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
     }else if(room&&m?.type==='result'){
       room.get(ws).status=m.win?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';judge(room);update(room);
