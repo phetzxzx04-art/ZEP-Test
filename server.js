@@ -21,27 +21,39 @@ const server=http.createServer(async(req,res)=>{
 });
 const rooms=new Map(),MAX=20;let lastId=0;
 const cast=(room,msg)=>room.forEach((_,ws)=>ws.send(JSON.stringify(msg)));
+// โหมดเพื่อน: เหลือรอดคนเดียว = ชนะ
+const judge=room=>{if(!room.pvp)return;const alive=[...room].filter(([,p])=>p.status==='กำลังเล่น');
+  if(alive.length!==1)return;const[ws,p]=alive[0];room.pvp=false;p.status='ภารกิจสำเร็จ';ws.send('{"type":"won"}')};
 const update=room=>{const list=[...room].map(([w,p])=>({...p,id:w.vid}));[...room.keys()].forEach((ws,i)=>ws.send(JSON.stringify({type:'players',list,you:i})))};
 new WebSocketServer({server,maxPayload:16384}).on('connection',ws=>{
   let room,key;
   ws.vid=++lastId;
   ws.on('message',(raw,isBinary)=>{
     if(isBinary){if(room)relayVoice(ws,raw,room.keys());return}
-    if(raw.length>1024)return;
+    if(raw.length>6000)return;
     let m;try{m=JSON.parse(raw)}catch{return}
     if(m?.type==='join'&&!room){
       key='main';const r=rooms.get(key)||new Map();
       if(r.size>=MAX)return ws.send('{"type":"full"}');
       rooms.set(key,room=r);room.set(ws,{name:String(m.name).slice(0,24),status:'รออยู่'});update(room);
     }else if(room&&m?.type==='start'&&ws===room.keys().next().value){
-      room.forEach(p=>p.status='กำลังเล่น');cast(room,{type:'start'});update(room);
+      room.forEach(p=>p.status='กำลังเล่น');room.pvp=room.size>1;room.round=(room.round||0)+1;cast(room,{type:'start',pvp:room.pvp,wx:room.round%3});update(room);
+    }else if(room?.pvp&&m?.type==='birds'&&Array.isArray(m.d)){
+      // คนแรกที่ยังรอดเป็นคนคุมฝูงนกพลเรือน
+      if(ws!==[...room].find(([,p])=>p.status==='กำลังเล่น')?.[0])return;
+      const d=JSON.stringify({type:'birds',d:m.d.slice(0,45).map(b=>[0,1,2,3,4].map(i=>+b?.[i]||0))});
+      for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
+    }else if(room?.pvp&&m?.type==='civ'&&Number.isInteger(m.i)){
+      cast(room,{type:'civ',i:m.i});
+    }else if(room?.pvp&&m?.type==='hit'){
+      for(const[w,p]of room)if(w.vid===m.id&&p.status==='กำลังเล่น'&&room.get(ws).status==='กำลังเล่น')w.send('{"type":"hit"}');
     }else if(room&&m?.type==='pos'){
-      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,p:!!m.p,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0});
+      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,p:!!m.p,g:!!m.g,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0});
       for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
     }else if(room&&m?.type==='result'){
-      room.get(ws).status=m.win?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';update(room);
+      room.get(ws).status=m.win?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';judge(room);update(room);
     }
   });
-  ws.on('close',()=>{if(!room)return;room.delete(ws);room.size?update(room):rooms.delete(key)});
+  ws.on('close',()=>{if(!room)return;room.delete(ws);room.size?(judge(room),update(room)):rooms.delete(key)});
 });
 server.listen(PORT,()=>console.log('ZEP on '+PORT));

@@ -4344,17 +4344,18 @@ function muzzle(sg){const p=at(me),y=18+(me.h||0),v=ray.ray.direction,mx=p.x+v.x
  for(let i=0;i<(sg?9:3);i++)bit(mx,my,mz,'#d5d8dc',rnd(1.5,3.5),rnd(1.5,3.5),rnd(1.5,3.5),24,rnd(.25,.7));
  bit(p.x,y,p.y,sg?'#c92a2a':'#d9a520',sg?2.4:1.6,1,1,55,.9)}
 function shoot(px,py){const sg=weapon===1;if(!on||me.cool>0||!(sg?shells:ammo))return;const r=cv.getBoundingClientRect();me.cool=sg?.7:.12;me.peekT=.9;me.peek=me.lean;ray.setFromCamera(px==null?{x:0,y:0}:{x:px/r.width*2-1,y:1-py/r.height*2},cam);
- let hits=[],best=1e9;for(const o of birds){if(o.dead)continue;const c=new THREE.Vector3(o.x,15+(o.h||0),o.y),d=c.distanceTo(cam.position),off=ray.ray.distanceToPoint(c);
+ let hits=[],best=1e9;for(const o of birds.concat(window.zepTargets?.()||[])){if(o.dead)continue;const c=new THREE.Vector3(o.x,15+(o.h||0),o.y),d=c.distanceTo(cam.position),off=ray.ray.distanceToPoint(c);
   if(sg){const n=dist(o,at(me));if(n<150&&off<14+n*.14&&c.sub(cam.position).dot(ray.ray.direction)>0)hits.push(o)}else if(off<(me.h>0||me.roll>0?32:18)&&d<best){hits=[o];best=d}}
  if(sg)shells--;else ammo--;muzzle(sg);let killed=0;
  for(const b of hits){const to=V(b,15+(b.h||0)),hit=wall(V(me,eye(me)),to)||(!sg&&wall(cam.position.clone(),to));
   if(hit){sound(300,.12,.2,'square');for(let i=0;i<10;i++)bit(hit.x,hit.y,hit.z,'#b9b2a6',1.2,1.2,1.2,50,.4);continue}
-  b.dead=true;killed++;boom(at(me),b,true)}
+  if(b.peer){zepHit(b.peer);killed++;boom(at(me),b,true);continue}
+  b.dead=true;window.zepCiv?.(birds.indexOf(b));killed++;boom(at(me),b,true)}
  if(killed){sus=Math.min(100,sus+45);me.show=1.5}
- if(!birds.some(b=>b.spy&&!b.dead))end(true);else if(!ammo&&!shells)end(false)}
+ if(!window.zepPvp&&!birds.some(b=>b.spy&&!b.dead))end(true);else if(!ammo&&!shells)end(false)}
 function move(b,dt,sp){b.x=Math.max(15,Math.min(W-15,b.x+Math.cos(b.a)*sp*dt));b.y=Math.max(15,Math.min(H-15,b.y+Math.sin(b.a)*sp*dt));push(b);b.x=Math.max(15,Math.min(W-15,b.x));b.y=Math.max(15,Math.min(H-15,b.y))}
 function update(dt){
- for(const b of birds){if(b.dead)continue;b.peck-=dt;b.glint-=dt;b.show-=dt;b.t-=dt;
+ for(const b of window.zepGuest?[]:birds){if(b.dead)continue;b.peck-=dt;b.glint-=dt;b.show-=dt;b.t-=dt;
    if(b.spy){b.tell-=dt;if(b.tell<0){b.tell=rnd(4,8)/(1+level*.1);if(!b.home&&Math.random()<.5){b.dash=.5;b.a=rnd(0,7)}else b.glint=.6}}
    b.dash-=dt;let alt=0;
    if(b.home){b.air-=dt;

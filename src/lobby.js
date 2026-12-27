@@ -1,6 +1,6 @@
 import {DiscordSDK} from '@discord/embedded-app-sdk';
 import {createVoice} from './voice.js';
-import {setNames,move,watch} from './peers.js';
+import {setNames,move,watch,setFlock} from './peers.js';
 const q=new URLSearchParams(location.search),inDiscord=q.has('frame_id'),base=inDiscord?'/.proxy':'';
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 document.head.append(el('style',{textContent:`#lobby{position:fixed;inset:0;z-index:8;overflow:auto;display:flex;padding:12px;background:radial-gradient(circle,#360000,#000 75%)}
@@ -30,14 +30,22 @@ function connect(){
   ws.onmessage=e=>{if(typeof e.data!=='string')return voice.hear(e.data);const m=JSON.parse(e.data);
     if(m.type==='pos')return move(m);
     if(m.type==='full')note.textContent='ห้องเต็มแล้ว (20 คน)';
-    if(m.type==='start'){started=true;hide()}
+    if(m.type==='start'){started=true;window.zepPvp=m.pvp;hide();
+      const go=document.getElementById('go');go.style.display=m.pvp?'none':'';
+      if(m.pvp&&!go.disabled){window.start();birds.forEach(b=>b.spy=false);setWeather(m.wx);setFlock(null)}}
+    if(m.type==='birds')return setFlock(m.d);
+    if(m.type==='civ'&&on&&birds[m.i])birds[m.i].dead=true;
+    if(m.type==='hit'&&on)window.end(false);
+    if(m.type==='won'&&on)window.end(true);
     if(m.type==='players'){
-      setNames(m.list);
+      setNames(m.list.filter(p=>p.status==='กำลังเล่น'));
+      const multi=m.list.length>1,playing=m.list[m.you].status==='กำลังเล่น';
+      window.zepGuest=!!window.zepPvp&&m.you!==m.list.findIndex(p=>p.status==='กำลังเล่น');
       list.replaceChildren(...m.list.map((p,i)=>el('li',{},el('span',{textContent:p.name+(i===0?' (หัวหน้าห้อง)':'')+(i===m.you?' (คุณ)':'')}),el('span',{textContent:p.status}))));
       note.textContent=`ในห้อง ${m.list.length}/20 คน`+(m.you&&!started?' รอหัวหน้าห้องกดเริ่ม':'');
       // ผู้ที่เข้าห้องตอนคนอื่นเริ่มแล้ว เข้าเล่นได้เลย
       if(m.list.some(p=>p.status!=='รออยู่'))started=true;
-      back.hidden=!started;start.hidden=m.you!==0;copy.hidden=inDiscord;
+      back.hidden=multi?!playing:!started;start.hidden=m.you!==0;copy.hidden=inDiscord;
       start.textContent=started?'เริ่มรอบใหม่':'เริ่มภารกิจพร้อมกัน';
     }};
   ws.onclose=()=>{note.textContent='การเชื่อมต่อหลุด กดเข้าเกมอีกครั้ง';list.replaceChildren();join.hidden=false;start.hidden=true};
@@ -45,7 +53,10 @@ function connect(){
 watch(m=>{if(ws?.readyState===1&&ws.bufferedAmount<65536)ws.send(JSON.stringify(m))});
 join.onclick=connect;start.onclick=()=>ws.send('{"type":"start"}');
 copy.onclick=()=>navigator.clipboard.writeText(location.href).then(()=>copy.textContent='คัดลอกแล้ว',()=>note.textContent=location.href);
-const end=window.end;window.end=win=>{end(win);if(ws?.readyState===1)ws.send(JSON.stringify({type:'result',win}))};
+window.zepCiv=i=>{if(window.zepPvp)ws?.send(JSON.stringify({type:'civ',i}))};
+window.zepHit=id=>ws?.send(JSON.stringify({type:'hit',id}));
+const end=window.end;window.end=win=>{end(win);
+  if(window.zepPvp){document.getElementById('txt').textContent=win?'คุณคือสายลับคนสุดท้าย!':'คุณแพ้แล้ว รอรอบใหม่';setTimeout(()=>{if(!on){lobby.style.display='flex';back.hidden=true}},3000)}if(ws?.readyState===1)ws.send(JSON.stringify({type:'result',win}))};
 async function discord(){
   const {clientId}=await (await fetch(base+'/config')).json();
   const sdk=new DiscordSDK(clientId);await sdk.ready();
