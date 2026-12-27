@@ -35,20 +35,29 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     if(k>.01){body.rotateX(-.95*k);neck.rotateX(.6*k);head.rotateX(.3*k);head.rotateY(t.d*.7*k);if(n!=='Walk'){legR.rotateZ(-.5*k);legR.rotateX(-.55*k)}}
     if(rolling){const c=Math.min(1,1.7*Math.sin(Math.PI*Math.max(0,1-p.roll/.55)));neck.rotateX(c);head.rotateX(.8*c);legL.rotateX(-1.3*c);legR.rotateX(-1.3*c);tail.rotateX(-.7*c);p.roll-=dt}
     u.shades.visible=u.gun.visible=!!t.g;p.blade.visible=!!t.k}
-  follow(dt);record(peers);play(dt,peers);
+  follow();record(peers);play(dt,peers);
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.zepTargets=()=>window.zepPvp?[...peers].filter(([,p])=>p.die===undefined).map(([id,{pos}])=>({peer:id,x:pos.x,y:pos.z,h:pos.y})):[];
 // ฝูงนกพลเรือน: คนคุมส่งตำแหน่ง คนอื่นทำตาม
-let flock=null;
-export function setFlock(d){flock=d}
-export function follow(dt){if(!window.zepGuest){flock=null;return}if(!flock||!(on||window.zepWatching))return;const k=Math.min(1,dt*12);
-  flock.forEach(([x,y,a,h,p],i)=>{const b=birds[i];if(!b||b.dead)return;b.x+=(x-b.x)*k;b.y+=(y-b.y)*k;b.h+=(h-b.h)*k;b.a=a;b.peck=p?.3:0})}
-let tick=0,wasOff=false;
+// เก็บภาพฝูงนกไว้หลายช่วง แล้วเล่นช้ากว่าจริง DELAY มิลลิวินาที เน็ตแกว่งก็ยังลื่น
+const DELAY=200;let snaps=[],offset=Infinity;
+export function setFlock(d,t){if(!d){snaps=[];offset=Infinity;return}
+  const last=snaps.at(-1),gap=performance.now()-t;
+  if(last&&(t<=last.t||Math.abs(gap-offset)>1500)){snaps=[];offset=Infinity} // เปลี่ยนคนคุมฝูง
+  offset=Math.min(offset+1,gap);snaps.push({t,d});if(snaps.length>20)snaps.shift()}
+export function follow(){if(!window.zepGuest){setFlock(null);return}if(!snaps.length||!(on||window.zepWatching))return;
+  const now=performance.now()-offset-DELAY;
+  while(snaps.length>2&&snaps[1].t<=now)snaps.shift();
+  const A=snaps[0],B=snaps[1]||A,k=B===A?1:Math.max(0,Math.min(1,(now-A.t)/(B.t-A.t)));
+  B.d.forEach((q,i)=>{const b=birds[i],o=A.d[i]||q;if(!b||b.dead)return;
+    const[x,y,a,h,peck]=o,turn=Math.atan2(Math.sin(q[2]-a),Math.cos(q[2]-a));
+    b.x=x+(q[0]-x)*k;b.y=y+(q[1]-y)*k;b.a=a+turn*k;b.h=h+(q[3]-h)*k;b.peck=peck?.3:0})}
+let wasOff=false;
 export function watch(send){const fire=window.muzzle;
   window.muzzle=sg=>{fire(sg);const v=ray.ray.direction,q=at(me);if(window.zepPvp)send({type:'shot',x:q.x,y:q.y,h:me.h,v:[v.x,v.y,v.z],sg})};
   setInterval(()=>{const playing=typeof me==='object'&&me&&on;
-  if(playing&&window.zepPvp&&!window.zepGuest&&(tick^=1))send({type:'birds',d:birds.map(b=>[Math.round(b.x),Math.round(b.y),+b.a.toFixed(2),Math.round(b.h),b.peck>0?1:0])});
+  if(playing&&window.zepPvp&&!window.zepGuest)send({type:'birds',t:Math.round(performance.now()),d:birds.map(b=>[+b.x.toFixed(1),+b.y.toFixed(1),+b.a.toFixed(2),Math.round(b.h),b.peck>0?1:0])});
   if(!playing&&wasOff)return;wasOff=!playing;
   const u=playing&&pool[birds.length]?.userData;
   send(u?{type:'pos',x:me.x+(me.peek?off().x:0),y:me.y+(me.peek?off().y:0),a:me.peek?yaw:me.a,h:me.h,n:u.cur||'Idle',ts:u.cur?u.act[u.cur].timeScale:1,lk:u.k||0,d:me.dir||1,r:Math.max(0,me.roll),g:me.show>0&&weapon<2,k:me.show>0&&weapon===2}:{type:'pos',off:true})},80)}

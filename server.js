@@ -47,7 +47,7 @@ new WebSocketServer({server,maxPayload:16384}).on('connection',(ws,req)=>{
     }else if(room?.pvp&&m?.type==='birds'&&Array.isArray(m.d)){
       // คนแรกที่ยังรอดเป็นคนคุมฝูงนกพลเรือน
       if(ws!==[...room].find(([,p])=>p.status==='กำลังเล่น')?.[0])return;
-      const d=JSON.stringify({type:'birds',d:m.d.slice(0,45).map(b=>[0,1,2,3,4].map(i=>+b?.[i]||0))});
+      const d=JSON.stringify({type:'birds',t:+m.t||0,d:m.d.slice(0,45).map(b=>[0,1,2,3,4].map(i=>+b?.[i]||0))});
       for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
     }else if(room?.pvp&&m?.type==='civ'&&Number.isInteger(m.i)){
       cast(room,{type:'civ',i:m.i});

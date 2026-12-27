@@ -35,7 +35,7 @@ function connect(){
     if(m.type==='start'){reset();started=true;window.zepPvp=m.pvp;hide();
       const go=document.getElementById('go');go.style.display=m.pvp?'none':'';
       if(m.pvp&&!go.disabled){window.start();birds.forEach(b=>b.spy=false);setWeather(m.wx);setFlock(null)}}
-    if(m.type==='birds')return setFlock(m.d);
+    if(m.type==='birds')return setFlock(m.d,m.t);
     if(m.type==='civ'&&on&&birds[m.i])birds[m.i].dead=true;
     if(m.type==='hit'&&on){const who=roster.find(p=>p.id===m.from)?.name||'ใครบางคน';
       if(die(m.from,m.w,who))ws.send('{"type":"result","win":false}');else window.end(false)}
