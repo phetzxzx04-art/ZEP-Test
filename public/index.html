@@ -33,6 +33,13 @@ body.playing::before{display:none}
 .row b,.row i{animation:pop .25s}@keyframes pop{from{transform:scale(1.5)}}
 #roster button[aria-pressed=true]{animation:float .6s ease-in-out infinite alternate}
 #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:bottom;image-rendering:pixelated}#cv{object-position:bottom}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 1980 / 1080));aspect-ratio:1980/1080}
+#bg,#cv{object-fit:fill;object-position:center}
+#fight .bar{top:auto;bottom:8px}#status{top:auto;bottom:54px}#fight .help{display:none}
+@media(pointer:coarse){#fight .bar{top:24%;bottom:auto}#status{top:32%;bottom:auto}}
+#menu{background:url(menu.gif) center top/cover;image-rendering:pixelated;justify-content:flex-end;padding-bottom:12px}
+#menu .logo img{display:none}#menu .logo strong{font-size:8dvh}
+#menu .pick{flex:0 1 370px;background:#12061fdd;border-color:#ff4fa3;image-rendering:auto}#menu #pv{image-rendering:pixelated}
 @media(max-height:560px){.help,#menu .logo{display:none}}
 </style></head><body>
 <section class="screen" id="gate"><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div><button>กดเพื่อเริ่ม</button></section>
@@ -42,6 +49,6 @@ body.playing::before{display:none}
 <div class="pick"><canvas id="pv" width="260" height="300"></canvas><div class="side"><div id="roster"></div><p id="info"></p><div id="opts"></div></div></div>
 <div class="bar"><button id="bcpu">สู้กับบอท</button><button id="blocal">2 คนเครื่องเดียว</button><button id="bonline">ออนไลน์</button></div></section>
 <section class="screen" id="fight" hidden><div class="bar"><button id="bback">กลับเมนู</button><button id="bagain">เริ่มใหม่</button></div><p id="status" aria-live="polite"></p>
-<img id="bg" src="bg.gif" alt=""><canvas id="cv" width="960" height="540"></canvas><div class="touch"><button data-k="left" aria-label="ซ้าย"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>ซ้าย</button><button data-k="right" aria-label="ขวา"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>ขวา</button><button data-k="up" aria-label="โดด"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>โดด</button><button data-k="block" aria-label="กัน"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/></svg>กัน</button><button data-k="punch" aria-label="หมัด"><svg viewBox="0 0 24 24"><path d="M5 9h14v7l-4 4H8l-3-5zM9 9V5M13 9V5"/></svg>หมัด</button><button data-k="kick" aria-label="เตะ"><svg viewBox="0 0 24 24"><path d="M7 3v11l11 3v4H5V3z"/></svg>เตะ</button><button data-k="special" aria-label="พิเศษ"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>พิเศษ</button><button data-k="super" aria-label="ไม้ตาย"><svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg>ไม้ตาย</button></div>
+<div id="stage"><img id="bg" src="bg.gif" alt=""><canvas id="cv" width="1980" height="1080"></canvas></div><div class="touch"><button data-k="left" aria-label="ซ้าย"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>ซ้าย</button><button data-k="right" aria-label="ขวา"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>ขวา</button><button data-k="up" aria-label="โดด"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>โดด</button><button data-k="block" aria-label="กัน"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/></svg>กัน</button><button data-k="punch" aria-label="หมัด"><svg viewBox="0 0 24 24"><path d="M5 9h14v7l-4 4H8l-3-5zM9 9V5M13 9V5"/></svg>หมัด</button><button data-k="kick" aria-label="เตะ"><svg viewBox="0 0 24 24"><path d="M7 3v11l11 3v4H5V3z"/></svg>เตะ</button><button data-k="special" aria-label="พิเศษ"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>พิเศษ</button><button data-k="super" aria-label="ไม้ตาย"><svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg>ไม้ตาย</button></div>
 <p class="help">P1: A D W S เดิน/โดด/กัน, คลิกซ้าย/F หมัด, คลิกขวา/G เตะ, E/H พิเศษ, T ไม้ตาย | P2: ลูกศร, J K L I</p></section>
 <script src="app.js"></script></body></html>
