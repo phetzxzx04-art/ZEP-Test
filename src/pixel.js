@@ -46,7 +46,14 @@ export function sprite(id, look, pal, skins, p) {
   if (p.atk === 'kick') { ff = lerp(ff, [58, -68], k); chest = lerp(chest, [-8, -73], k); hf = lerp(hf, [14, -70], k); }
   if (p.atk === 'special' || p.atk === 'super') { hf = lerp([-10, -60], [46, -68], k); hb = lerp([-14, -60], [42, -62], k); hip = [0, -46]; chest = lerp([-3, -71], [13, -71], k); }
   if (p.hurt) { chest = [-12, -73]; hip = [-3, -49]; hf = [8, -52]; hb = [-28, -70]; }
-  if (p.win) { hf = [20, -122 + b]; chest = [1, -77 + b]; hb = [-12, -55]; }
+  if (p.charge) { const q = Math.floor(p.t / 60) % 2; hip = [0, -42]; chest = [2 + q, -65]; fb = [-30, -5]; ff = [28, -5]; hf = [15 + q, -52]; hb = [-20 - q, -52]; }
+  if (p.win) {
+    const q = Math.floor(p.t / 220) % 2; chest = [1, -77 + q * 2]; fb = [-18, -5]; ff = [18, -5];
+    if (id === 'akki') { hf = [18, q ? -126 : -100]; hb = [-12, -55]; }
+    if (id === 'wayu') { hip = [0, -50 - q * 8]; chest = [2, -76 - q * 8]; hf = [30, -108 - q * 8]; hb = [-26, -104 - q * 8]; ff = [18, -5 - q * 10]; fb = [-14, -5 - q * 16]; }
+    if (id === 'kocha') { hf = [28, -100 - q * 8]; hb = [-28, -100 - q * 8]; fb = [-26, -5]; ff = [26, -5]; }
+    if (id === 'wari') { chest = [6 + q * 5, -74 + q * 4]; hf = [15, -74]; hb = [11, -74]; }
+  }
   const head = [chest[0] + (p.hurt ? -7 : 4), chest[1] - 22];
   const skin = skins[look.skin], tc = pal[look.tc], pc = pal[look.pc], hc = pal[look.hc], bare = look.top === 3;
   const glove = { akki: '#c22a2a', wayu: '#2aa58f', kocha: '#d6a33c', wari: '#2f6fd6' }[id];
@@ -108,4 +115,16 @@ export function orb(g, x, y, r, dir, t, fire) {
       block(g, col, x + l * 3 * dir - (dir > 0 ? tail : half), y + j, Math.ceil((tail + half) / Q), 1);
     }
   });
+}
+
+export function aura(g, x, y, t, col) {
+  const f = Math.floor(t / 60);
+  for (let n = 0; n < 22; n++) { const k = (f + n * 5) % 16, px = x + ((n * 37) % 120) - 60; block(g, k < 6 ? '#fff' : col, px, y - k * 16 - (n % 3) * 8, k < 9 ? 2 : 1, 7 - (k >> 2)); }
+}
+export function pillar(g, x, y, t, fire) {
+  const c = fire ? ['#e5461c', '#ffb51f', '#fff4b0'] : ['#2f6fd6', '#5fd0ff', '#eaffff'], f = Math.floor(t / 70);
+  c.forEach((col, l) => { for (let j = 0; j < 70; j++) { const w = 56 - l * 18 + ((j + f * 3 + l) % 5) * 5; block(g, col, x - w, y - j * 8, w >> 1, 2); } });
+}
+export function slashes(g, x, y, age) {
+  for (let n = 0; n < 4; n++) { const len = Math.min(30, (age - n * 5) * 6); for (let i = 0; i < len; i++) block(g, i > len - 8 ? '#fff' : '#35d6c2', x - 120 + i * 8, y + (n % 2 ? 1 : -1) * (i * 5 - 75), 3, 1); }
 }
