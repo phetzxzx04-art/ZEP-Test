@@ -46,9 +46,9 @@ new WebSocketServer({server,maxPayload:16384}).on('connection',ws=>{
     }else if(room?.pvp&&m?.type==='civ'&&Number.isInteger(m.i)){
       cast(room,{type:'civ',i:m.i});
     }else if(room?.pvp&&m?.type==='hit'){
-      for(const[w,p]of room)if(w.vid===m.id&&p.status==='กำลังเล่น'&&room.get(ws).status==='กำลังเล่น')w.send('{"type":"hit"}');
+      for(const[w,p]of room)if(w.vid===m.id&&p.status==='กำลังเล่น'&&room.get(ws).status==='กำลังเล่น')w.send(JSON.stringify({type:'hit',from:ws.vid,w:[1,2].includes(m.w)?m.w:0}));
     }else if(room&&m?.type==='pos'){
-      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,p:!!m.p,g:!!m.g,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0});
+      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,p:!!m.p,g:!!m.g,k:!!m.k,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0});
       for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
     }else if(room&&m?.type==='result'){
       room.get(ws).status=m.win?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';judge(room);update(room);
