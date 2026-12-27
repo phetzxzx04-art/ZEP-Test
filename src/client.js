@@ -103,7 +103,7 @@ function sounds() {
     if (now.hp[i] < prev.hp[i]) {
       const f = game.p[i], guard = f.block, heavy = prev.hp[i] - now.hp[i] > 9;
       sfx.hit(); stop = guard ? 6 : heavy ? 15 : 10; shake = guard ? 4 : heavy ? 16 : 9;
-      fx.push({ x: f.x + f.dir * 22, y: f.y - (game.p[1 - i].atk === 'kick' ? 140 : 165), age: 0, guard });
+      fx.push({ x: f.x + f.dir * 22, y: f.y - (game.p[1 - i].atk === 'kick' ? 155 : 190), age: 0, guard });
     }
     if (i === 0 && now.win !== null && prev.win === null) sfx.ko();
   });
@@ -128,7 +128,7 @@ function tick() {
 function body(g, id, look, x, y, dir, pose, unit = 2, fallen = 0) {
   const s = sprite(id, look, PAL, SKIN, pose), k = unit * SPR.scale(id);
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(dir * k, k);
-  if (fallen >= 1) { g.translate(65, -24); g.rotate(-Math.PI / 2); }
+  if (fallen >= 1) { g.translate(75, -24); g.rotate(-Math.PI / 2); }
   if (fallen > 0 && fallen < 1) { g.translate(0, -60); g.rotate(-Math.floor(fallen * 6) * Math.PI / 2); g.translate(0, 60); }
   g.imageSmoothingEnabled = false;
   g.drawImage(s, -SPR.OX, -SPR.OY);
@@ -170,7 +170,7 @@ function overlay(cw, ch, t) {
     rect('#fff', 0, y - 8 * u, cw, h + 16 * u); rect('#18091c', 0, y - 3 * u, cw, h + 6 * u); rect(c_(f), 0, y + 4 * u, cw, h - 8 * u);
     for (let n = 0; n < 34; n++) { const x = ((n * 263 + a * 70 * u) % (cw * 1.4)) - cw * .2; rect(n % 3 ? '#ffffff90' : '#18091c80', side > 0 ? x : cw - x, y + ((n * 53) % 97) / 100 * h, (60 + n % 5 * 30) * u, (2 + n % 3 * 2) * u); }
     ctx.save(); ctx.beginPath(); ctx.rect(0, y + 4 * u, cw, h - 8 * u); ctx.clip();
-    body(ctx, f.c, game.looks[cut.i], cw * (.5 - side * .28) - side * slide * cw * .6, y + h + 300 * u, side, { t, atk: '', charge: true }, 4.2 * u);
+    body(ctx, f.c, game.looks[cut.i], cw * (.5 - side * .28) - side * slide * cw * .6, y + h + 340 * u, side, { t, atk: '', charge: true }, 4.2 * u);
     ctx.restore();
     text(CHARS[f.c].su, cw * (.5 + side * .16) + side * slide * cw, y + h * .6, Math.min(40 * u, cw / 22));
   }
