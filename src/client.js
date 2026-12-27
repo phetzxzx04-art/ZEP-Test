@@ -170,7 +170,7 @@ function overlay(cw, ch, t) {
     rect('#fff', 0, y - 8 * u, cw, h + 16 * u); rect('#18091c', 0, y - 3 * u, cw, h + 6 * u); rect(c_(f), 0, y + 4 * u, cw, h - 8 * u);
     for (let n = 0; n < 34; n++) { const x = ((n * 263 + a * 70 * u) % (cw * 1.4)) - cw * .2; rect(n % 3 ? '#ffffff90' : '#18091c80', side > 0 ? x : cw - x, y + ((n * 53) % 97) / 100 * h, (60 + n % 5 * 30) * u, (2 + n % 3 * 2) * u); }
     ctx.save(); ctx.beginPath(); ctx.rect(0, y + 4 * u, cw, h - 8 * u); ctx.clip();
-    body(ctx, f.c, game.looks[cut.i], cw * (.5 - side * .28) - side * slide * cw * .6, y + h + 260 * u, side, { t, atk: '', ext: 0, charge: true }, 4.2 * u);
+    body(ctx, f.c, game.looks[cut.i], cw * (.5 - side * .28) - side * slide * cw * .6, y + h + 260 * u, side, { t, atk: '', charge: true }, 4.2 * u);
     ctx.restore();
     text(CHARS[f.c].su, cw * (.5 + side * .16) + side * slide * cw, y + h * .6, Math.min(40 * u, cw / 22));
   }
@@ -195,8 +195,6 @@ function draw(t) {
       const m = anim[i], dx = f.x - (m.x ?? f.x), land = m.y < FLOOR && f.y >= FLOOR; m.x = f.x; m.y = f.y;
       m.idle = dx ? 0 : (m.idle || 0) + 1;
       if (land) fx.push({ x: f.x, y: FLOOR, age: 0, dust: 1 });
-      let ext = 0;
-      if (f.atk) { const [a, b, n] = DUR[f.atk]; ext = f.t < a * .6 ? 0 : f.t < a ? .4 : f.t <= b + 3 ? 1 : f.t < n - 4 ? .5 : .2; }
       const over = game.winner !== null, lost = over && game.winner >= 0 && game.winner !== i;
       const dead = lost && f.hp <= 0, q = Math.min(1, koAge / 46), q2 = Math.max(0, Math.min(1, (koAge - 46) / 22));
       const fy = dead ? FLOOR - (q < 1 ? Math.sin(q * Math.PI) * 170 : Math.sin(q2 * Math.PI) * 40) : over ? f.y + (FLOOR - f.y) * koT : f.y;
@@ -204,10 +202,9 @@ function draw(t) {
       if (f.atk === 'super' && !over) { aura(ctx, f.x, f.y, t, c_(f)); if (f.t >= 20) { const o = game.p[1 - i]; if (f.c === 'akki' || f.c === 'wari') pillar(ctx, f.c === 'wari' ? f.x : o.x, FLOOR, t, f.c === 'akki'); if (f.c === 'wayu') slashes(ctx, f.x + f.dir * 70, f.y - 130, f.t - 20); if (f.c === 'wari') for (let n = 0; n < 6; n++) { const py = f.y - 60 - (f.t * 5 + n * 31) % 180, px = f.x - 60 + n * 24; block(ctx, '#7dff8a', px - 8, py, 5, 1); block(ctx, '#7dff8a', px, py - 8, 1, 5); } if (f.c === 'kocha') for (let n = 0; n < 14; n++) { const py = (f.t * 17 + n * 89) % 420; block(ctx, '#18091c', n * 70, py, 7, 7); block(ctx, '#a8743c', n * 70 + 4, py + 4, 5, 4); } } }
       for (let n = -5; n <= 5; n++) block(ctx, '#18091c80', f.x + n * 8, FLOOR - (Math.abs(n) < 4 ? 4 : 0), 2, Math.abs(n) < 4 ? 3 : 1);
       body(ctx, f.c, game.looks[i], fxpos + (!over && f.stun > 10 ? (frame % 4 < 2 ? 3 : -3) : 0), fy, f.dir,
-        { t, atk: over ? '' : f.atk, ext, charge: !over && f.atk === 'super' && f.t < 14, walk: !over && m.idle < 4 && !f.atk, air: f.y < FLOOR, block: f.block, hurt: lost || !over && f.stun > 0, win: game.winner === i && koAge > 40 }, 2, dead ? (koAge >= 46 ? 1 : Math.max(.01, q * .99)) : 0);
+        { t, atk: over ? '' : f.atk, ft: f.t, charge: !over && f.atk === 'super' && f.t < 14, walk: !over && m.idle < 4 && !f.atk, air: f.y < FLOOR, block: f.block, hurt: lost || !over && f.stun > 0, win: game.winner === i && koAge > 40 }, 2, dead ? (koAge >= 46 ? 1 : Math.max(.01, q * .99)) : 0);
       if (dead && koAge > 68) for (let n = 0; n < 4; n++) { const a = t / 260 + n * Math.PI / 2, px = fxpos - f.dir * 70 + Math.cos(a) * 38, py = FLOOR - 70 + Math.sin(a) * 12; block(ctx, '#ffe14a', px - 8, py, 5, 1); block(ctx, '#ffe14a', px, py - 8, 1, 5); }
       if (dead) for (const at of [46, 68]) { const a = koAge - at; if (a >= 0 && a < 16) for (let n = -4; n <= 4; n++) block(ctx, '#e8d0b0', fxpos + n * (12 + a * 4), FLOOR - 8 - (n % 2 ? a * 3 : a), 4 - (a >> 2), 3 - (a >> 3)); }
-      if (!over && ext === 1 && (f.atk === 'punch' || f.atk === 'kick')) for (let n = 0; n < 3; n++) block(ctx, '#fff', f.x + f.dir * (60 + n * 9) - (f.dir < 0 ? 36 : 0), f.y - (f.atk === 'kick' ? 160 : 190) + n * 16, 9 - n * 2, 1);
       if (!over && f.c === 'kocha' && (f.atk === 'special' && f.t >= 14 || f.atk === 'super' && f.t >= 20)) {
         const r = f.atk === 'super' ? 960 : 190;
         for (let q = -r; q <= r; q += 36) { const h = 4 + ((q / 36 + Math.floor(t / 60)) % 3 + 3) % 3 * 4; for (let j = 0; j < h; j++) block(ctx, j > h - 3 ? '#f2d08a' : '#8a5a30', f.x + q + j, FLOOR - j * 4, Math.max(1, (h - j) >> 1), 1); }
@@ -219,7 +216,7 @@ function draw(t) {
   }
   const pv = $('pv').getContext('2d'); pv.clearRect(0, 0, 260, 300);
   const k = Math.floor(t / 16.7) % 150, atk = k < 18 ? 'punch' : k > 70 && k < 101 ? 'kick' : '';
-  body(pv, picks[edit].c, picks[edit].look, 105, 290, 1, { t, atk, ext: atk ? 1 : 0 });
+  body(pv, picks[edit].c, picks[edit].look, 105, 290, 1, { t, atk, ft: atk === 'kick' ? k - 70 : k });
 }
 let last = performance.now(), acc = 0;
 function loop(now) {

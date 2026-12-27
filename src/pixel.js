@@ -36,15 +36,23 @@ const BODY = {
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export function sprite(id, look, pal, skins, p) {
   buf.fill(0);
-  const B = BODY[id], k = p.ext, step = p.walk ? Math.floor(p.t / 80) % 8 * Math.PI / 4 : 0, sw = Math.sin(step) * 10;
-  const b = p.atk || p.walk ? 0 : [0, 1, 2, 1][Math.floor(p.t / 130) % 4];
-  let hip = [0, -50 + b], chest = [5, -76 + b], fb = [-23 - sw, -5], ff = [21 + sw, -5], hb = [2, -66 + b], hf = [27, -78 + b];
-  if (p.walk) { ff[1] -= Math.max(0, Math.cos(step)) * 7; fb[1] -= Math.max(0, -Math.cos(step)) * 7; }
-  if (p.air) { ff = [16, -24]; fb = [-12, -18]; }
-  if (p.block) { hf = [19, -90]; hb = [14, -80]; chest = [0, -74]; }
-  if (p.atk === 'punch') { hf = lerp(hf, [55, -82], k); hb = [6, -76]; chest = lerp(chest, [13, -76], k); }
-  if (p.atk === 'kick') { ff = lerp(ff, [58, -68], k); chest = lerp(chest, [-8, -73], k); hf = lerp(hf, [14, -70], k); }
-  if (p.atk === 'special' || p.atk === 'super') { hf = lerp([-10, -60], [46, -68], k); hb = lerp([-14, -60], [42, -62], k); hip = [0, -46]; chest = lerp([-3, -71], [13, -71], k); }
+  const B = BODY[id], step = p.walk ? Math.floor(p.t / 90) % 8 * Math.PI / 4 : 0, sw = Math.sin(step) * 9;
+  const idle = !p.atk && !p.walk && !p.block, n = Math.floor(p.t / 120), bob = i => idle ? [0, 0, 1, 2, 2, 1][(n + i) % 6] : 0;
+  const stance = STANCE[id];
+  let q = { ...stance }, smear = null;
+  if (p.atk) {
+    const [wind, hit, tip] = MOVE[id][p.atk === 'super' ? 'special' : p.atk], [a, z] = TIME[p.atk];
+    const W0 = { ...stance, ...wind }, H = { ...stance, ...hit };
+    if (p.ft < a) q = p.ft < a * .4 ? mixQ(stance, W0, .6) : W0;
+    else if (p.ft <= z + 3) { q = p.ft < a + 3 ? mixQ(H, W0, -.08) : H; if (p.ft < a + 5) smear = [W0[tip], H[tip], tip]; }
+    else q = mixQ(H, stance, p.ft < z + 8 ? .35 : .75);
+  }
+  let { hip, chest, fb, ff, hb, hf } = q;
+  const off = (v, x, y) => [v[0] + x, v[1] + y];
+  hip = off(hip, 0, bob(0)); chest = off(chest, 0, bob(0)); hf = off(hf, 0, bob(5)); hb = off(hb, 0, bob(4));
+  if (p.walk) { fb = off(fb, -sw, -Math.max(0, -Math.cos(step)) * 8); ff = off(ff, sw, -Math.max(0, Math.cos(step)) * 8); hf = off(hf, -sw / 3, 0); }
+  if (p.air && !p.atk) { ff = [18, -28]; fb = [-14, -18]; }
+  if (p.block) { hip = [-4, -43]; chest = [-3, -69]; hf = [21, -94]; hb = [17, -76]; }
   if (p.hurt) { chest = [-12, -73]; hip = [-3, -49]; hf = [8, -52]; hb = [-28, -70]; }
   if (p.charge) { const q = Math.floor(p.t / 60) % 2; hip = [0, -42]; chest = [2 + q, -65]; fb = [-30, -5]; ff = [28, -5]; hf = [15 + q, -52]; hb = [-20 - q, -52]; }
   if (p.win) {
@@ -66,6 +74,11 @@ export function sprite(id, look, pal, skins, p) {
   if (look.hair === 1) { limb([head[0] - 6, head[1] - 8], 5, [head[0] - 22, head[1] + 4 + fl], 4, hc); limb([head[0] - 22, head[1] + 4 + fl], 4, [head[0] - 27, head[1] + 24], 1, hc); }
   if (look.hair === 4) limb([head[0] - 7, head[1] - 4], 9, [head[0] - 14 - fl, head[1] + 28], 4, hc);
   if (id === 'wari') limb([hip[0] - 4, hip[1]], 6, [hip[0] - 26 - fl, hip[1] + 24], 3, tc);
+  if (smear) {
+    const [a, z, tip] = smear, col = tip === 'ff' ? '#e8e2d0' : glove, lift = tip === 'ff' ? -22 : -14;
+    for (let i = 0; i <= 40; i++) { const k = i / 40, w = Math.ceil(k * (tip === 'ff' ? 11 : 8)), x = a[0] + (z[0] - a[0]) * k, y = a[1] + (z[1] - a[1]) * k + Math.sin(k * Math.PI) * lift;
+      box(x, y - w / 2, 3, w, col, 1); box(x, y - w / 2, 3, Math.ceil(w / 3), '#fff8e0', 2); }
+  }
   arm([sh[0] - B.chest * .7, sh[1]], hb);
   leg([hip[0] - 5, hip[1]], fb);
   limb(hip, B.waist, chest, B.chest, bare ? skin : tc);
@@ -81,7 +94,7 @@ export function sprite(id, look, pal, skins, p) {
   limb([x, y - 2], 10, [x + 2, y + 3], 8, skin);
   box(x - 4, y, 3, 5, skin, 0);
   if (p.hurt) { box(x + 4, y - 1, 5, 1); box(x + 4, y + 7, 4, 3); }
-  else { box(x + 3, y - 5, 7, 2); box(x + 4, y - 2, 4, 3, '#f4f4f4'); box(x + 6, y - 2, 2, 3); box(x + 10, y + 1, 2, 3, skin, 0); box(x + 5, y + 7, 5, p.atk && k > .5 ? 3 : 1); }
+  else { box(x + 3, y - 5, 7, 2); box(x + 4, y - 2, 4, 3, '#f4f4f4'); box(x + 6, y - 2, 2, 3); box(x + 10, y + 1, 2, 3, skin, 0); box(x + 5, y + 7, 5, p.atk ? 3 : 1); }
   if (look.hair !== 3) { limb([x - 7, y - 7], 6, [x + 4, y - 10], 5, hc); box(x - 11, y - 7, 6, 11, hc); box(x - 11, y - 1, 2, 6, hc, 0); }
   if (look.hair === 0) for (const [a, h] of [[-10, 9], [-3, 13], [4, 11]]) limb([x + a, y - 9], 4, [x + a - 5, y - 9 - h], .5, hc);
   if (look.hair === 2) limb([x - 6, y - 12], 3, [x + 6, y - 19], 4, hc);
@@ -128,3 +141,37 @@ export function pillar(g, x, y, t, fire) {
 export function slashes(g, x, y, age) {
   for (let n = 0; n < 4; n++) { const len = Math.min(30, (age - n * 5) * 6); for (let i = 0; i < len; i++) block(g, i > len - 8 ? '#fff' : '#35d6c2', x - 120 + i * 8, y + (n % 2 ? 1 : -1) * (i * 5 - 75), 3, 1); }
 }
+
+// ท่าประจำตัว: ท่ายืน และ [จังหวะง้าง, จังหวะฟาด, ปลายที่ทิ้งเส้นกวาด]
+const pose = (hip, chest, fb, ff, hb, hf) => ({ hip, chest, fb, ff, hb, hf });
+const mixQ = (a, b, k) => Object.fromEntries(Object.keys(a).map(n => [n, lerp(a[n], b[n], k)]));
+const TIME = { punch: [6, 11], kick: [11, 17], special: [14, 26], super: [20, 38] };
+const STANCE = {
+  akki: pose([-2, -44], [3, -70], [-31, -5], [27, -5], [4, -60], [31, -80]),
+  wayu: pose([-7, -45], [-3, -71], [-22, -5], [23, -9], [-22, -100], [33, -72]),
+  kocha: pose([0, -41], [10, -62], [-29, -5], [29, -5], [18, -46], [39, -55]),
+  wari: pose([0, -50], [2, -77], [-17, -5], [21, -5], [-8, -56], [21, -102])
+};
+const move = (w, h, tip) => [w, h, tip];
+const MOVE = {
+  akki: {
+    punch: move({ hf: [0, -66], chest: [-3, -70], hb: [28, -76] }, { hip: [7, -43], chest: [18, -69], ff: [36, -5], hf: [60, -74], hb: [0, -60] }, 'hf'),
+    kick: move({ chest: [-3, -73], hip: [-2, -49], fb: [-8, -5], ff: [14, -42] }, { hip: [0, -50], chest: [-14, -70], fb: [-8, -5], ff: [50, -82], hf: [6, -58], hb: [-30, -68] }, 'ff'),
+    special: move({ chest: [-6, -72], hf: [-8, -112], hb: [-18, -106] }, { hip: [6, -41], chest: [17, -65], ff: [35, -5], hf: [50, -58], hb: [46, -70] }, 'hf')
+  },
+  wayu: {
+    punch: move({ hf: [4, -74], chest: [-8, -72] }, { hip: [4, -42], chest: [16, -68], fb: [-32, -5], ff: [35, -5], hf: [57, -82], hb: [-28, -92] }, 'hf'),
+    kick: move({ ff: [8, -42], fb: [-6, -5], hip: [-2, -48] }, { hip: [0, -50], chest: [-16, -68], fb: [-2, -5], ff: [36, -100], hf: [-20, -102], hb: [-38, -76] }, 'ff'),
+    special: move({ hip: [-6, -38], chest: [-12, -62], hf: [-30, -66] }, { hip: [2, -55], chest: [-13, -76], fb: [-16, -34], ff: [52, -55], hf: [-32, -92], hb: [-36, -68] }, 'ff')
+  },
+  kocha: {
+    punch: move({ hf: [-24, -84], chest: [-2, -66], hb: [30, -62] }, { hip: [6, -40], chest: [20, -61], ff: [37, -5], hf: [57, -72], hb: [-16, -54] }, 'hf'),
+    kick: move({ chest: [0, -68], fb: [-10, -5], ff: [12, -38] }, { hip: [2, -46], chest: [-16, -66], fb: [-10, -5], ff: [54, -52], hf: [-6, -100], hb: [-36, -86] }, 'ff'),
+    special: move({ hip: [0, -52], chest: [-2, -78], hf: [6, -124], hb: [-6, -122] }, { hip: [-2, -32], chest: [19, -46], fb: [-36, -5], ff: [36, -5], hf: [47, -12], hb: [34, -9] }, 'hf')
+  },
+  wari: {
+    punch: move({ hf: [-10, -90], chest: [-5, -76] }, { chest: [12, -74], ff: [32, -5], hf: [56, -92], hb: [-28, -58] }, 'hf'),
+    kick: move({ hip: [-4, -42], chest: [-2, -66], ff: [-24, -26] }, { hip: [-4, -38], chest: [-21, -55], fb: [-12, -5], ff: [46, -44], hb: [-40, -14], hf: [8, -82] }, 'ff'),
+    special: move({ hf: [-18, -56], hb: [-26, -98], chest: [-6, -76] }, { hip: [3, -45], chest: [13, -70], ff: [33, -5], hf: [50, -84], hb: [38, -48] }, 'hf')
+  }
+};
