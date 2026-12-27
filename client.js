@@ -30,7 +30,8 @@ function draw(){const me=S.players.find(p=>p.me),cur=S.players[S.turn],mine=S.ph
   h+='</section>'}
  if(skip)h+=btn('skip','','ข้ามตาคนที่หายไป');
  if(S.phase==='over'&&me)h+=btn('again','','เล่นอีกรอบ');
- $.innerHTML=h+`<ul>${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}
+ const typed=document.getElementById('name')?.value;
+ $.innerHTML=h+`<ul>${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;if(typed&&document.getElementById('name'))document.getElementById('name').value=typed}
 $.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{do:d,a}=b.dataset;
  send({do:d,a,role:a,name:document.getElementById('name')?.value})});
 (async()=>{
