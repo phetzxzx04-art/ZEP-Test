@@ -55,7 +55,7 @@ function handle(b){const key=String(b.room||'').slice(0,100);if(!key)return{erro
    if(b.do==='act'&&cur===me)act(r,me,b.a);
    else if(b.do==='skip'&&cur!==me&&Date.now()-r.since>60000)endTurn(r)}}
  return{token,state:view(r,token)}}
-const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript']};
+const files={'/':['index.html','text/html'],'/city.jpg':['city.jpg','image/jpeg'],'/app.js':['app.js','text/javascript']};
 http.createServer(async(req,res)=>{const path=req.url.split('?')[0].replace(/^\/\.proxy/,'')||'/';
  const send=(c,t,d)=>{res.writeHead(c,{'content-type':t+';charset=utf-8','cache-control':'no-store'});res.end(d)};
  try{
