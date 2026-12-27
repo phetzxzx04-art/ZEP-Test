@@ -21,7 +21,7 @@ const server=http.createServer(async(req,res)=>{
 });
 const rooms=new Map(),MAX=20;let lastId=0;
 const cast=(room,msg)=>room.forEach((_,ws)=>ws.send(JSON.stringify(msg)));
-const update=room=>{const list=[...room.values()];[...room.keys()].forEach((ws,i)=>ws.send(JSON.stringify({type:'players',list,you:i})))};
+const update=room=>{const list=[...room].map(([w,p])=>({...p,id:w.vid}));[...room.keys()].forEach((ws,i)=>ws.send(JSON.stringify({type:'players',list,you:i})))};
 new WebSocketServer({server,maxPayload:16384}).on('connection',ws=>{
   let room,key;
   ws.vid=++lastId;
@@ -35,6 +35,9 @@ new WebSocketServer({server,maxPayload:16384}).on('connection',ws=>{
       rooms.set(key,room=r);room.set(ws,{name:String(m.name).slice(0,24),status:'รออยู่'});update(room);
     }else if(room&&m?.type==='start'&&ws===room.keys().next().value){
       room.forEach(p=>p.status='กำลังเล่น');cast(room,{type:'start'});update(room);
+    }else if(room&&m?.type==='pos'){
+      const d=JSON.stringify({type:'pos',id:ws.vid,off:!!m.off,p:!!m.p,x:+m.x||0,y:+m.y||0,a:+m.a||0,h:+m.h||0});
+      for(const w of room.keys())if(w!==ws&&w.bufferedAmount<65536)w.send(d);
     }else if(room&&m?.type==='result'){
       room.get(ws).status=m.win?'ภารกิจสำเร็จ':'ภารกิจล้มเหลว';update(room);
     }
