@@ -3,7 +3,7 @@ import {record,play} from './death.js';
 const peers=new Map();window.zepPeers=peers;
 const names=new Map();
 export function setNames(list){names.clear();list.forEach(p=>names.set(p.id,p.name));for(const id of peers.keys())if(!names.has(id))drop(id)}
-function drop(id){const p=peers.get(id);if(!p)return;sc.remove(p.o);p.tag.material.map.dispose();p.tag.material.dispose();peers.delete(id)}
+function drop(id){const p=peers.get(id);if(!p)return;sc.remove(p.o);p.tag.material.map.dispose();p.tag.material.dispose();p.blade.geometry.dispose();p.blade.material.dispose();p.o.userData.red.geometry.dispose();p.o.userData.gold.geometry.dispose();p.o.userData.mixer.stopAllAction();peers.delete(id)}
 function label(text){const c=Object.assign(document.createElement('canvas'),{width:256,height:64}),g=c.getContext('2d');
   g.fillStyle='#360000dd';g.fillRect(0,8,256,48);g.strokeStyle='#d4a24c';g.lineWidth=4;g.strokeRect(2,10,252,44);
   g.fillStyle='#f2e8d5';g.font='600 28px Mitr,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,33,240);
@@ -33,7 +33,8 @@ let flock=null;
 export function setFlock(d){flock=d}
 export function follow(dt){if(!window.zepGuest){flock=null;return}if(!flock||!(on||window.zepWatching))return;const k=Math.min(1,dt*12);
   flock.forEach(([x,y,a,h,p],i)=>{const b=birds[i];if(!b||b.dead)return;b.x+=(x-b.x)*k;b.y+=(y-b.y)*k;b.h+=(h-b.h)*k;b.a=a;b.peck=p?.3:0})}
-let tick=0;
+let tick=0,wasOff=false;
 export function watch(send){setInterval(()=>{const playing=typeof me==='object'&&me&&on;
   if(playing&&window.zepPvp&&!window.zepGuest&&(tick^=1))send({type:'birds',d:birds.map(b=>[Math.round(b.x),Math.round(b.y),+b.a.toFixed(2),Math.round(b.h),b.peck>0?1:0])});
+  if(!playing&&wasOff)return;wasOff=!playing;
   send(playing?{type:'pos',x:me.x,y:me.y,a:me.a,h:me.h,p:me.peck>0,g:me.show>0&&weapon<2,k:me.show>0&&weapon===2}:{type:'pos',off:true})},80)}

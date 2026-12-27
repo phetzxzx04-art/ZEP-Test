@@ -1,10 +1,12 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {WebSocketServer} from 'ws';
+import {gzipSync} from 'node:zlib';
 import {relayVoice} from './voice-server.js';
 const {PORT=3000,DISCORD_CLIENT_ID='',DISCORD_CLIENT_SECRET=''}=process.env;
 const FILES={'/':['index.html','text/html'],'/lobby.js':['lobby.js','text/javascript']};
 const send=(res,code,type,body)=>{res.writeHead(code,{'content-type':type+'; charset=utf-8'});res.end(body)};
+const cache=new Map();
 const server=http.createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://x').pathname.replace(/^\/\.proxy/,'')||'/';
@@ -16,7 +18,10 @@ const server=http.createServer(async(req,res)=>{
       return send(res,r.status,'application/json',JSON.stringify({access_token}));
     }
     const f=FILES[path];if(!f)return send(res,404,'text/plain','not found');
-    send(res,200,f[1],await readFile(new URL('public/'+f[0],import.meta.url)));
+    let body=cache.get(f[0]);
+    if(!body){const raw=await readFile(new URL('public/'+f[0],import.meta.url));cache.set(f[0],body={raw,gz:gzipSync(raw)})}
+    const gz=/\bgzip\b/.test(req.headers['accept-encoding']||'');
+    res.writeHead(200,{'content-type':f[1]+'; charset=utf-8',...(gz&&{'content-encoding':'gzip'})});res.end(gz?body.gz:body.raw);
   }catch{send(res,500,'text/plain','error')}
 });
 const rooms=new Map(),MAX=20;let lastId=0;
@@ -25,7 +30,8 @@ const cast=(room,msg)=>room.forEach((_,ws)=>ws.send(JSON.stringify(msg)));
 const judge=room=>{if(!room.pvp)return;const alive=[...room].filter(([,p])=>p.status==='กำลังเล่น');
   if(alive.length!==1)return;const[ws,p]=alive[0];room.pvp=false;p.status='ภารกิจสำเร็จ';ws.send('{"type":"won"}')};
 const update=room=>{const list=[...room].map(([w,p])=>({...p,id:w.vid}));[...room.keys()].forEach((ws,i)=>ws.send(JSON.stringify({type:'players',list,you:i})))};
-new WebSocketServer({server,maxPayload:16384}).on('connection',ws=>{
+new WebSocketServer({server,maxPayload:16384}).on('connection',(ws,req)=>{
+  req.socket.setNoDelay(true);
   let room,key;
   ws.vid=++lastId;
   ws.on('message',(raw,isBinary)=>{
