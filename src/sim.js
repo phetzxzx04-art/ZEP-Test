@@ -1,12 +1,12 @@
 export const W = 960, FLOOR = 440;
 export const CHARS = {
-  tawan: { name: 'ตะวัน', color: '#ff5a36', hp: 100, speed: 4.5, jump: 15, power: 1,
+  akki: { name: 'อัคคี', color: '#ff3b1f', hp: 100, speed: 4.5, jump: 15, power: 1,
     sp: 'ลูกไฟ', su: 'ดวงอาทิตย์ระเบิด', info: 'สมดุล ยิงลูกไฟคุมระยะ' },
-  mekha: { name: 'เมฆา', color: '#35d6c2', hp: 85, speed: 6.5, jump: 17, power: 0.9,
+  wayu: { name: 'วายุ', color: '#35d6c2', hp: 85, speed: 6.5, jump: 17, power: 0.9,
     sp: 'พุ่งเตะสายลม', su: 'พายุทะลวง', info: 'เร็วที่สุด กระโดดสูง แต่เลือดน้อย' },
-  sila: { name: 'ศิลา', color: '#d6a33c', hp: 125, speed: 3.2, jump: 12, power: 1.3,
+  kocha: { name: 'คชา', color: '#d6a33c', hp: 125, speed: 3.2, jump: 12, power: 1.3,
     sp: 'ทุบดิน', su: 'แผ่นดินถล่ม', info: 'ช้าแต่ถึกและตีแรง คลื่นทุบดินหลบได้ด้วยการกระโดด' },
-  mukda: { name: 'มุกดา', color: '#8f7bff', hp: 95, speed: 4.8, jump: 15, power: 0.95,
+  wari: { name: 'วารี', color: '#4d8dff', hp: 95, speed: 4.8, jump: 15, power: 0.95,
     sp: 'คลื่นผลัก', su: 'กระแสน้ำคืนชีพ', info: 'ดันศัตรูออกไกล ท่าไม้ตายฟื้นเลือด 20' }
 };
 const fighter = (c, x, dir) => ({ c, x, y: FLOOR, vy: 0, dir, hp: CHARS[c].hp, en: 0, atk: '', t: 0, stun: 0, block: false, hit: false });
@@ -46,14 +46,14 @@ export function step(g, inputs) {
       let reach = range, dmg = base, push = 24, hits = active;
       if (special) {
         reach = 0; hits = false;
-        if (f.c === 'tawan' || f.c === 'mukda') {
+        if (f.c === 'akki' || f.c === 'wari') {
           if (f.t === start) {
-            const fire = f.c === 'tawan';
+            const fire = f.c === 'akki';
             g.shots.push({ o: i, x: f.x + f.dir * 45, y: f.y - 75, v: f.dir * (fire ? 9 : 6), r: sup ? 55 : 20,
               dmg: sup ? (fire ? 32 : 22) : (fire ? 11 : 8), push: fire ? 30 : sup ? 130 : 95 });
             if (sup && !fire) f.hp = Math.min(c.hp, f.hp + 20);
           }
-        } else if (f.c === 'mekha') {
+        } else if (f.c === 'wayu') {
           if (active) { f.x += f.dir * (sup ? 18 : 12); reach = 80; dmg = sup ? 30 : 12; push = 50; hits = true; }
         } else if (f.t === start) {
           reach = sup ? W : 190; dmg = sup ? 28 : 12; push = 55; hits = o.y >= FLOOR;

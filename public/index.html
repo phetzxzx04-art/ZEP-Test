@@ -1,15 +1,39 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZEP Fighter</title><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ZEP FIGHTER</title><link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,700;1,900&display=swap" rel="stylesheet">
 <style>
-body{margin:0;padding:12px;background:#160b2e;color:#fff;font:16px Kanit,sans-serif}main{max-width:960px;margin:auto}
-h1{margin:0 0 8px;font-style:italic}canvas{display:block;width:100%;border:3px solid #f4a261}
-button,select{font:inherit;padding:7px 12px;margin:4px 2px;border:0;border-radius:4px}button{background:#f4a261;font-weight:700;touch-action:none;user-select:none}
-#roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}article{border-top:6px solid var(--c);background:#27134a;padding:0 12px}
-.touch{display:none}@media(pointer:coarse){.touch{display:flex;flex-wrap:wrap;justify-content:center}.touch button{min-width:64px;min-height:52px}}
-</style></head><body><main><h1>ZEP Fighter</h1>
-<label>ตัวคุณ <select id="c1"></select></label> <label>คู่ต่อสู้ (บอท/P2) <select id="c2"></select></label><br>
-<button id="bcpu">สู้กับบอท</button><button id="blocal">2 คนเครื่องเดียว</button><button id="bonline">ออนไลน์</button><button id="bagain">เริ่มใหม่</button>
-<p id="status" aria-live="polite"></p><canvas id="cv" width="960" height="540"></canvas>
-<div class="touch"><button data-k="left">◀</button><button data-k="right">▶</button><button data-k="up">โดด</button><button data-k="block">กัน</button><button data-k="punch">หมัด</button><button data-k="kick">เตะ</button><button data-k="special">พิเศษ</button><button data-k="super">ไม้ตาย</button></div>
-<p>P1: A D เดิน, W โดด, S กัน, F หมัด, G เตะ, H พิเศษ, T ไม้ตาย<br>P2: ลูกศร เดิน/โดด/กัน, J หมัด, K เตะ, L พิเศษ, I ไม้ตาย</p>
-<div id="roster"></div></main><script src="app.js"></script></body></html>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{background:#000;color:#fff;font:15px Kanit,sans-serif}
+body::before{content:"";position:fixed;inset:-100%;background:repeating-linear-gradient(115deg,#000 0 60px,#360000 60px 130px,#7a0a05 130px 136px,#000 136px 200px);animation:run 9s linear infinite;z-index:-1}
+@keyframes run{to{transform:translateX(220px)}}
+.screen{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;animation:in .45s cubic-bezier(.2,1.5,.4,1)}
+.screen[hidden]{display:none}@keyframes in{from{opacity:0;transform:perspective(700px) rotateX(25deg) scale(.8)}}
+.logo{text-align:center;animation:float 2.4s ease-in-out infinite alternate}.logo img{display:block;margin:auto;height:min(30dvh,240px);filter:drop-shadow(3px 3px 0 #b3121b) drop-shadow(3px 3px 0 #360000) drop-shadow(0 0 18px #ff5a00)}
+.logo strong{display:block;font:italic 900 clamp(34px,9dvh,84px)/1.1 Kanit,Impact,sans-serif;background:linear-gradient(#fff 15%,#ffd21f 45%,#e11d1d 80%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(3px 4px 0 #360000)}
+#menu .logo{display:flex;align-items:center;gap:12px}#menu .logo img{height:9dvh}#menu .logo strong{font-size:7dvh}
+@keyframes float{to{transform:translateY(-7px) scale(1.03)}}
+button{font:700 15px Kanit,sans-serif;color:#fff;background:linear-gradient(#b3121b,#360000);border:2px solid #ffc933;padding:6px 14px;box-shadow:0 5px 0 #000;cursor:pointer;touch-action:none;user-select:none;transition:transform .1s,filter .1s}
+button:hover,button:focus-visible{transform:translateY(-2px) scale(1.06);filter:brightness(1.4)}button:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+[aria-pressed=true]{background:linear-gradient(#ffd21f,#e0620a);color:#000}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;vertical-align:middle}
+#gate button{font-size:24px;padding:12px 34px;animation:pulse .8s infinite alternate}@keyframes pulse{to{box-shadow:0 0 28px #ff5a00}}
+.track{width:min(520px,85vw);height:22px;border:3px solid #ffc933;background:#360000;transform:skewX(-20deg)}#bar{height:100%;width:0;background:linear-gradient(90deg,#e11d1d,#ffd21f)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pick{display:flex;gap:10px;min-height:0;flex:0 1 420px;width:min(760px,100%);background:#000c;border:2px solid #b3121b;padding:8px}
+#pv{width:38%;min-width:0;object-fit:contain;height:100%;background:radial-gradient(#7a0a05,#000 70%)}
+.side{flex:1;min-width:0;overflow:auto}#roster button{border-bottom:5px solid var(--c);margin:0 3px 6px 0;padding:3px 10px}#info{margin:2px 0 6px;font-size:13px}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:5px}.row span{width:95px}.row b{width:90px;text-align:center}.row i{width:90px;height:18px;border:2px solid #fff}.row button{padding:1px 6px}
+#cv{flex:1;min-height:0;width:100%;object-fit:contain}#status{margin:0;min-height:1.4em}
+.touch{display:none;gap:5px;flex-wrap:wrap;justify-content:center}.touch button{width:62px;font-size:11px;padding:3px}.touch svg{display:block;margin:auto}
+.help{font-size:12px;margin:0;text-align:center}@media(pointer:coarse){.touch{display:flex}.help{display:none}}
+@media(max-height:560px){.help,#menu .logo{display:none}}
+</style></head><body>
+<section class="screen" id="gate"><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div><button>กดเพื่อเริ่ม</button></section>
+<section class="screen" id="load" hidden><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div><div class="track"><div id="bar"></div></div><b id="pct">0%</b></section>
+<section class="screen" id="menu" hidden><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div>
+<div class="bar"><button data-e="0">แต่งตัว P1</button><button data-e="1">แต่งตัว P2 / บอท</button></div>
+<div class="pick"><canvas id="pv" width="260" height="300"></canvas><div class="side"><div id="roster"></div><p id="info"></p><div id="opts"></div></div></div>
+<div class="bar"><button id="bcpu">สู้กับบอท</button><button id="blocal">2 คนเครื่องเดียว</button><button id="bonline">ออนไลน์</button></div></section>
+<section class="screen" id="fight" hidden><div class="bar"><button id="bback">กลับเมนู</button><button id="bagain">เริ่มใหม่</button></div><p id="status" aria-live="polite"></p>
+<canvas id="cv" width="960" height="540"></canvas><div class="touch"><button data-k="left" aria-label="ซ้าย"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>ซ้าย</button><button data-k="right" aria-label="ขวา"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>ขวา</button><button data-k="up" aria-label="โดด"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>โดด</button><button data-k="block" aria-label="กัน"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/></svg>กัน</button><button data-k="punch" aria-label="หมัด"><svg viewBox="0 0 24 24"><path d="M5 9h14v7l-4 4H8l-3-5zM9 9V5M13 9V5"/></svg>หมัด</button><button data-k="kick" aria-label="เตะ"><svg viewBox="0 0 24 24"><path d="M7 3v11l11 3v4H5V3z"/></svg>เตะ</button><button data-k="special" aria-label="พิเศษ"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>พิเศษ</button><button data-k="super" aria-label="ไม้ตาย"><svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg>ไม้ตาย</button></div>
+<p class="help">P1: A D W S เดิน/โดด/กัน, F หมัด, G เตะ, H พิเศษ, T ไม้ตาย | P2: ลูกศร, J K L I</p></section>
+<script src="app.js"></script></body></html>

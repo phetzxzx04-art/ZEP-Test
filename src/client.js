@@ -1,4 +1,5 @@
 import { DiscordSDK } from '@discord/embedded-app-sdk';
+import { sfx, unlock } from './sfx.js';
 import { CHARS, W, FLOOR, newGame, step, cpu } from './sim.js';
 const $ = id => document.getElementById(id);
 const ctx = $('cv').getContext('2d');
@@ -7,16 +8,50 @@ const MAPS = [
   { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'block', KeyJ: 'punch', KeyK: 'kick', KeyL: 'special', KeyI: 'super' }
 ];
 const keys = [{}, {}];
-let mode = '', game = null, ws = null, slot = 0, remote = {}, remoteChar = 'sila', room = new URLSearchParams(location.search).get('room') || 'lobby';
+let mode = '', game = null, ws = null, slot = 0, remote = {}, rival = null, room = new URLSearchParams(location.search).get('room') || 'lobby';
 
-for (const [id, c] of Object.entries(CHARS)) {
-  for (const s of ['c1', 'c2']) $(s).add(new Option(c.name, id));
-  $('roster').insertAdjacentHTML('beforeend', `<article style="--c:${c.color}"><h3>${c.name}</h3><p>${c.info}</p><p>เลือด ${c.hp}<br>ท่าพิเศษ: ${c.sp}<br>ท่าไม้ตาย: ${c.su}</p></article>`);
+const PAL = ['#e8e8e8', '#b3121b', '#151515', '#f2b705', '#1f5fd6', '#178a4c', '#7b2cbf', '#ff6fa8'];
+const SKIN = ['#ffd9b8', '#e8ae7e', '#b9774b', '#7c4a2d'];
+const OPT = [['hair', 'ทรงผม', ['ตั้งแหลม', 'หางม้า', 'โมฮอว์ก', 'โล้น', 'ยาว']], ['hc', 'สีผม', PAL], ['skin', 'สีผิว', SKIN],
+  ['top', 'ชุด', ['กิมono', 'แจ็กเก็ต', 'เกราะ', 'กล้าม']], ['tc', 'สีชุด', PAL], ['pc', 'สีกางเกง', PAL], ['acc', 'เครื่องประดับ', ['ผ้าคาดหัว', 'แว่นดำ', 'มงกุฎ', 'หน้ากาก', 'ไม่ใส่']]];
+OPT[3][2][0] = 'กิโมโน';
+const look = (hair, hc, skin, top, tc, pc, acc) => ({ hair, hc, skin, top, tc, pc, acc });
+const picks = [{ c: 'akki', look: look(0, 2, 1, 0, 1, 2, 0) }, { c: 'wayu', look: look(1, 6, 0, 1, 5, 2, 1) }];
+try { const v = JSON.parse(localStorage.getItem('zf')); v.forEach((p, i) => { if (CHARS[p.c]) picks[i] = { c: p.c, look: { ...picks[i].look, ...p.look } }; }); } catch {}
+let edit = 0;
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function menu() {
+  const p = picks[edit], c = CHARS[p.c];
+  $('roster').innerHTML = Object.entries(CHARS).map(([id, v]) => `<button data-c="${id}" aria-pressed="${id === p.c}" style="--c:${v.color}">${v.name}</button>`).join('');
+  $('info').textContent = `${c.info} | เลือด ${c.hp} | พิเศษ: ${c.sp} | ไม้ตาย: ${c.su}`;
+  $('opts').innerHTML = OPT.map(([k, label, list]) => `<div class="row"><span>${label}</span><button data-o="${k}" data-d="-1" aria-label="${label}ก่อนหน้า">${icon('M15 4 7 12l8 8')}</button>${list[p.look[k]]?.[0] === '#' ? `<i style="background:${list[p.look[k]]}"></i>` : `<b>${list[p.look[k]]}</b>`}<button data-o="${k}" data-d="1" aria-label="${label}ถัดไป">${icon('m9 4 8 8-8 8')}</button></div>`).join('');
+  document.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.e === edit));
+  try { localStorage.setItem('zf', JSON.stringify(picks)); } catch {}
 }
-$('c2').value = 'mekha';
+addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.k) return;
+  unlock(); sfx.move();
+  const d = b.dataset;
+  if (d.c) picks[edit].c = d.c;
+  if (d.e) edit = +d.e;
+  if (d.o) { const n = OPT.find(o => o[0] === d.o)[2].length, l = picks[edit].look; l[d.o] = (l[d.o] + +d.d + n) % n; }
+  if (d.c || d.e || d.o) menu();
+});
+menu();
+const screen = id => document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
+const makeGame = (a, b) => ({ ...newGame(a.c, b.c), looks: [a.look, b.look] });
+$('gate').onclick = () => {
+  unlock(); screen('load');
+  let n = 0;
+  const t = setInterval(() => {
+    n += 4; $('bar').style.width = n + '%'; $('pct').textContent = n + '%'; sfx.charge(n / 100);
+    if (n >= 100) { clearInterval(t); sfx.boom(); setTimeout(() => screen('menu'), 600); }
+  }, 100);
+};
+$('bback').onclick = () => { leave(); mode = ''; say(''); screen('menu'); };
 
 const set = (e, v) => {
-  MAPS.forEach((m, i) => { if (m[e.code]) { keys[i][m[e.code]] = v; e.preventDefault(); } });
+  MAPS.forEach((m, i) => { if (game && m[e.code]) { keys[i][m[e.code]] = v; e.preventDefault(); } });
 };
 addEventListener('keydown', e => set(e, true));
 addEventListener('keyup', e => set(e, false));
@@ -30,16 +65,16 @@ document.querySelectorAll('[data-k]').forEach(b => {
 const say = t => $('status').textContent = t;
 function leave() { if (ws) { ws.onclose = null; ws.close(); ws = null; } game = null; }
 function start(m) {
-  leave(); mode = m; document.activeElement.blur();
-  if (m !== 'online') { game = newGame($('c1').value, $('c2').value); return say(m === 'cpu' ? 'สู้กับบอท' : 'สองคน คีย์บอร์ดเดียว'); }
+  leave(); mode = m; document.activeElement.blur(); screen('fight'); sfx.fight(); intro = 90;
+  if (m !== 'online') { game = makeGame(picks[0], picks[1]); return say(m === 'cpu' ? 'สู้กับบอท' : 'สองคน คีย์บอร์ดเดียว'); }
   say('กำลังเชื่อมต่อ...');
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?room=${encodeURIComponent(room)}`);
-  const hello = () => ws.send(JSON.stringify({ t: 'in', k: {}, c: $('c1').value }));
+  const hello = () => ws.send(JSON.stringify({ t: 'in', k: {}, c: picks[0].c, look: picks[0].look }));
   ws.onmessage = e => {
     const d = JSON.parse(e.data);
     if (d.t === 'slot') { slot = d.slot; say(`คุณคือ P${slot + 1} รอคู่ต่อสู้ (ห้อง ${room})`); }
     if (d.t === 'ready') { say(`เริ่ม! คุณคือ P${slot + 1}`); if (slot === 1) hello(); }
-    if (d.t === 'in') { remote = d.k; remoteChar = CHARS[d.c] ? d.c : 'sila'; if (slot === 0 && !game) game = newGame($('c1').value, remoteChar); }
+    if (d.t === 'in') { remote = d.k; rival = { c: CHARS[d.c] ? d.c : 'akki', look: { ...picks[1].look, ...d.look } }; if (slot === 0 && !game) { game = makeGame(picks[0], rival); sfx.fight(); intro = 90; } }
     if (d.t === 'state' && slot === 1) game = d.g;
   };
   ws.onclose = e => { ws = null; game = null; say(e.code === 4000 ? 'ห้องเต็ม (เล่นได้ 2 คน)' : 'การเชื่อมต่อจบแล้ว กด “ออนไลน์” อีกครั้ง'); };
@@ -49,59 +84,106 @@ $('blocal').onclick = () => start('local');
 $('bonline').onclick = () => start('online');
 $('bagain').onclick = () => {
   if (mode !== 'online') return mode && start(mode);
-  if (slot === 0 && game) game = newGame($('c1').value, remoteChar);
+  if (slot === 0 && game) { game = makeGame(picks[0], rival); intro = 90; }
   else say('ให้ P1 เป็นคนกดเริ่มใหม่');
 };
 
-let frame = 0;
+let frame = 0, intro = 0, prev = null, shake = 0;
+function sounds() {
+  const now = game && { hp: game.p.map(f => f.hp), atk: game.p.map(f => f.atk), win: game.winner };
+  if (now && prev) now.atk.forEach((a, i) => {
+    if (a && a !== prev.atk[i]) (a === 'special' || a === 'super' ? sfx.special : sfx.swing)();
+    if (now.hp[i] < prev.hp[i]) { sfx.hit(); shake = 8; }
+    if (i === 0 && now.win !== null && prev.win === null) sfx.ko();
+  });
+  prev = now;
+}
 function tick() {
-  frame++;
+  frame++; sounds();
+  if (intro > 0 && game) return void intro--;
   if (mode === 'online') {
     if (ws?.readyState !== 1) return;
-    if (slot === 1) return void (frame % 2 || ws.send(JSON.stringify({ t: 'in', k: keys[0], c: $('c1').value })));
+    if (slot === 1) return void (frame % 2 || ws.send(JSON.stringify({ t: 'in', k: keys[0], c: picks[0].c, look: picks[0].look })));
     if (game) { step(game, [keys[0], remote]); if (frame % 2 === 0) ws.send(JSON.stringify({ t: 'state', g: game })); }
   } else if (game) step(game, [keys[0], mode === 'cpu' ? cpu(game) : keys[1]]);
 }
 
 const rect = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-const text = (t, x, y, size, align = 'center') => { ctx.fillStyle = '#fff'; ctx.textAlign = align; ctx.font = `700 ${size}px Kanit, sans-serif`; ctx.fillText(t, x, y); };
-const circle = (color, x, y, r) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-function body(f, i) {
-  const c = CHARS[f.c], a = f.atk && f.t > 4;
-  ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.dir, 1);
-  ctx.strokeStyle = f.stun ? '#fff' : c.color; ctx.lineCap = 'round'; ctx.lineWidth = f.c === 'sila' ? 22 : 15;
-  const line = (...p) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let n = 2; n < p.length; n += 2) ctx.lineTo(p[n], p[n + 1]); ctx.stroke(); };
-  line(0, -55, -22, -5);
-  if (a && (f.atk === 'kick' || f.c === 'mekha' && f.atk !== 'punch')) line(0, -55, 75, -65); else line(0, -55, 24, -5);
-  line(0, -55, 0, -100);
-  if (a && f.atk !== 'kick') line(0, -92, 62, -90); else if (f.block) line(0, -90, 28, -80, 26, -122); else line(0, -92, 24, -72, 40, -92);
-  circle(c.color, 0, -125, 20); rect(i ? '#2b7fff' : '#e11d48', -20, -135, 40, 7);
-  if (f.block) { ctx.lineWidth = 4; ctx.strokeStyle = '#bfe3ff'; ctx.beginPath(); ctx.arc(20, -80, 55, -1.2, 1.2); ctx.stroke(); }
-  if (f.atk && f.c === 'sila' && (f.atk === 'special' || f.atk === 'super') && f.t >= MOVE_AT[f.atk]) rect(c.color, f.atk === 'super' ? -W : -190, -12, f.atk === 'super' ? W * 2 : 380, 12);
-  ctx.restore();
+const text = (t, x, y, size, align = 'center') => { ctx.fillStyle = '#fff'; ctx.textAlign = align; ctx.font = `italic 900 ${size}px Kanit, sans-serif`; ctx.lineWidth = size / 7; ctx.strokeStyle = '#000'; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); };
+const line = (g, color, w, ...p) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let n = 2; n < p.length; n += 2) g.lineTo(p[n], p[n + 1]); g.stroke(); };
+const poly = (g, color, ...p) => { g.fillStyle = color; g.beginPath(); g.moveTo(p[0], p[1]); for (let n = 2; n < p.length; n += 2) g.lineTo(p[n], p[n + 1]); g.fill(); };
+const dot = (g, color, x, y, r) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+function body(g, f, l, x, y, scale = 1) {
+  const a = f.atk && f.t > 4, big = f.c === 'kocha' ? 1.2 : 1, t = performance.now();
+  const bob = f.atk ? 0 : Math.sin(t / 200 + x) * 3;
+  const skin = f.stun ? '#fff' : SKIN[l.skin], tc = PAL[l.tc], pc = PAL[l.pc], hc = PAL[l.hc];
+  g.save(); g.translate(x, y); g.scale(f.dir * scale * big, scale * big);
+  dot(g, CHARS[f.c].color + '44', 0, -75 + bob, 60);
+  const kick = a && (f.atk === 'kick' || f.c === 'wayu' && f.atk !== 'punch');
+  const leg = (...p) => { line(g, '#000', 27, ...p); line(g, pc, 21, ...p); dot(g, '#000', p.at(-2), p.at(-1), 12); };
+  leg(-6, -62, -24, -34, -30, -6);
+  if (kick) leg(6, -62, 45, -66, 84, -72); else leg(6, -62, 24, -34, 26, -6);
+  g.translate(0, bob);
+  const arm = (...p) => { line(g, '#000', 19, ...p); line(g, l.top === 3 ? skin : tc, 13, ...p); dot(g, '#000', p.at(-2), p.at(-1), 13); dot(g, CHARS[f.c].color, p.at(-2), p.at(-1), 10); };
+  arm(-14, -106, -26, -80, -4, -90);
+  poly(g, '#000', -27, -119, 27, -119, 18, -57, -18, -57);
+  poly(g, l.top === 3 ? skin : tc, -23, -116, 23, -116, 15, -60, -15, -60);
+  if (l.top === 0) line(g, '#fff', 4, -12, -115, 6, -82, 14, -115);
+  if (l.top === 1) line(g, '#fff', 3, 2, -114, 2, -62);
+  if (l.top === 2) { poly(g, '#c9ced6', -19, -112, 19, -112, 0, -78); dot(g, '#c9ced6', -23, -112, 12); dot(g, '#c9ced6', 23, -112, 12); }
+  if (l.top === 3) { line(g, '#00000055', 3, 0, -110, 0, -70); line(g, '#00000055', 3, -15, -98, 0, -93, 15, -98); }
+  line(g, '#000', 9, -15, -62, 15, -62);
+  if (a && f.atk !== 'kick') arm(14, -106, 42, -100, 70, -100); else if (f.block) arm(14, -106, 34, -90, 26, -128); else arm(14, -106, 34, -84, 40, -108);
+  if (l.hair === 4) poly(g, hc, -22, -148, 4, -150, -12, -98, -32, -104);
+  if (l.hair === 1) line(g, hc, 11, -14, -150, -34, -142, -38 + bob * 2, -112);
+  dot(g, '#000', 0, -138, 22); dot(g, skin, 0, -138, 19);
+  if (l.hair === 0) poly(g, hc, -22, -136, -30, -164, -12, -154, -6, -176, 6, -157, 22, -170, 19, -146, 0, -150);
+  if (l.hair === 2) poly(g, hc, -18, -154, -8, -180, 16, -172, 10, -156);
+  if (l.hair === 1 || l.hair === 4) poly(g, hc, -21, -138, -16, -157, 2, -162, 19, -150, 2, -150);
+  line(g, '#000', 4, 7, -139, 13, -138);
+  if (l.acc === 0) { line(g, '#e11d2a', 7, -19, -148, 20, -148); line(g, '#e11d2a', 5, -18, -148, -40, -138 + bob * 2); }
+  if (l.acc === 1) line(g, '#000', 9, -2, -140, 19, -140);
+  if (l.acc === 2) poly(g, '#ffc933', -16, -155, -18, -176, -7, -164, 0, -182, 8, -164, 19, -176, 16, -155);
+  if (l.acc === 3) poly(g, '#222', -8, -134, 21, -134, 14, -120, -4, -121);
+  if (f.block) line(g, '#bfe3ff', 5, 40, -140, 56, -100, 40, -50);
+  g.restore();
 }
-const MOVE_AT = { special: 14, super: 20 };
-function draw() {
-  rect('#27134a', 0, 0, W, 540); circle('#ffcf5c', 480, 330, 130);
-  for (let x = 0; x < W; x += 80) rect('#160b2e', x, 300 + (x * 7 % 110), 70, 200);
-  rect('#53303f', 0, FLOOR, W, 100); rect('#f4a261', 0, FLOOR, W, 5);
-  if (!game) return text('เลือกตัวละครแล้วกดโหมดเพื่อเริ่ม', W / 2, 220, 34);
-  game.p.forEach((f, i) => {
-    const c = CHARS[f.c], x = i ? 540 : 30, w = 390 * f.hp / c.hp;
-    rect('#000', x, 24, 390, 26); rect(c.color, i ? x : x + 390 - w, 24, w, 26);
-    rect('#000', x, 56, 390, 8); rect(f.en >= 100 ? '#fff35c' : '#5ce1ff', x, 56, 3.9 * f.en, 8);
-    text(`P${i + 1} ${c.name}`, i ? 930 : 30, 90, 22, i ? 'right' : 'left');
-    body(f, i);
-  });
-  game.shots.forEach(s => { const col = CHARS[game.p[s.o].c].color; circle(col, s.x, s.y, s.r); circle('#fff', s.x, s.y, s.r / 2); });
-  text(Math.ceil(game.time / 60), W / 2, 56, 40);
-  if (game.winner !== null) text(game.winner < 0 ? 'เสมอ' : `P${game.winner + 1} ชนะ!`, W / 2, 230, 72);
+function draw(t) {
+  ctx.save();
+  if (shake > 0) { shake -= 0.6; ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake); }
+  const sky = ctx.createLinearGradient(0, 0, 0, FLOOR); sky.addColorStop(0, '#000'); sky.addColorStop(1, '#7a0a05'); ctx.fillStyle = sky; ctx.fillRect(-10, -10, W + 20, 560);
+  for (let n = 0; n < 16; n++) { const r = n * 0.393 + t / 9000; poly(ctx, '#ff5a0014', 480, 330, 480 + Math.cos(r) * 800, 330 + Math.sin(r) * 800, 480 + Math.cos(r + 0.18) * 800, 330 + Math.sin(r + 0.18) * 800); }
+  dot(ctx, '#ff8a1f', 480, 330, 120 + Math.sin(t / 400) * 6);
+  for (let n = 0; n < 13; n++) { const x = n * 80; poly(ctx, '#160000', x, FLOOR, x, 300 + n * 47 % 90, x + 40, 275 + n * 47 % 90, x + 72, 300 + n * 47 % 90, x + 72, FLOOR); }
+  for (let n = 0; n < 30; n++) { const x = n * 34 + 10, y = FLOOR - 16 - Math.abs(Math.sin(t / 180 + n * 2)) * 10; dot(ctx, '#000', x, y, 11); line(ctx, '#000', 18, x, y + 16, x, FLOOR); }
+  ctx.fillStyle = '#360000'; ctx.fillRect(-10, FLOOR, W + 20, 120);
+  for (let n = -6; n <= 6; n++) line(ctx, '#ff7a1a55', 2, 480 + n * 70, FLOOR, 480 + n * 200, 545);
+  for (let n = 0; n < 40; n++) dot(ctx, '#ffb000', (n * 137 + t / 30) % W, 540 - (n * 53 + t / (12 + n % 7)) % 540, 1 + n % 3);
+  if (game) {
+    game.p.forEach((f, i) => {
+      const c = CHARS[f.c], w = 390 * f.hp / c.hp, x = i ? 540 : 30, d = i ? 1 : -1;
+      poly(ctx, '#ffc933', x - 4, 20, x + 394, 20, x + 394 - 8 * d, 54, x - 4 - 8 * d, 54);
+      ctx.fillStyle = '#360000'; ctx.fillRect(x, 24, 390, 26); ctx.fillStyle = f.hp / c.hp > 0.3 ? '#ffd21f' : '#ff2a1a'; ctx.fillRect(i ? x : x + 390 - w, 24, w, 26);
+      ctx.fillStyle = '#000'; ctx.fillRect(x, 58, 390, 10); ctx.fillStyle = f.en >= 100 ? (frame % 12 < 6 ? '#fff' : '#ff9a1f') : '#2fc8ff'; ctx.fillRect(x, 58, 3.9 * f.en, 10);
+      text(`P${i + 1} ${c.name}`, i ? 930 : 30, 92, 24, i ? 'right' : 'left');
+      dot(ctx, '#0007', f.x, FLOOR + 4, 30);
+      body(ctx, f, game.looks[i], f.x, f.y);
+      if (f.c === 'kocha' && (f.atk === 'special' && f.t >= 14 || f.atk === 'super' && f.t >= 20)) { const r = f.atk === 'super' ? W : 190; for (let q = -r; q < r; q += 40) poly(ctx, c.color, f.x + q, FLOOR, f.x + q + 20, FLOOR - 40, f.x + q + 40, FLOOR); }
+    });
+    game.shots.forEach(s => { const col = CHARS[game.p[s.o].c].color; for (let n = 3; n >= 0; n--) dot(ctx, col + (n ? '55' : ''), s.x - s.v * n * 3, s.y, s.r - n * 3); dot(ctx, '#fff', s.x, s.y, s.r / 2); });
+    text(Math.ceil(game.time / 60), W / 2, 58, 44);
+    if (intro > 0) text(intro > 35 ? 'ROUND 1' : 'FIGHT!', W / 2, 240, 90 + intro % 45);
+    if (game.winner !== null) text(game.winner < 0 ? 'DRAW' : `P${game.winner + 1} WINS`, W / 2, 230, 88);
+  }
+  ctx.restore();
+  const pv = $('pv').getContext('2d'); pv.clearRect(0, 0, 260, 300);
+  body(pv, { c: picks[edit].c, dir: 1, atk: '', t: 0, stun: 0 }, picks[edit].look, 130, 285, 1.45);
 }
 let last = performance.now(), acc = 0;
 function loop(now) {
   acc = Math.min(acc + now - last, 100); last = now;
   while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
-  draw(); requestAnimationFrame(loop);
+  draw(now); requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
