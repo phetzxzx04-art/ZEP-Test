@@ -170,7 +170,7 @@ function overlay(cw, ch, t) {
     rect('#fff', 0, y - 8 * u, cw, h + 16 * u); rect('#18091c', 0, y - 3 * u, cw, h + 6 * u); rect(c_(f), 0, y + 4 * u, cw, h - 8 * u);
     for (let n = 0; n < 34; n++) { const x = ((n * 263 + a * 70 * u) % (cw * 1.4)) - cw * .2; rect(n % 3 ? '#ffffff90' : '#18091c80', side > 0 ? x : cw - x, y + ((n * 53) % 97) / 100 * h, (60 + n % 5 * 30) * u, (2 + n % 3 * 2) * u); }
     ctx.save(); ctx.beginPath(); ctx.rect(0, y + 4 * u, cw, h - 8 * u); ctx.clip();
-    body(ctx, f.c, game.looks[cut.i], cw * (.5 - side * .28) - side * slide * cw * .6, y + h + 260 * u, side, { t, atk: '', charge: true }, 4.2 * u);
+    body(ctx, f.c, game.looks[cut.i], cw * (.5 - side * .28) - side * slide * cw * .6, y + h + 300 * u, side, { t, atk: '', charge: true }, 4.2 * u);
     ctx.restore();
     text(CHARS[f.c].su, cw * (.5 + side * .16) + side * slide * cw, y + h * .6, Math.min(40 * u, cw / 22));
   }

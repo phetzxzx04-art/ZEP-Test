@@ -30,7 +30,7 @@ export function step(g, inputs) {
     if (f.stun > 0) f.stun--;
     else if (!f.atk) {
       f.dir = o.x >= f.x ? 1 : -1;
-      f.block = !!k.block && ground;
+      f.block = !!(k.block || k.left && k.right) && ground;
       if (!f.block) {
         f.x += ((k.right ? 1 : 0) - (k.left ? 1 : 0)) * c.speed;
         if (k.up && ground) f.vy = -c.jump;
