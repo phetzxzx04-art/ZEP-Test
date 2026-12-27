@@ -1,12 +1,12 @@
 export const W = 960, FLOOR = 440;
 export const CHARS = {
-  akki: { name: 'อัคคี', color: '#ff3b1f', hp: 100, speed: 4.5, jump: 15, power: 1,
+  akki: { name: 'ไค', color: '#ff3b1f', hp: 100, speed: 4.5, jump: 15, power: 1,
     sp: 'ลูกไฟ', su: 'ดวงอาทิตย์ระเบิด', info: 'สมดุล ยิงลูกไฟคุมระยะ' },
-  wayu: { name: 'วายุ', color: '#35d6c2', hp: 85, speed: 6.5, jump: 17, power: 0.9,
+  wayu: { name: 'เหมย', color: '#35d6c2', hp: 85, speed: 6.5, jump: 17, power: 0.9,
     sp: 'พุ่งเตะสายลม', su: 'พายุทะลวง', info: 'เร็วที่สุด กระโดดสูง แต่เลือดน้อย' },
-  kocha: { name: 'คชา', color: '#d6a33c', hp: 125, speed: 3.2, jump: 12, power: 1.3,
+  kocha: { name: 'บรูโน่', color: '#d6a33c', hp: 125, speed: 3.2, jump: 12, power: 1.3,
     sp: 'ทุบดิน', su: 'แผ่นดินถล่ม', info: 'ช้าแต่ถึกและตีแรง คลื่นทุบดินหลบได้ด้วยการกระโดด' },
-  wari: { name: 'วารี', color: '#4d8dff', hp: 95, speed: 4.8, jump: 15, power: 0.95,
+  wari: { name: 'ชล', color: '#4d8dff', hp: 95, speed: 4.8, jump: 15, power: 0.95,
     sp: 'คลื่นผลัก', su: 'กระแสน้ำคืนชีพ', info: 'ดันศัตรูออกไกล ท่าไม้ตายฟื้นเลือด 20' }
 };
 const fighter = (c, x, dir) => ({ c, x, y: FLOOR, vy: 0, dir, hp: CHARS[c].hp, en: 0, atk: '', t: 0, stun: 0, block: false, hit: false });

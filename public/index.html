@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ZEP FIGHTER</title><link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,700;1,900&display=swap" rel="stylesheet">
+<title>ZEP FIGHTER</title><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Kanit:ital,wght@0,400;0,700;1,900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
 body{background:#000;color:#fff;font:15px Kanit,sans-serif}
@@ -41,6 +41,13 @@ body.playing::before{display:none}
 #menu .logo img{display:none}#menu .logo strong{font-size:8dvh}
 #menu .pick{flex:0 1 370px;background:#12061fdd;border-color:#ff4fa3;image-rendering:auto}#menu #pv{image-rendering:pixelated}
 @media(max-height:560px){.help,#menu .logo{display:none}}
+/* เต็มจอ + แต่งตัวกลางจอ */
+#stage{position:absolute;inset:0;width:auto;height:auto;transform:none;aspect-ratio:auto}
+#bg{object-fit:cover;object-position:bottom}#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#menu{justify-content:center;background-position:center}
+#menu .pick{flex:0 1 460px;width:min(820px,100%);margin:0 auto;align-items:center}
+#menu #pv{width:44%;image-rendering:pixelated}#menu .side{max-height:100%;text-align:center}.row{justify-content:center}
+@media(max-width:560px){#menu .pick{flex:1;flex-direction:column}#menu #pv{width:100%;height:40%}#menu .side{width:100%}}
 </style></head><body>
 <section class="screen" id="gate"><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div><button>กดเพื่อเริ่ม</button></section>
 <section class="screen" id="load" hidden><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div><div class="track"><div id="bar"></div></div><b id="pct">0%</b></section>
