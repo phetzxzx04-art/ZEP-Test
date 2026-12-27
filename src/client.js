@@ -4,7 +4,7 @@ import { CHARS, W, FLOOR, newGame, step, cpu } from './sim.js';
 const $ = id => document.getElementById(id);
 const ctx = $('cv').getContext('2d');
 const MAPS = [
-  { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'block', KeyF: 'punch', KeyG: 'kick', KeyH: 'special', KeyT: 'super' },
+  { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'block', KeyF: 'punch', KeyG: 'kick', KeyH: 'special', KeyE: 'special', KeyT: 'super' },
   { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'block', KeyJ: 'punch', KeyK: 'kick', KeyL: 'special', KeyI: 'super' }
 ];
 const keys = [{}, {}];
@@ -38,7 +38,7 @@ addEventListener('click', e => {
   if (d.c || d.e || d.o) menu();
 });
 menu();
-const screen = id => document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
+const screen = id => { document.body.classList.toggle('playing', id === 'fight'); document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); };
 const makeGame = (a, b) => ({ ...newGame(a.c, b.c), looks: [a.look, b.look] });
 $('gate').onclick = () => {
   unlock(); screen('load');
@@ -62,6 +62,10 @@ document.querySelectorAll('[data-k]').forEach(b => {
   b.onpointerup = b.onpointercancel = b.onpointerleave = press(false);
 });
 
+const NAMES = { 0: 'punch', 2: 'kick' };
+$('fight').addEventListener('contextmenu', e => e.preventDefault());
+$('cv').addEventListener('mousedown', e => { if (game && NAMES[e.button]) { e.preventDefault(); unlock(); keys[0][NAMES[e.button]] = true; } });
+addEventListener('mouseup', e => { const n = NAMES[e.button]; if (n) setTimeout(() => keys[0][n] = false, 60); });
 const say = t => $('status').textContent = t;
 function leave() { if (ws) { ws.onclose = null; ws.close(); ws = null; } game = null; }
 function start(m) {
@@ -88,12 +92,17 @@ $('bagain').onclick = () => {
   else say('ให้ P1 เป็นคนกดเริ่มใหม่');
 };
 
-let frame = 0, intro = 0, prev = null, shake = 0;
+let fx = [], flash = 0, koT = 0, ghost = [1, 1], anim = [{}, {}], frame = 0, intro = 0, prev = null, shake = 0;
 function sounds() {
   const now = game && { hp: game.p.map(f => f.hp), atk: game.p.map(f => f.atk), win: game.winner };
   if (now && prev) now.atk.forEach((a, i) => {
     if (a && a !== prev.atk[i]) (a === 'special' || a === 'super' ? sfx.special : sfx.swing)();
-    if (now.hp[i] < prev.hp[i]) { sfx.hit(); shake = 8; }
+    if (now.hp[i] < prev.hp[i]) {
+      sfx.hit(); shake = 10; const f = game.p[i];
+      for (let n = 0; n < 18; n++) fx.push({ x: f.x, y: f.y - 90, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.7) * 12, life: 24, c: n % 2 ? '#ffd21f' : '#fff' });
+      fx.push({ x: f.x, y: f.y - 90, vx: 0, vy: 0, life: 14, ring: true, c: '#fff' });
+    }
+    if (a === 'super' && prev.atk[i] !== 'super') flash = 1;
     if (i === 0 && now.win !== null && prev.win === null) sfx.ko();
   });
   prev = now;
@@ -113,19 +122,29 @@ const text = (t, x, y, size, align = 'center') => { ctx.fillStyle = '#fff'; ctx.
 const line = (g, color, w, ...p) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let n = 2; n < p.length; n += 2) g.lineTo(p[n], p[n + 1]); g.stroke(); };
 const poly = (g, color, ...p) => { g.fillStyle = color; g.beginPath(); g.moveTo(p[0], p[1]); for (let n = 2; n < p.length; n += 2) g.lineTo(p[n], p[n + 1]); g.fill(); };
 const dot = (g, color, x, y, r) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-function body(g, f, l, x, y, scale = 1) {
-  const a = f.atk && f.t > 4, big = f.c === 'kocha' ? 1.2 : 1, t = performance.now();
-  const bob = f.atk ? 0 : Math.sin(t / 200 + x) * 3;
-  const skin = f.stun ? '#fff' : SKIN[l.skin], tc = PAL[l.tc], pc = PAL[l.pc], hc = PAL[l.hc];
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const DUR = { punch: [6, 11, 18], kick: [11, 17, 31], special: [14, 26, 45], super: [20, 38, 65] };
+function body(g, f, l, x, y, scale = 1, m = {}) {
+  const t = performance.now(), big = f.c === 'kocha' ? 1.2 : 1, col = CHARS[f.c].color;
+  let ext = 0;
+  if (f.atk) { const [st, en, total] = DUR[f.atk]; ext = f.t < st ? (f.t / st) ** 3 : f.t <= en ? 1 : Math.max(0, 1 - (f.t - en) / (total - en)); }
+  const air = y < FLOOR && scale === 1, walk = m.walk ? Math.sin(m.phase) : 0;
+  const bob = f.atk ? 0 : Math.sin(t / 200 + x) * 3 - Math.abs(walk) * 4;
+  const skin = f.stun % 6 > 3 ? '#fff' : SKIN[l.skin], tc = PAL[l.tc], pc = PAL[l.pc], hc = PAL[l.hc];
   g.save(); g.translate(x, y); g.scale(f.dir * scale * big, scale * big);
-  dot(g, CHARS[f.c].color + '44', 0, -75 + bob, 60);
-  const kick = a && (f.atk === 'kick' || f.c === 'wayu' && f.atk !== 'punch');
+  if (m.ko) { g.translate(-m.ko * 50, -m.ko * 14 - Math.sin(m.ko * Math.PI) * 60); g.rotate(-m.ko * 1.5); }
+  else if (f.stun) g.rotate(-f.stun / 70);
+  else g.rotate(walk * 0.04 + ext * 0.08);
+  for (let n = 0; n < (f.atk === 'special' || f.atk === 'super' ? 3 : 1); n++) dot(g, col + '33', 0, -75, 55 + n * 14 + Math.sin(t / 90 + n * 2) * 7);
+  const kick = f.atk === 'kick' || f.c === 'wayu' && (f.atk === 'special' || f.atk === 'super');
   const leg = (...p) => { line(g, '#000', 27, ...p); line(g, pc, 21, ...p); dot(g, '#000', p.at(-2), p.at(-1), 12); };
-  leg(-6, -62, -24, -34, -30, -6);
-  if (kick) leg(6, -62, 45, -66, 84, -72); else leg(6, -62, 24, -34, 26, -6);
+  const tuck = air ? 22 : 0;
+  leg(-6, -62, -24 + walk * 14, -34 - tuck, -30 + walk * 26, -6 - tuck - Math.max(0, walk) * 14);
+  const front = [6, -62, 24 - walk * 14, -34 - tuck, 26 - walk * 26, -6 - tuck - Math.max(0, -walk) * 14];
+  leg(...(kick ? mix(front, [6, -62, 45, -66, 88, -78], ext) : front));
   g.translate(0, bob);
-  const arm = (...p) => { line(g, '#000', 19, ...p); line(g, l.top === 3 ? skin : tc, 13, ...p); dot(g, '#000', p.at(-2), p.at(-1), 13); dot(g, CHARS[f.c].color, p.at(-2), p.at(-1), 10); };
-  arm(-14, -106, -26, -80, -4, -90);
+  const arm = (...p) => { line(g, '#000', 19, ...p); line(g, l.top === 3 ? skin : tc, 13, ...p); dot(g, '#000', p.at(-2), p.at(-1), 13); dot(g, col, p.at(-2), p.at(-1), 10); };
+  arm(-14, -106, -26, -80 + walk * 8, -4 - walk * 16, -90);
   poly(g, '#000', -27, -119, 27, -119, 18, -57, -18, -57);
   poly(g, l.top === 3 ? skin : tc, -23, -116, 23, -116, 15, -60, -15, -60);
   if (l.top === 0) line(g, '#fff', 4, -12, -115, 6, -82, 14, -115);
@@ -133,19 +152,27 @@ function body(g, f, l, x, y, scale = 1) {
   if (l.top === 2) { poly(g, '#c9ced6', -19, -112, 19, -112, 0, -78); dot(g, '#c9ced6', -23, -112, 12); dot(g, '#c9ced6', 23, -112, 12); }
   if (l.top === 3) { line(g, '#00000055', 3, 0, -110, 0, -70); line(g, '#00000055', 3, -15, -98, 0, -93, 15, -98); }
   line(g, '#000', 9, -15, -62, 15, -62);
-  if (a && f.atk !== 'kick') arm(14, -106, 42, -100, 70, -100); else if (f.block) arm(14, -106, 34, -90, 26, -128); else arm(14, -106, 34, -84, 40, -108);
-  if (l.hair === 4) poly(g, hc, -22, -148, 4, -150, -12, -98, -32, -104);
-  if (l.hair === 1) line(g, hc, 11, -14, -150, -34, -142, -38 + bob * 2, -112);
+  line(g, col, 5, -12, -60, -20 - walk * 8, -38 + bob * 2);
+  let hand = [14, -106, 34 + walk * 6, -84, 40 + walk * 10, -108];
+  if (m.win) hand = [14, -106, 34, -130, 30, -172 + Math.sin(t / 120) * 8];
+  else if (f.block) hand = [14, -106, 34, -90, 26, -128];
+  else if (f.atk && !kick) hand = mix(hand, f.atk === 'punch' ? [14, -106, 46, -102, 82, -102] : [14, -106, 48, -96, 74, -92], ext);
+  arm(...hand);
+  if (ext > 0.9 && f.atk === 'punch') for (let n = -1; n <= 1; n++) line(g, '#fff9', 3, 30, -102 + n * 14, 62, -102 + n * 14);
+  if (ext > 0.9 && kick) line(g, '#fff9', 6, 50, -125, 95, -100, 100, -55);
+  const sway = Math.sin(t / 110) * 5 - Math.abs(walk) * 8;
+  if (l.hair === 4) poly(g, hc, -22, -148, 4, -150, -12, -98, -32 + sway, -104);
+  if (l.hair === 1) line(g, hc, 11, -14, -150, -34, -142, -38 + sway, -112);
   dot(g, '#000', 0, -138, 22); dot(g, skin, 0, -138, 19);
-  if (l.hair === 0) poly(g, hc, -22, -136, -30, -164, -12, -154, -6, -176, 6, -157, 22, -170, 19, -146, 0, -150);
+  if (l.hair === 0) poly(g, hc, -22, -136, -30 + sway / 2, -164, -12, -154, -6, -176, 6, -157, 22, -170, 19, -146, 0, -150);
   if (l.hair === 2) poly(g, hc, -18, -154, -8, -180, 16, -172, 10, -156);
   if (l.hair === 1 || l.hair === 4) poly(g, hc, -21, -138, -16, -157, 2, -162, 19, -150, 2, -150);
-  line(g, '#000', 4, 7, -139, 13, -138);
-  if (l.acc === 0) { line(g, '#e11d2a', 7, -19, -148, 20, -148); line(g, '#e11d2a', 5, -18, -148, -40, -138 + bob * 2); }
+  if (t % 3000 < 120 || m.ko) line(g, '#000', 2, 7, -137, 13, -137); else line(g, '#000', 4, 8, -139, 12, -139);
+  if (l.acc === 0) { line(g, '#e11d2a', 7, -19, -148, 20, -148); line(g, '#e11d2a', 5, -18, -148, -30, -142 + sway, -44, -140 - sway); }
   if (l.acc === 1) line(g, '#000', 9, -2, -140, 19, -140);
   if (l.acc === 2) poly(g, '#ffc933', -16, -155, -18, -176, -7, -164, 0, -182, 8, -164, 19, -176, 16, -155);
   if (l.acc === 3) poly(g, '#222', -8, -134, 21, -134, 14, -120, -4, -121);
-  if (f.block) line(g, '#bfe3ff', 5, 40, -140, 56, -100, 40, -50);
+  if (f.block) line(g, '#bfe3ff', 5 + Math.sin(t / 50) * 3, 40, -140, 56, -100, 40, -50);
   g.restore();
 }
 function draw(t) {
@@ -163,21 +190,32 @@ function draw(t) {
     game.p.forEach((f, i) => {
       const c = CHARS[f.c], w = 390 * f.hp / c.hp, x = i ? 540 : 30, d = i ? 1 : -1;
       poly(ctx, '#ffc933', x - 4, 20, x + 394, 20, x + 394 - 8 * d, 54, x - 4 - 8 * d, 54);
-      ctx.fillStyle = '#360000'; ctx.fillRect(x, 24, 390, 26); ctx.fillStyle = f.hp / c.hp > 0.3 ? '#ffd21f' : '#ff2a1a'; ctx.fillRect(i ? x : x + 390 - w, 24, w, 26);
+      ctx.fillStyle = '#360000'; ctx.fillRect(x, 24, 390, 26); ctx.fillStyle = '#fff'; ctx.fillRect(i ? x : x + 390 - 390 * ghost[i], 24, 390 * ghost[i], 26); ctx.fillStyle = f.hp / c.hp > 0.3 ? '#ffd21f' : '#ff2a1a'; ctx.fillRect(i ? x : x + 390 - w, 24, w, 26);
       ctx.fillStyle = '#000'; ctx.fillRect(x, 58, 390, 10); ctx.fillStyle = f.en >= 100 ? (frame % 12 < 6 ? '#fff' : '#ff9a1f') : '#2fc8ff'; ctx.fillRect(x, 58, 3.9 * f.en, 10);
       text(`P${i + 1} ${c.name}`, i ? 930 : 30, 92, 24, i ? 'right' : 'left');
-      dot(ctx, '#0007', f.x, FLOOR + 4, 30);
-      body(ctx, f, game.looks[i], f.x, f.y);
+      const m = anim[i], dx = f.x - (m.x ?? f.x); m.x = f.x;
+      if (dx) m.idle = 0; else m.idle = (m.idle || 0) + 1;
+      m.walk = m.idle < 4 && !f.atk && !f.stun; m.phase = (m.phase || 0) + 0.17;
+      m.ko = game.winner !== null && game.winner !== i && game.winner >= 0 ? koT : 0; m.win = game.winner === i;
+      ghost[i] = Math.max(f.hp / c.hp, ghost[i] - 0.004);
+      dot(ctx, '#0007', f.x, FLOOR + 4, 20 + (f.y - FLOOR) / 20);
+      if (f.c === 'wayu' && f.atk && f.atk !== 'punch') { ctx.globalAlpha = 0.25; for (let n = 1; n < 4; n++) body(ctx, f, game.looks[i], f.x - f.dir * n * 28, f.y, 1, m); ctx.globalAlpha = 1; }
+      body(ctx, f, game.looks[i], f.x, m.ko ? f.y + (FLOOR - f.y) * m.ko : f.y, 1, m);
       if (f.c === 'kocha' && (f.atk === 'special' && f.t >= 14 || f.atk === 'super' && f.t >= 20)) { const r = f.atk === 'super' ? W : 190; for (let q = -r; q < r; q += 40) poly(ctx, c.color, f.x + q, FLOOR, f.x + q + 20, FLOOR - 40, f.x + q + 40, FLOOR); }
     });
     game.shots.forEach(s => { const col = CHARS[game.p[s.o].c].color; for (let n = 3; n >= 0; n--) dot(ctx, col + (n ? '55' : ''), s.x - s.v * n * 3, s.y, s.r - n * 3); dot(ctx, '#fff', s.x, s.y, s.r / 2); });
+    koT = game.winner === null ? 0 : Math.min(1, koT + 0.03);
+    fx = fx.filter(q => q.life-- > 0);
+    fx.forEach(q => { if (q.ring) { ctx.strokeStyle = '#fff'; ctx.lineWidth = q.life / 2; ctx.beginPath(); ctx.arc(q.x, q.y, (15 - q.life) * 7, 0, 7); ctx.stroke(); } else { q.x += q.vx; q.y += q.vy; q.vy += 0.6; dot(ctx, q.c, q.x, q.y, q.life / 5); } });
+    if (flash > 0) { ctx.fillStyle = `rgba(255,220,120,${flash * 0.7})`; ctx.fillRect(-10, -10, W + 20, 560); flash -= 0.05; }
     text(Math.ceil(game.time / 60), W / 2, 58, 44);
     if (intro > 0) text(intro > 35 ? 'ROUND 1' : 'FIGHT!', W / 2, 240, 90 + intro % 45);
     if (game.winner !== null) text(game.winner < 0 ? 'DRAW' : `P${game.winner + 1} WINS`, W / 2, 230, 88);
   }
   ctx.restore();
   const pv = $('pv').getContext('2d'); pv.clearRect(0, 0, 260, 300);
-  body(pv, { c: picks[edit].c, dir: 1, atk: '', t: 0, stun: 0 }, picks[edit].look, 130, 285, 1.45);
+  const k = Math.floor(t / 16.7) % 150, demo = k < 18 ? 'punch' : k > 70 && k < 101 ? 'kick' : '';
+  body(pv, { c: picks[edit].c, dir: 1, atk: demo, t: demo === 'kick' ? k - 70 : k, stun: 0 }, picks[edit].look, 130, 285, 1.45);
 }
 let last = performance.now(), acc = 0;
 function loop(now) {
