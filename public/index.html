@@ -28,10 +28,11 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke
 body.playing::before{display:none}
 #fight .bar,#status,#fight .touch,#fight .help{z-index:2}
 #fight{position:fixed;inset:0;padding:0;animation:none}#cv{position:absolute;inset:0;height:100%;width:100%}
-#fight .bar{position:absolute;top:19%;opacity:.75}#status{position:absolute;top:26%;pointer-events:none;text-shadow:0 0 4px #000}
+#fight .bar{position:absolute;top:29%;opacity:.75}#status{position:absolute;top:36%;pointer-events:none;text-shadow:0 0 4px #000}
 .touch{position:absolute;bottom:env(safe-area-inset-bottom,0px);left:0;right:0}.help{position:absolute;bottom:4px;pointer-events:none}
 .row b,.row i{animation:pop .25s}@keyframes pop{from{transform:scale(1.5)}}
 #roster button[aria-pressed=true]{animation:float .6s ease-in-out infinite alternate}
+#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:bottom;image-rendering:pixelated}#cv{object-position:bottom}
 @media(max-height:560px){.help,#menu .logo{display:none}}
 </style></head><body>
 <section class="screen" id="gate"><div class="logo"><img src="logo.png" alt="ZEP"><strong>FIGHTER</strong></div><button>กดเพื่อเริ่ม</button></section>
@@ -41,6 +42,6 @@ body.playing::before{display:none}
 <div class="pick"><canvas id="pv" width="260" height="300"></canvas><div class="side"><div id="roster"></div><p id="info"></p><div id="opts"></div></div></div>
 <div class="bar"><button id="bcpu">สู้กับบอท</button><button id="blocal">2 คนเครื่องเดียว</button><button id="bonline">ออนไลน์</button></div></section>
 <section class="screen" id="fight" hidden><div class="bar"><button id="bback">กลับเมนู</button><button id="bagain">เริ่มใหม่</button></div><p id="status" aria-live="polite"></p>
-<canvas id="cv" width="960" height="540"></canvas><div class="touch"><button data-k="left" aria-label="ซ้าย"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>ซ้าย</button><button data-k="right" aria-label="ขวา"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>ขวา</button><button data-k="up" aria-label="โดด"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>โดด</button><button data-k="block" aria-label="กัน"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/></svg>กัน</button><button data-k="punch" aria-label="หมัด"><svg viewBox="0 0 24 24"><path d="M5 9h14v7l-4 4H8l-3-5zM9 9V5M13 9V5"/></svg>หมัด</button><button data-k="kick" aria-label="เตะ"><svg viewBox="0 0 24 24"><path d="M7 3v11l11 3v4H5V3z"/></svg>เตะ</button><button data-k="special" aria-label="พิเศษ"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>พิเศษ</button><button data-k="super" aria-label="ไม้ตาย"><svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg>ไม้ตาย</button></div>
+<img id="bg" src="bg.gif" alt=""><canvas id="cv" width="960" height="540"></canvas><div class="touch"><button data-k="left" aria-label="ซ้าย"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>ซ้าย</button><button data-k="right" aria-label="ขวา"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>ขวา</button><button data-k="up" aria-label="โดด"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg>โดด</button><button data-k="block" aria-label="กัน"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/></svg>กัน</button><button data-k="punch" aria-label="หมัด"><svg viewBox="0 0 24 24"><path d="M5 9h14v7l-4 4H8l-3-5zM9 9V5M13 9V5"/></svg>หมัด</button><button data-k="kick" aria-label="เตะ"><svg viewBox="0 0 24 24"><path d="M7 3v11l11 3v4H5V3z"/></svg>เตะ</button><button data-k="special" aria-label="พิเศษ"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>พิเศษ</button><button data-k="super" aria-label="ไม้ตาย"><svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/></svg>ไม้ตาย</button></div>
 <p class="help">P1: A D W S เดิน/โดด/กัน, คลิกซ้าย/F หมัด, คลิกขวา/G เตะ, E/H พิเศษ, T ไม้ตาย | P2: ลูกศร, J K L I</p></section>
 <script src="app.js"></script></body></html>
