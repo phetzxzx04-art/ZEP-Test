@@ -2,8 +2,10 @@ import { DiscordSDK } from '@discord/embedded-app-sdk';
 import { sfx, unlock } from './sfx.js';
 import { CHARS, W, FLOOR, newGame, step, cpu } from './sim.js';
 import { sprite, SPR, block, burst, orb, aura, pillar, slashes } from './pixel.js';
+import { paintArena } from './arena.js';
 const $ = id => document.getElementById(id);
 const ctx = $('cv').getContext('2d');
+paintArena($('bg'));
 const MAPS = [
   { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'block', KeyF: 'punch', KeyG: 'kick', KeyH: 'special', KeyE: 'special', KeyT: 'super' },
   { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'block', KeyJ: 'punch', KeyK: 'kick', KeyL: 'special', KeyI: 'super' }
@@ -130,8 +132,8 @@ function body(g, id, look, x, y, dir, pose, unit = 2, fallen = 0) {
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(dir * k, k);
   if (fallen >= 1) { g.translate(75, -24); g.rotate(-Math.PI / 2); }
   if (fallen > 0 && fallen < 1) { g.translate(0, -60); g.rotate(-Math.floor(fallen * 6) * Math.PI / 2); g.translate(0, 60); }
-  g.imageSmoothingEnabled = false;
-  g.drawImage(s, -SPR.OX, -SPR.OY);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(s, -SPR.OX, -SPR.OY, SPR.SW, SPR.SH);
   g.restore();
 }
 const text = (t, x, y, size, color = '#fff', align = 'center') => {
@@ -203,7 +205,7 @@ function draw(t) {
       const fy = dead ? FLOOR - (q < 1 ? Math.sin(q * Math.PI) * 170 : Math.sin(q2 * Math.PI) * 40) : over ? f.y + (FLOOR - f.y) * koT : f.y;
       const fxpos = dead ? Math.max(140, Math.min(820, f.x - f.dir * (q * 130 + q2 * 40))) : f.x;
       if (f.atk === 'super' && !over) { aura(ctx, f.x, f.y, t, c_(f)); if (f.t >= 20) { const o = game.p[1 - i]; if (f.c === 'akki' || f.c === 'wari') pillar(ctx, f.c === 'wari' ? f.x : o.x, FLOOR, t, f.c === 'akki'); if (f.c === 'wayu') slashes(ctx, f.x + f.dir * 70, f.y - 130, f.t - 20); if (f.c === 'wari') for (let n = 0; n < 6; n++) { const py = f.y - 60 - (f.t * 5 + n * 31) % 180, px = f.x - 60 + n * 24; block(ctx, '#7dff8a', px - 8, py, 5, 1); block(ctx, '#7dff8a', px, py - 8, 1, 5); } if (f.c === 'kocha') for (let n = 0; n < 14; n++) { const py = (f.t * 17 + n * 89) % 420; block(ctx, '#18091c', n * 70, py, 7, 7); block(ctx, '#a8743c', n * 70 + 4, py + 4, 5, 4); } } }
-      for (let n = -5; n <= 5; n++) block(ctx, '#18091c80', f.x + n * 8, FLOOR - (Math.abs(n) < 4 ? 4 : 0), 2, Math.abs(n) < 4 ? 3 : 1);
+      { const air = 1 - Math.min(.6, (FLOOR - f.y) / 400); for (const k of [1, .7, .4]) { ctx.fillStyle = '#05020840'; ctx.beginPath(); ctx.ellipse(f.x, FLOOR, 70 * k * air, 11 * k * air, 0, 0, 7); ctx.fill(); } }
       body(ctx, f.c, game.looks[i], fxpos + (!over && f.stun > 10 ? (frame % 4 < 2 ? 3 : -3) : 0), fy, f.dir,
         { t, atk: over ? '' : f.atk, ft: f.t, charge: !over && f.atk === 'super' && f.t < 14, walk: !over && m.idle < 4 && !f.atk, air: f.y < FLOOR, block: f.block, hurt: lost || !over && f.stun > 0, win: game.winner === i && koAge > 40 }, 2, dead ? (koAge >= 46 ? 1 : Math.max(.01, q * .99)) : 0);
       if (dead && koAge > 68) for (let n = 0; n < 4; n++) { const a = t / 260 + n * Math.PI / 2, px = fxpos - f.dir * 70 + Math.cos(a) * 38, py = FLOOR - 70 + Math.sin(a) * 12; block(ctx, '#ffe14a', px - 8, py, 5, 1); block(ctx, '#ffe14a', px, py - 8, 1, 5); }

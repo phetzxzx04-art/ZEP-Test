@@ -1,13 +1,10 @@
 services:
   - type: web
-    name: zep-pigeon-spy
+    name: zep-fighter
     runtime: node
     plan: free
-    region: singapore
     buildCommand: npm install && npm run build
     startCommand: npm start
     envVars:
       - key: DISCORD_CLIENT_ID
-        sync: false
-      - key: DISCORD_CLIENT_SECRET
         sync: false

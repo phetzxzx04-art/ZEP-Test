@@ -1,40 +1,27 @@
-// สไปรต์พิกเซลแท้: ระบายทีละจุด 3 โทน ไม่มีเกรเดียนต์ ไม่มีเบลอ
-const SW = 180, SH = 172, OX = 80, OY = 166;
-const cv = Object.assign(document.createElement('canvas'), { width: SW, height: SH });
-const cx = cv.getContext('2d'), img = cx.createImageData(SW, SH), buf = new Uint32Array(img.data.buffer);
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const pack = ([r, g, b]) => (255 << 24 | b << 16 | g << 8 | r) >>> 0;
-const INK = pack([24, 12, 28]);
+// สไปรต์เวกเตอร์ความละเอียดสูง: สัดส่วนคนจริง แสงเงาไล่โทน แสงขอบ
+const SW = 180, SH = 172, OX = 80, OY = 166, HD = 5;
+const cv = Object.assign(document.createElement('canvas'), { width: SW * HD, height: SH * HD });
+const g = cv.getContext('2d');
 const memo = {};
-// เงาอมม่วง แสงอมเหลือง แบบที่คนวาดพิกเซลเลือกสีเอง
-const ramp = h => memo[h] ||= (([r, g, b]) => [pack([r * .6, g * .45, b * .62 + 14]), pack([r, g, b]), pack(r + g + b < 150 ? [r + 66, g + 56, b + 82] : [Math.min(255, r * 1.15 + 38), Math.min(255, g * 1.12 + 30), Math.min(255, b + 14)])])(rgb(h));
-const put = (x, y, c) => { x = Math.round(x) + OX; y = Math.round(y) + OY; if (x >= 0 && y >= 0 && x < SW && y < SH) buf[y * SW + x] = c; };
-const box = (x, y, w, h, col, tone = 1) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, col ? ramp(col)[tone] : INK); };
-// วาดทั้งสายเป็นรูปทรงเดียว: แต่ละจุดคิดแสงครั้งเดียว ไม่มีรอยต่อ
-// sep = ชิ้นที่อยู่หน้าลำตัว ให้มีเงาบางๆ คั่น (ไม่ใช้เส้นดำ)
+const mix = (h, t, k) => '#' + [1, 3, 5].map(i => { const a = parseInt(h.slice(i, i + 2), 16), b = parseInt(t.slice(i, i + 2), 16); return Math.round(a + (b - a) * k).toString(16).padStart(2, '0'); }).join('');
+const ramp = h => memo[h] ||= [mix(h, '#140a1c', .68), mix(h, '#2a1426', .34), h, mix(h, '#ffe2bd', .3)];
 let far = false;
-function part(chain, col, sep) {
-  const c = far ? [0, 0, 1].map(i => ramp(col)[i]) : ramp(col), xs = chain.map(q => q[0][0]), ys = chain.map(q => q[0][1]), R = Math.max(...chain.map(q => q[1])) + 2;
-  for (let y = Math.floor(Math.min(...ys) - R); y <= Math.max(...ys) + R; y++)
-    for (let x = Math.floor(Math.min(...xs) - R); x <= Math.max(...xs) + R; x++) {
-      let best = -9, lit = 0;
-      for (let i = 1; i < chain.length; i++) {
-        const [[x1, y1], r1] = chain[i - 1], [[x2, y2], r2] = chain[i], dx = x2 - x1, dy = y2 - y1;
-        const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1))), r = r1 + (r2 - r1) * t;
-        const ex = x - x1 - dx * t, ey = y - y1 - dy * t, in_ = r - Math.hypot(ex, ey);
-        if (in_ > best) { best = in_; lit = (ex * .55 - ey * .83) / r; }
-      }
-      if (best >= 0) put(x, y, lit > .48 ? c[2] : lit < -.12 ? c[0] : c[1]);
-      else if (sep && best > -1.2) { const px = Math.round(x) + OX, py = Math.round(y) + OY, at = py * SW + px; if (buf[at]) put(x, y, c[0]); }
-    }
+// กระบอกเรียว 1 ท่อน แสงมาจากบนขวา
+function seg([x1, y1], r1, [x2, y2], r2, col) {
+  const a = Math.atan2(y2 - y1, x2 - x1), R = Math.max(r1, r2);
+  let nx = -Math.sin(a), ny = Math.cos(a); if (nx * .6 - ny * .8 < 0) { nx = -nx; ny = -ny; }
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, c = ramp(col);
+  const gr = g.createLinearGradient(mx - nx * R, my - ny * R, mx + nx * R, my + ny * R);
+  (far ? [c[0], c[0], c[1], c[1]] : c).forEach((v, i) => gr.addColorStop([0, .3, .7, 1][i], v));
+  g.fillStyle = gr; g.beginPath();
+  if (Math.hypot(x2 - x1, y2 - y1) <= Math.abs(r1 - r2)) g.arc(r1 > r2 ? x1 : x2, r1 > r2 ? y1 : y2, R, 0, 7);
+  else { const b = Math.acos((r1 - r2) / Math.hypot(x2 - x1, y2 - y1)); g.arc(x1, y1, r1, a + b, a - b + Math.PI * 2); g.arc(x2, y2, r2, a - b, a + b); }
+  g.fill();
 }
-const limb = (a, r1, b, r2, col) => part([[a, r1], [b, r2]], col);
-// ข้อศอก/เข่า คำนวณจากจุดต้นและปลาย
-function joint(a, b, l1, l2, side) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.min(l1 + l2 - .1, Math.hypot(dx, dy)));
-  const u = Math.atan2(dy, dx), v = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)) * side;
-  return [a[0] + Math.cos(u + v) * l1, a[1] + Math.sin(u + v) * l1];
-}
+const part = (chain, col) => { for (let i = 1; i < chain.length; i++) seg(...chain[i - 1], ...chain[i], col); };
+const limb = (a, r1, b, r2, col) => seg(a, r1, b, r2, col);
+const shape = (d, fill) => { g.fillStyle = fill; g.fill(new Path2D(d)); };
+const line = (d, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.stroke(new Path2D(d)); };
 const BODY = {
   akki: { s: 1, arm: 5.5, leg: 7.5, chest: 12.5, waist: 7.5 },
   wayu: { s: .95, arm: 4.3, leg: 7, chest: 9, waist: 5.5 },
@@ -43,7 +30,6 @@ const BODY = {
 };
 const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export function sprite(id, look, pal, skins, p) {
-  buf.fill(0);
   const B = BODY[id], step = p.walk ? Math.floor(p.t / 110) % 8 * Math.PI / 4 : 0, sw = Math.sin(step) * 9;
   const idle = !p.atk && !p.walk && !p.block, n = Math.floor(p.t / 170), bob = i => idle ? [0, 0, 1, 2, 2, 1][(n + i) % 6] : 0;
   const stance = STANCE[id];
@@ -71,106 +57,107 @@ export function sprite(id, look, pal, skins, p) {
     if (id === 'kocha') { hf = [31, -116 - j * 6]; hb = [-31, -116 - j * 6]; fb = [-30, -5]; ff = [30, -5]; }
     if (id === 'wari') { chest = [8, -92 + j * 3]; hf = [16, -90]; hb = [13, -90]; }
   }
-  const head = [chest[0] + (p.hurt ? -7 : 5), chest[1] - 24];
+  const head = [chest[0] + (p.hurt ? -7 : 4), chest[1] - 22];
   const skin = skins[look.skin], tc = pal[look.tc], pc = pal[look.pc], hc = pal[look.hc], bare = look.top === 3;
-  const glove = { akki: '#c22a2a', wayu: '#2aa58f', kocha: '#d6a33c', wari: '#2f6fd6' }[id];
-  const C = B.chest, A = B.arm, L = B.leg, sh = [chest[0], chest[1] - 3];
-  const arm = (s, h, sep) => {
-    const e = joint(s, h, 21, 21, 1);
-    part([[s, A + 1], [lerp(s, e, .45), A + .5], [e, A - 1.5]], bare || look.top === 0 ? skin : tc, sep);
-    part([[e, A - 1.5], [lerp(e, h, .3), A], [h, A - 2]], skin, sep);
-    limb(lerp(e, h, .68), A - 1.5, h, A - 1.5, '#e8e2d0');
-    part([[h, A - 1.5], [[h[0] + 4, h[1]], A - 1.5]], glove, sep);
-    for (let i = -2; i <= 2; i += 2) box(h[0] + 4, h[1] + i, 2, 1, glove, 0);
+  const glove = { akki: '#9e1f1f', wayu: '#1f7f70', kocha: '#8a6420', wari: '#24549f' }[id];
+  const C = B.chest, A = B.arm, L = B.leg, sh = [chest[0], chest[1] - 3], fl = Math.sin(p.t / 130) * 3;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(HD, 0, 0, HD, OX * HD, OY * HD);
+  const arm = (s, h) => {
+    const e = joint(s, h, 21, 21, 1), up = bare || look.top === 0 ? skin : tc;
+    part([[s, A + 1], [lerp(s, e, .35), A + .6], [e, A - 2]], up);
+    part([[e, A - 2], [lerp(e, h, .3), A - .5], [h, A - 2.6]], look.top === 1 || look.top === 2 ? tc : skin);
+    limb(lerp(e, h, .68), A - 2, h, A - 2.2, '#cfc8b8');
+    part([[h, A - 1.6], [[h[0] + 3.5, h[1]], A - 1.2]], glove);
+    line(`M${h[0] + 4} ${h[1] - 2}l1 4.500`, ramp(glove)[0], .5);
   };
-  const leg = (h, f, sep) => {
+  const leg = (h, f) => {
     const n = joint(h, f, 33, 33, -1), baggy = id !== 'kocha';
-    const thigh = [[h, L + 1], [lerp(h, n, .4), L + 1.5], [n, L - 1]], shin = [[lerp(n, f, .45), baggy ? L + .5 : L - 1], [lerp(n, f, .85), baggy ? L - 1 : L - 4]];
-    if (id === 'wari') { part(thigh, pc, sep); part([[n, L - 2], ...shin], skin); }
-    else part([...thigh, ...shin], pc, sep);
-    limb(lerp(n, f, .82), L - 4, f, L - 4.5, '#e8e2d0');
-    part([[f, 3.5], [[f[0] + 11, f[1] + 1], 2.5]], id === 'kocha' ? '#33283c' : skin);
+    part([[h, L + .5], [lerp(h, n, .4), L], [n, L - 2.6]], pc);
+    part([[n, L - 2.6], [lerp(n, f, .35), baggy ? L - .8 : L - 2], [lerp(n, f, .88), L - 4]], id === 'wari' ? skin : pc);
+    limb(lerp(n, f, .82), L - 4, f, L - 4.3, '#cfc8b8');
+    const shoe = id === 'kocha' ? '#2a2230' : skin;
+    part([[[f[0] - 1, f[1] + .5], 3.4], [[f[0] + 6, f[1] + 1.5], 2.8], [[f[0] + 11, f[1] + 2], 1.8]], shoe);
   };
-  const fl = Math.floor(p.t / 110) % 3 * 3;
-  if (look.acc === 0) { limb([head[0] - 9, head[1] - 4], 2, [head[0] - 24, head[1] - 4 + fl], 2, '#d8262f'); limb([head[0] - 24, head[1] - 4 + fl], 2, [head[0] - 36, head[1] + 4 - fl], 1, '#d8262f'); }
-  if (look.hair === 1) { limb([head[0] - 6, head[1] - 8], 5, [head[0] - 22, head[1] + 4 + fl], 4, hc); limb([head[0] - 22, head[1] + 4 + fl], 4, [head[0] - 27, head[1] + 24], 1, hc); }
-  if (look.hair === 4) limb([head[0] - 7, head[1] - 4], 9, [head[0] - 14 - fl, head[1] + 28], 4, hc);
-  if (id === 'wari') limb([hip[0] - 4, hip[1]], 6, [hip[0] - 26 - fl, hip[1] + 24], 3, tc);
+  const [x, y] = head;
+  if (look.acc === 0) line(`M${x - 8} ${y - 4}q-9 ${fl} -18 ${2 - fl}t-12 6`, '#b51f28', 2.6);
+  if (look.hair === 1) part([[[x - 6, y - 7], 4], [[x - 18, y + 2 + fl], 4.5], [[x - 22, y + 22], .5]], hc);
+  if (look.hair === 4) part([[[x - 3, y - 5], 8], [[x - 9 - fl / 2, y + 10], 7], [[x - 13 - fl, y + 27], 1]], hc);
+  if (id === 'wari') part([[[hip[0] - 3, hip[1]], 5], [[hip[0] - 20 - fl, hip[1] + 26], 2]], tc);
   if (smear) {
-    const [a, z, tip] = smear, col = tip === 'ff' ? '#e8e2d0' : glove, lift = tip === 'ff' ? -22 : -14;
-    for (let i = 0; i <= 40; i++) { const k = i / 40, w = Math.ceil(k * (tip === 'ff' ? 11 : 8)), x = a[0] + (z[0] - a[0]) * k, y = a[1] + (z[1] - a[1]) * k + Math.sin(k * Math.PI) * lift;
-      box(x, y - w / 2, 3, w, col, 1); box(x, y - w / 2, 3, Math.ceil(w / 3), '#fff8e0', 2); }
+    const [a, z, tip] = smear;
+    const gr = g.createLinearGradient(a[0], a[1], z[0], z[1]); gr.addColorStop(0, '#fff0'); gr.addColorStop(1, '#fff9');
+    g.strokeStyle = gr; g.lineWidth = tip === 'ff' ? 9 : 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + z[0]) / 2, (a[1] + z[1]) / 2 - 18, ...z); g.stroke();
   }
-  far = true;
-  arm([sh[0] - C * .7, sh[1]], hb);
-  leg([hip[0] - 5, hip[1]], fb);
-  far = false;
-  const mid = lerp(hip, chest, .42), torso = bare ? skin : tc;
-  part([[hip, B.waist], [mid, B.waist - 1], [chest, C - 2]], torso);
-  part([[[chest[0] - C * .55, chest[1] - 3], C * .55], [[chest[0] + C * .4, chest[1] - 2], C * .6]], torso);
-  limb([hip[0] - 2, hip[1]], B.waist, [hip[0] + 2, hip[1] + 3], B.waist - 1, pc);
-  if (bare) { box(chest[0] + 2, chest[1] - 6, 1, 20, skin, 0); box(chest[0] - 6, chest[1] + 1, 17, 1, skin, 0); for (let i = 8; i < 20; i += 5) box(chest[0] - 2, chest[1] + i, 9, 1, skin, 0); }
-  if (look.top === 0) for (let i = 0; i < 15; i++) { box(chest[0] + i / 3, chest[1] - 12 + i, 9 - i / 2, 1, skin); box(chest[0] + i / 3 - 2, chest[1] - 12 + i, 2, 1, '#e8e2d0'); }
-  if (look.top === 1) { box(chest[0] + 4, chest[1] - 9, 4, 25, '#e8e2d0'); box(chest[0] + 8, chest[1] - 9, 1, 25); }
-  if (look.top === 2) { limb([chest[0] - 4, chest[1] - 2], 8, [chest[0] + 8, chest[1] - 2], 8, '#aeb6c4'); limb([sh[0] - C * .8, sh[1] - 3], 7, [sh[0] - C * .5, sh[1] - 3], 7, '#aeb6c4'); }
-  leg([hip[0] + 5, hip[1]], ff, true);
-  limb([hip[0] - B.waist + 2, hip[1] - 3], 3.5, [hip[0] + B.waist - 2, hip[1] - 3], 3.5, '#2b2030');
-  limb([hip[0] + 4, hip[1]], 3, [hip[0] + 8 + fl, hip[1] + 18], 2, glove);
-  if (bare && id === 'wayu') part([[[chest[0] - 3, chest[1] - 3], 8], [[chest[0] + 6, chest[1]], 7]], '#1f8a78');
-  limb([chest[0] + 1, chest[1] - 9], B.arm - .5, [head[0], head[1] + 6], B.arm - 1, skin);
-  const [x, y] = head.map(Math.round);
-  limb([x - 2, y + 9], 5, [x - 1, y + 14], 5, skin);
-  part([[[x - 1, y - 3], 9], [[x + 1, y + 2], 8], [[x + 5, y + 7], 4]], skin);
-  box(x - 4, y - 1, 4, 6, skin, 0); box(x - 3, y, 2, 3, skin, 1); box(x + 10, y - 1, 2, 4, skin, 1);
-  if (p.hurt) { box(x + 4, y - 1, 5, 1); box(x + 4, y + 7, 4, 3); }
-  else { box(x + 3, y - 5, 7, 2); box(x + 4, y - 2, 4, 3, '#f4f4f4'); box(x + 6, y - 2, 2, 3); box(x + 10, y + 1, 2, 3, skin, 0); box(x + 5, y + 7, 5, p.atk ? 3 : 1); }
-  if (look.hair !== 3) { limb([x - 7, y - 7], 6, [x + 4, y - 10], 5, hc); box(x - 11, y - 7, 6, 11, hc); box(x - 11, y - 1, 2, 6, hc, 0); }
-  if (look.hair === 0) for (const [a, h] of [[-10, 9], [-3, 13], [4, 11]]) limb([x + a, y - 9], 4, [x + a - 5, y - 9 - h], .5, hc);
-  if (look.hair === 2) limb([x - 6, y - 12], 3, [x + 6, y - 19], 4, hc);
-  if (look.acc === 0) box(x - 10, y - 7, 21, 3, '#d8262f');
-  if (look.acc === 1) { box(x, y - 3, 13, 5); box(x + 3, y - 2, 3, 1, '#7fd8ff'); }
-  if (look.acc === 2) { box(x - 8, y - 17, 16, 4, '#ffc933'); for (let i = -8; i < 8; i += 6) box(x + i, y - 21, 3, 4, '#ffc933', 2); }
-  if (look.acc === 3) box(x - 1, y + 3, 13, 8, '#2c2836');
-  arm([sh[0] + C * .65, sh[1] + 1], hf, true);
-  const solid = buf.slice();
-  for (let i = SW; i < buf.length - SW; i++) if (!solid[i] && (solid[i - 1] || solid[i + 1] || solid[i - SW] || solid[i + SW])) buf[i] = INK;
-  cx.putImageData(img, 0, 0);
+  far = true; arm([sh[0] - C * .65, sh[1]], hb); leg([hip[0] - 4, hip[1]], fb); far = false;
+  const torso = bare ? skin : tc, W2 = B.waist;
+  limb([chest[0] + 1, chest[1] - 8], B.arm - .6, [x, y + 6], B.arm - 1.2, skin);
+  part([[hip, W2], [lerp(hip, chest, .35), W2 - .8], [lerp(hip, chest, .82), C - 2.5], [[chest[0], chest[1] - 3], C - 4]], torso);
+  limb([chest[0] - C * .6, chest[1] - 4], C * .42, [chest[0] + C * .55, chest[1] - 3], C * .46, torso);
+  const cx = chest[0], cy = chest[1], shade = ramp(torso)[0];
+  if (bare) {
+    line(`M${cx - 6} ${cy}q5 4 9 0q4 3 8 -1M${cx + 3} ${cy - 2}L${cx + 2} ${cy + 20}`, shade, .7);
+    for (let i = 7; i < 19; i += 5) line(`M${cx - 2} ${cy + i}q2 1.500 4 0m1.500 0q2 1.500 3.500 -.500`, shade, .5);
+  } else line(`M${cx - 5} ${cy + 8}q4 6 2 14M${cx + 7} ${cy + 6}q-4 7 -1 13`, shade, .8);
+  if (look.top === 0) { shape(`M${cx - 1} ${cy - 11}L${cx + 9} ${cy - 10}L${cx + 3} ${cy + 5}Z`, ramp(skin)[1]); line(`M${cx - 3} ${cy - 11}L${cx + 3} ${cy + 6}L${cx - 4} ${cy + 22}M${cx + 10} ${cy - 10}L${cx + 3} ${cy + 6}`, '#d8d0c0', 1.8); }
+  if (look.top === 1) { line(`M${cx + 4} ${cy - 9}Q${cx + 7} ${cy + 6} ${hip[0] + 4} ${hip[1] - 3}`, '#bfc3cc', 1); line(`M${cx - 2} ${cy - 11}l6 5l5 -6`, ramp(tc)[3], 2.4); }
+  if (look.top === 2) { limb([cx - 2, cy - 3], C - 4, [cx + 1, cy + 9], C - 6, '#8d96a8'); for (const d of [-1, 1]) limb([cx + d * C * .65, cy - 8], 5.5, [cx + d * C * .85, cy - 4], 3.5, '#a8b0c0'); line(`M${cx - 7} ${cy + 5}q9 4 16 0M${cx + 2} ${cy - 10}v21`, '#4a5060', .7); }
+  limb([hip[0] - 2, hip[1] - 1], W2 - .5, [hip[0] + 2, hip[1] + 3], W2 - 1.5, pc);
+  leg([hip[0] + 4, hip[1]], ff);
+  limb([hip[0] - W2 + 2, hip[1] - 3], 2.4, [hip[0] + W2 - 2, hip[1] - 3], 2.4, '#241a28');
+  part([[[hip[0] + 4, hip[1] - 2], 2], [[hip[0] + 8 + fl, hip[1] + 16], 1.2]], glove);
+  if (bare && id === 'wayu') limb([cx - 3, cy - 2], 7.5, [cx + 5, cy], 6.5, '#1f6f62');
+  // ศีรษะ
+  g.save(); g.translate(x, y);
+  const face = 'M-8 -3C-8 -13 7 -14 8.5 -5L8.800 -2L11.500 2.500L9 3.500L9 6Q9.500 10 5 11Q0 11 -3 7Q-8 4 -8 -3Z';
+  const fg = g.createLinearGradient(-9, 6, 9, -8); ramp(skin).forEach((v, i) => fg.addColorStop([0, .35, .7, 1][i], v));
+  shape(face, fg);
+  shape('M-3 -1c-3 -1 -4 3 -2 5c2 2 3 0 2 -1z', ramp(skin)[1]); line('M-3.800 .500q-1 1 0 2.500', ramp(skin)[0], .5);
+  if (p.hurt) line('M3 -1.500l4 1', '#2a1418', .9);
+  else { shape('M3 -1.500q2.500 -2 5 -.300q-2.500 1.800 -5 .300z', '#e9e4de'); g.fillStyle = '#2b1a14'; g.beginPath(); g.arc(6.200, -1.600, 1, 0, 7); g.fill(); line('M3 -1.800q2.500 -2 5 -.300', '#2a1418', .55); }
+  line(p.atk || p.hurt ? 'M2.500 -4.800L8.500 -3.200' : 'M2.500 -4.200q3 -1.600 6 -.400', mix(hc, '#1a1010', .6), 1.3);
+  line('M9.600 3.200l-1.400 .200', ramp(skin)[0], .6);
+  if (p.atk || p.hurt) shape('M5 6q2.500 -1 4.200 0q-1.500 3 -4.200 0z', '#3a1018'); else line('M5 6.500q2 .500 4 -.200', mix(skin, '#7a2030', .55), 1);
+  if (look.hair !== 3) {
+    const hg = g.createLinearGradient(-9, 2, 5, -16); ramp(hc).forEach((v, i) => hg.addColorStop([0, .35, .7, 1][i], v));
+    shape(look.hair === 2 ? 'M-7 -8Q-6 -20 8 -17Q4 -14 5 -10Q-1 -13 -7 -8Z' : look.hair === 0 ? 'M-8 2Q-11 -8 -8 -11L-12 -15L-5 -13L-5 -19L0 -14L4 -20L5 -13L12 -14L8 -7Q3 -9 0 -6L-2 -1L-5 -2L-5 4Z' : 'M-8 4Q-12 -14 1 -13.500Q9 -13 9 -5Q4 -10 0 -7L-2 -1L-5 -2Q-4 3 -8 4Z', hg);
+    for (let i = 0; i < 4; i++) line(`M${-7 + i * 2} ${-4 - i * 2}q4 -5 10 -3`, ramp(hc)[i % 2 ? 3 : 1] + '99', .35);
+    if (look.hair === 2) { g.globalAlpha = .35; shape('M-8 0Q-9 -11 2 -11L-2 -5Z', hc); g.globalAlpha = 1; }
+  }
+  if (look.acc === 0) line('M-8.500 -5.500Q0 -9 8.500 -6.500', '#b51f28', 2.8);
+  if (look.acc === 1) { shape('M2 -3.500h9l-1 4q-4 2 -7 0z', '#0d0f16'); line('M2.500 -3L-3 -1', '#0d0f16', .8); line('M4 -2.300h3', '#8fd0ff', .6); }
+  if (look.acc === 2) { shape('M-7 -11L-8 -20L-3 -15L0 -22L3 -15L8 -20L7 -11Q0 -14 -7 -11Z', '#d9a925'); line('M-6 -12.500q6 -2.500 12 0', '#fff0b0', .7); }
+  if (look.acc === 3) { shape('M0 1.500Q6 0 11.500 2.500L9 9Q4 13 -2 7Z', '#23202c'); line('M0 2L-5 0', '#23202c', .8); }
+  g.restore();
+  arm([sh[0] + C * .62, sh[1] + 1], hf);
+  g.setTransform(1, 0, 0, 1, 0, 0);
   return cv;
 }
 export const SPR = { OX, OY, SW, SH, scale: id => BODY[id].s };
 
-// เอฟเฟกต์: บล็อกพิกเซลสีทึบ ขยับทีละเฟรม
-const Q = 4;
-export const block = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x / Q) * Q, Math.round(y / Q) * Q, w * Q, h * Q); };
+// เอฟเฟกต์แสงนุ่ม
+export const block = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + w * 2, y + h * 2, w * 2.4, h * 2.4, 0, 0, 7); g.fill(); };
+const glow = (g, x, y, r, stops, add = true) => { if (r <= 0) return; g.save(); if (add) g.globalCompositeOperation = 'lighter'; const k = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach((c, i) => k.addColorStop(i / (stops.length - 1), c)); g.fillStyle = k; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); };
+const streak = (g, x1, y1, x2, y2, c, w) => { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); };
 export function burst(g, x, y, age, guard) {
-  const f = Math.floor(age / 3), c = guard ? ['#fff', '#8fe4ff', '#2b6cd6'] : ['#fff', '#ffe14a', '#e5461c'];
-  if (f === 0) for (let i = -7; i <= 7; i++) { const w = 8 - Math.abs(i); block(g, c[0], x - w * Q, y + i * Q, w * 2, 1); }
-  else for (let n = 0; n < 8; n++) {
-    const a = n * Math.PI / 4 + .25, len = n % 2 ? 5 : 8;
-    for (let r = f * 4; r < f * 4 + len - f; r++) block(g, c[r < f * 4 + 2 ? 2 : 1], x + Math.cos(a) * r * Q, y + Math.sin(a) * r * Q, f < 3 ? 2 : 1, f < 3 ? 2 : 1);
-  }
+  const k = age / 12, c = guard ? '#8fd8ff' : '#ffb040';
+  glow(g, x, y, 50 * (1 - k) + 10, ['#ffffff', c + 'aa', c + '00']);
+  for (let n = 0; n < 11; n++) { const a = n * 2.4, r = 14 + age * (6 + n % 3 * 2); streak(g, x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + 22 * (1 - k)), y + Math.sin(a) * (r + 22 * (1 - k)), c, 3 * (1 - k)); }
 }
 export function orb(g, x, y, r, dir, t, fire) {
-  const f = Math.floor(t / 70) % 3, c = fire ? ['#7a1220', '#e5461c', '#ffb51f', '#fff4b0'] : ['#16307a', '#2f6fd6', '#5fd0ff', '#eaffff'];
-  c.forEach((col, l) => {
-    const rr = r * (1 - l * .23);
-    for (let j = -rr; j <= rr; j += Q) {
-      const half = Math.sqrt(rr * rr - j * j), row = Math.abs(Math.round(j / Q) + f) % 3, tail = half + (l < 3 ? row * r * (.7 - l * .2) : 0);
-      block(g, col, x + l * 3 * dir - (dir > 0 ? tail : half), y + j, Math.ceil((tail + half) / Q), 1);
-    }
-  });
+  const c = fire ? ['#ff6a10', '#ffd060'] : ['#1f70ff', '#70d8ff'];
+  for (let n = 8; n >= 0; n--) glow(g, x - dir * n * r * .28, y + Math.sin(t / 60 + n) * n * 2, r * (1.35 - n * .11), [c[n < 3 ? 1 : 0] + 'bb', c[0] + '00']);
+  glow(g, x, y, r * .7, ['#ffffff', c[1], c[0] + '00']);
 }
-
 export function aura(g, x, y, t, col) {
-  const f = Math.floor(t / 60);
-  for (let n = 0; n < 22; n++) { const k = (f + n * 5) % 16, px = x + ((n * 37) % 120) - 60; block(g, k < 6 ? '#fff' : col, px, y - k * 16 - (n % 3) * 8, k < 9 ? 2 : 1, 7 - (k >> 2)); }
+  glow(g, x, y - 100, 130, [col + '66', col + '00']);
+  for (let n = 0; n < 22; n++) { const k = (t / 9 + n * 41) % 220, px = x + (n * 37) % 120 - 60; streak(g, px, y - k, px, y - k - 18, col, 3 * (1 - k / 220)); }
 }
 export function pillar(g, x, y, t, fire) {
-  const c = fire ? ['#e5461c', '#ffb51f', '#fff4b0'] : ['#2f6fd6', '#5fd0ff', '#eaffff'], f = Math.floor(t / 70);
-  c.forEach((col, l) => { for (let j = 0; j < 70; j++) { const w = 56 - l * 18 + ((j + f * 3 + l) % 5) * 5; block(g, col, x - w, y - j * 8, w >> 1, 2); } });
+  const c = fire ? ['#ff5a10', '#ffd060'] : ['#1f70ff', '#90e0ff'];
+  for (let n = 0; n < 16; n++) glow(g, x + Math.sin(t / 80 + n) * 14, y - n * 34, 75 - n * 2, [c[1] + '77', c[0] + '00']);
 }
 export function slashes(g, x, y, age) {
-  for (let n = 0; n < 4; n++) { const len = Math.min(30, (age - n * 5) * 6); for (let i = 0; i < len; i++) block(g, i > len - 8 ? '#fff' : '#35d6c2', x - 120 + i * 8, y + (n % 2 ? 1 : -1) * (i * 5 - 75), 3, 1); }
+  for (let n = 0; n < 4; n++) { const len = Math.max(0, Math.min(240, (age - n * 5) * 48)), d = n % 2 ? 1 : -1; if (len) streak(g, x - 120, y - d * 75, x - 120 + len, y - d * 75 + d * len * .62, '#8ffff0', 5); }
 }
 
 // ท่าประจำตัว: ท่ายืน และ [จังหวะง้าง, จังหวะฟาด, ปลายที่ทิ้งเส้นกวาด]
@@ -188,3 +175,10 @@ const MOVE = {
   kocha: { punch: [{ hf: [-28,-103], chest: [-2,-91], hb: [34,-85] }, { hip: [10,-55], chest: [26,-84], ff: [42,-5], hf: [66,-91], hb: [-12,-77] }, 'hf'], kick: [{ chest: [0,-93], fb: [-10,-5], ff: [16,-52] }, { hip: [2,-63], chest: [-18,-88], fb: [-10,-5], ff: [62,-66], hf: [-8,-119], hb: [-40,-103] }, 'ff'], special: [{ hip: [0,-67], chest: [-2,-101], hf: [8,-143], hb: [-4,-141] }, { hip: [-4,-45], chest: [22,-69], fb: [-40,-5], ff: [38,-5], hf: [52,-14], hb: [40,-12] }, 'hf'] },
   wari: { punch: [{ hf: [-12,-113], chest: [-4,-98] }, { hip: [6,-60], chest: [15,-94], ff: [36,-5], hf: [62,-113], hb: [-28,-79] }, 'hf'], kick: [{ hip: [-4,-55], chest: [-2,-87], ff: [-28,-30] }, { hip: [-4,-49], chest: [-24,-73], fb: [-14,-5], ff: [56,-56], hb: [-44,-16], hf: [6,-105] }, 'ff'], special: [{ hf: [-20,-77], hb: [-28,-119], chest: [-6,-97] }, { hip: [6,-59], chest: [18,-91], ff: [38,-5], hf: [58,-103], hb: [46,-69] }, 'hf'] },
 };
+
+// ข้อศอก/เข่า คำนวณจากจุดต้นและปลาย
+function joint(a, b, l1, l2, side) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.min(l1 + l2 - .1, Math.hypot(dx, dy)));
+  const u = Math.atan2(dy, dx), v = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)) * side;
+  return [a[0] + Math.cos(u + v) * l1, a[1] + Math.sin(u + v) * l1];
+}
