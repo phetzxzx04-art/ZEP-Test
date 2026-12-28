@@ -6,6 +6,7 @@ import { paintArena } from './arena.js';
 const $ = id => document.getElementById(id);
 const ctx = $('cv').getContext('2d');
 paintArena($('bg'));
+$('bg').onload = () => document.body.style.setProperty('--arena', `url(${$('bg').src})`);
 const MAPS = [
   { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'block', KeyF: 'punch', KeyG: 'kick', KeyH: 'special', KeyE: 'special', KeyT: 'super' },
   { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'block', KeyJ: 'punch', KeyK: 'kick', KeyL: 'special', KeyI: 'super' }
@@ -137,7 +138,7 @@ function body(g, id, look, x, y, dir, pose, unit = 2, fallen = 0) {
   g.restore();
 }
 const text = (t, x, y, size, color = '#fff', align = 'center') => {
-  ctx.font = `${size}px "Press Start 2P", Kanit, monospace`; ctx.textAlign = align;
+  ctx.font = `italic 900 ${size}px Kanit, sans-serif`; ctx.textAlign = align;
   ctx.fillStyle = '#18091c'; for (const d of [[-1, 0], [1, 0], [0, -1], [1, 2]]) ctx.fillText(t, x + d[0] * size / 9, y + d[1] * size / 9);
   ctx.fillStyle = color; ctx.fillText(t, x, y);
 };
@@ -149,10 +150,10 @@ function hud(cw) {
     const c = CHARS[f.c], len = vw / 2 - 70, x = i ? vw / 2 + 50 : 20, r = f.hp / c.hp;
     const bar = (color, q, y, h) => rect(color, i ? x : x + len * (1 - q), y, len * q, h);
     ghost[i] = Math.max(r, ghost[i] - .004);
-    rect('#18091c', x - 5, 17, len + 10, 36); rect('#f2e9d0', x - 2, 20, len + 4, 30); rect('#5a1018', x, 22, len, 26);
-    bar('#ff6a2a', ghost[i], 22, 26); bar('#f6c21c', r, 22, 26); bar('#fff08a', r, 22, 9);
-    rect('#18091c', x - 3, 57, len + 6, 14); bar(f.en >= 100 && frame % 10 < 5 ? '#fff' : '#35b8f0', f.en / 100, 60, 8);
-    text(`P${i + 1} ${c.name}`, i ? x + len : x, 94, 16, '#fff', i ? 'right' : 'left');
+    rect('#000000b0', x - 3, 19, len + 6, 24); rect('#3a1414', x, 22, len, 18);
+    bar('#e8e2d8', ghost[i], 22, 18); bar(r > .3 ? '#c9962e' : '#b8261e', r, 22, 18); bar('#ffffff30', r, 22, 7);
+    rect('#000000b0', x, 47, len, 7); bar(f.en >= 100 && frame % 10 < 5 ? '#fff' : '#3a9fd0', f.en / 100, 48, 5);
+    text(`P${i + 1} ${c.name}`, i ? x + len : x, 78, 16, '#fff', i ? 'right' : 'left');
   });
   text(String(Math.ceil(game.time / 60)).padStart(2, '0'), vw / 2, 52, 30, '#ffd21f');
   if (intro > 0) text(intro > 35 ? 'ROUND 1' : 'FIGHT!', vw / 2, 200, 48, intro > 35 ? '#fff' : '#ffd21f');
@@ -179,7 +180,7 @@ function overlay(cw, ch, t) {
   if (game.winner !== null) {
     if (koAge < 18 && koAge % 6 < 3) rect('#ffffffd0', 0, 0, cw, ch);
     const bar = Math.min(1, koAge / 20) * ch * .08; rect('#000', 0, 0, cw, koAge < 90 ? bar : 0); rect('#000', 0, ch - bar, cw, koAge < 90 ? bar : 0);
-    if (koAge > 70 && game.winner >= 0) for (let n = 0; n < 90; n++) rect(['#ffd21f', '#ff4f6d', '#5fd0ff', '#fff'][n % 4], (n * 173) % cw + ((koAge + n * 7) % 40 < 20 ? 6 : -6) * u, (n * 97 + (koAge - 70) * (2 + n % 3) * u) % ch, 6 * u, ((koAge + n) % 16 < 8 ? 10 : 4) * u);
+    if (koAge > 90) { const k = ctx.createRadialGradient(cw / 2, ch / 2, ch * .2, cw / 2, ch / 2, cw * .7); k.addColorStop(0, '#0000'); k.addColorStop(1, '#000d'); rect(k, 0, 0, cw, ch); hud(cw); }
   }
 }
 function draw(t) {
@@ -203,7 +204,7 @@ function draw(t) {
       const over = game.winner !== null, lost = over && game.winner >= 0 && game.winner !== i;
       const dead = lost && f.hp <= 0, q = Math.min(1, koAge / 46), q2 = Math.max(0, Math.min(1, (koAge - 46) / 22));
       const fy = dead ? FLOOR - (q < 1 ? Math.sin(q * Math.PI) * 170 : Math.sin(q2 * Math.PI) * 40) : over ? f.y + (FLOOR - f.y) * koT : f.y;
-      const fxpos = dead ? Math.max(140, Math.min(820, f.x - f.dir * (q * 130 + q2 * 40))) : f.x;
+      const fxpos = dead ? Math.max(220, Math.min(740, f.x - f.dir * (q * 130 + q2 * 40))) : f.x;
       if (f.atk === 'super' && !over) { aura(ctx, f.x, f.y, t, c_(f)); if (f.t >= 20) { const o = game.p[1 - i]; if (f.c === 'akki' || f.c === 'wari') pillar(ctx, f.c === 'wari' ? f.x : o.x, FLOOR, t, f.c === 'akki'); if (f.c === 'wayu') slashes(ctx, f.x + f.dir * 70, f.y - 130, f.t - 20); if (f.c === 'wari') for (let n = 0; n < 6; n++) { const py = f.y - 60 - (f.t * 5 + n * 31) % 180, px = f.x - 60 + n * 24; block(ctx, '#7dff8a', px - 8, py, 5, 1); block(ctx, '#7dff8a', px, py - 8, 1, 5); } if (f.c === 'kocha') for (let n = 0; n < 14; n++) { const py = (f.t * 17 + n * 89) % 420; block(ctx, '#18091c', n * 70, py, 7, 7); block(ctx, '#a8743c', n * 70 + 4, py + 4, 5, 4); } } }
       { const air = 1 - Math.min(.6, (FLOOR - f.y) / 400); for (const k of [1, .7, .4]) { ctx.fillStyle = '#05020840'; ctx.beginPath(); ctx.ellipse(f.x, FLOOR, 70 * k * air, 11 * k * air, 0, 0, 7); ctx.fill(); } }
       body(ctx, f.c, game.looks[i], fxpos + (!over && f.stun > 10 ? (frame % 4 < 2 ? 3 : -3) : 0), fy, f.dir,
@@ -227,7 +228,7 @@ let last = performance.now(), acc = 0;
 function loop(now) {
   acc = Math.min(acc + now - last, 100); last = now;
   while (acc >= 1000 / 60) { tick(); acc -= 1000 / 60; }
-  draw(now); requestAnimationFrame(loop);
+  requestAnimationFrame(loop); draw(now);
 }
 requestAnimationFrame(loop);
 

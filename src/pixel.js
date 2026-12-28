@@ -6,20 +6,29 @@ const memo = {};
 const mix = (h, t, k) => '#' + [1, 3, 5].map(i => { const a = parseInt(h.slice(i, i + 2), 16), b = parseInt(t.slice(i, i + 2), 16); return Math.round(a + (b - a) * k).toString(16).padStart(2, '0'); }).join('');
 const ramp = h => memo[h] ||= [mix(h, '#140a1c', .68), mix(h, '#2a1426', .34), h, mix(h, '#ffe2bd', .3)];
 let far = false;
-// กระบอกเรียว 1 ท่อน แสงมาจากบนขวา
-function seg([x1, y1], r1, [x2, y2], r2, col) {
-  const a = Math.atan2(y2 - y1, x2 - x1), R = Math.max(r1, r2);
-  let nx = -Math.sin(a), ny = Math.cos(a); if (nx * .6 - ny * .8 < 0) { nx = -nx; ny = -ny; }
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, c = ramp(col);
-  const gr = g.createLinearGradient(mx - nx * R, my - ny * R, mx + nx * R, my + ny * R);
-  (far ? [c[0], c[0], c[1], c[1]] : c).forEach((v, i) => gr.addColorStop([0, .3, .7, 1][i], v));
-  g.fillStyle = gr; g.beginPath();
-  if (Math.hypot(x2 - x1, y2 - y1) <= Math.abs(r1 - r2)) g.arc(r1 > r2 ? x1 : x2, r1 > r2 ? y1 : y2, R, 0, 7);
-  else { const b = Math.acos((r1 - r2) / Math.hypot(x2 - x1, y2 - y1)); g.arc(x1, y1, r1, a + b, a - b + Math.PI * 2); g.arc(x2, y2, r2, a - b, a + b); }
-  g.fill();
+// แขนขาและลำตัวเป็นผิวต่อเนื่องเส้นเดียว ไม่มีรอยข้อต่อแบบหุ่น
+function part(chain, col) {
+  const pts = [chain[0]];
+  for (let i = 1; i < chain.length; i++) {
+    const [[a, r1], [b, r2]] = [chain[i - 1], chain[i]];
+    pts.push([lerp(a, b, .4), (r1 * .6 + r2 * .4) * 1.09], chain[i]); // กล้ามเนื้อป่องก่อนถึงข้อ
+  }
+  const side = d => pts.map(([q, r], i) => {
+    const u = pts[Math.max(0, i - 1)][0], v = pts[Math.min(pts.length - 1, i + 1)][0], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1;
+    return [q[0] - (v[1] - u[1]) / l * r * d, q[1] + (v[0] - u[0]) / l * r * d];
+  });
+  const L = side(1), R = side(-1).reverse(), c = ramp(col), o = new Path2D();
+  const curve = q => { for (let i = 1; i < q.length - 1; i++) o.quadraticCurveTo(...q[i], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2); o.lineTo(...q[q.length - 1]); };
+  const cap = ([q, r], from) => { const t = Math.atan2(from[1] - q[1], from[0] - q[0]); o.arc(q[0], q[1], r, t, t - Math.PI, true); };
+  o.moveTo(...L[0]); curve(L); cap(pts[pts.length - 1], L[L.length - 1]); curve(R); cap(pts[0], R[R.length - 1]);
+  g.save(); g.fillStyle = far ? c[0] : c[1]; g.fill(o); g.clip(o); g.lineCap = g.lineJoin = 'round';
+  for (const [w, shift, v] of far ? [[1.3, .2, c[1]]] : [[1.55, .22, c[2]], [.8, .42, c[2]], [.3, .55, c[3] + '90']]) {
+    g.strokeStyle = v;
+    for (let i = 1; i < pts.length; i++) { const [[p1, r1], [p2, r2]] = [pts[i - 1], pts[i]], r = (r1 + r2) / 2; g.lineWidth = r * w; g.beginPath(); g.moveTo(p1[0] + r * shift, p1[1] - r * shift); g.lineTo(p2[0] + r * shift, p2[1] - r * shift); g.stroke(); }
+  }
+  g.restore();
 }
-const part = (chain, col) => { for (let i = 1; i < chain.length; i++) seg(...chain[i - 1], ...chain[i], col); };
-const limb = (a, r1, b, r2, col) => seg(a, r1, b, r2, col);
+const limb = (a, r1, b, r2, col) => part([[a, r1], [b, r2]], col);
 const shape = (d, fill) => { g.fillStyle = fill; g.fill(new Path2D(d)); };
 const line = (d, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.stroke(new Path2D(d)); };
 const BODY = {
@@ -68,7 +77,8 @@ export function sprite(id, look, pal, skins, p) {
     part([[e, A - 2], [lerp(e, h, .3), A - .5], [h, A - 2.6]], look.top === 1 || look.top === 2 ? tc : skin);
     limb(lerp(e, h, .68), A - 2, h, A - 2.2, '#cfc8b8');
     part([[h, A - 1.6], [[h[0] + 3.5, h[1]], A - 1.2]], glove);
-    line(`M${h[0] + 4} ${h[1] - 2}l1 4.500`, ramp(glove)[0], .5);
+    for (let i = -2; i <= 2; i += 1.6) line(`M${h[0] + 1.5} ${h[1] + i}q2.500 -.400 3.500 .600`, ramp(glove)[0], .45);
+    limb([h[0] - .5, h[1] - 2], 1.5, [h[0] + 3, h[1] - 2.8], 1.1, glove);
   };
   const leg = (h, f) => {
     const n = joint(h, f, 33, 33, -1), baggy = id !== 'kocha';
@@ -135,7 +145,7 @@ export function sprite(id, look, pal, skins, p) {
 export const SPR = { OX, OY, SW, SH, scale: id => BODY[id].s };
 
 // เอฟเฟกต์แสงนุ่ม
-export const block = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + w * 2, y + h * 2, w * 2.4, h * 2.4, 0, 0, 7); g.fill(); };
+export const block = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + w * 2, y + h * 2, Math.max(0, w * 2.4), Math.max(0, h * 2.4), 0, 0, 7); g.fill(); };
 const glow = (g, x, y, r, stops, add = true) => { if (r <= 0) return; g.save(); if (add) g.globalCompositeOperation = 'lighter'; const k = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach((c, i) => k.addColorStop(i / (stops.length - 1), c)); g.fillStyle = k; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); };
 const streak = (g, x1, y1, x2, y2, c, w) => { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); };
 export function burst(g, x, y, age, guard) {
